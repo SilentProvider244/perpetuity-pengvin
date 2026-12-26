@@ -46,6 +46,6 @@ In the menu itself, **Options > Gameplay** has the original's switches for this 
 
 ## License
 
-The translations (German, French, Spanish, Brazilian Portuguese) are by burhan522, written with Claude (Anthropic), and are not part of the original.
+The translations (German, French, Spanish, Brazilian Portuguese) are by SilentProvider244, and are not part of the original.
 
-The campaign scripts are wShimp's, MIT (`licenses/LICENSE-PERPETUITY.txt`). The Linux library is GPL-3.0-or-later (`LICENSE`); its source is at https://github.com/burhan522/perpetuity-pengvin. Third-party notices are in `licenses/`.
+The campaign scripts are wShimp's, MIT (`licenses/LICENSE-PERPETUITY.txt`). The Linux library is GPL-3.0-or-later (`LICENSE`); its source is at https://github.com/SilentProvider244/perpetuity-pengvin. Third-party notices are in `licenses/`.

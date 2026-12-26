@@ -19,7 +19,7 @@ Logo, story, scripts and design are wShimp's. Playing on Windows? Get the origin
 
 ## Install
 
-1. Download `Perpetuity-0.5.16.zip` from the [releases](https://github.com/burhan522/perpetuity-pengvin/releases).
+1. Download `Perpetuity-0.5.16.zip` from the [releases](https://github.com/SilentProvider244/perpetuity-pengvin/releases).
 2. Extract the `perpetuity` folder into PengVIn's `mods` folder (`~/.local/share/PengVIn/mods`).
 3. Enable **VISE** and **Perpetuity** in the launcher.
 
@@ -66,7 +66,7 @@ In the menu itself, **Options > Gameplay** has the original's switches for this 
 
 ## What has been tested
 
-Version 0.5.14 was played on PengVIn with an RX 9070 XT and a DualSense: the campaign starts and resumes, the menu opens with the controller, and a base was taken over. Version 0.5.16 has been started in the title: it resumed an existing campaign, opened its menu with the controller and saved. The new Gameplay switches have only been tested offline. With F1 as the menu key, 58 of the original's 63 pass. `campaign.luau` also fails with the unchanged original, `startup-mock.luau` expects the population filter to be registered later, and three expect the Windows update check; they pass without that part. Not every contract and event has been played on Linux. Please report problems with this port [here](https://github.com/burhan522/perpetuity-pengvin/issues), not to wShimp.
+Version 0.5.14 was played on PengVIn with an RX 9070 XT and a DualSense: the campaign starts and resumes, the menu opens with the controller, and a base was taken over. Version 0.5.16 has been started in the title: it resumed an existing campaign, opened its menu with the controller and saved. The new Gameplay switches have only been tested offline. With F1 as the menu key, 58 of the original's 63 pass. `campaign.luau` also fails with the unchanged original, `startup-mock.luau` expects the population filter to be registered later, and three expect the Windows update check; they pass without that part. Not every contract and event has been played on Linux. Please report problems with this port [here](https://github.com/SilentProvider244/perpetuity-pengvin/issues), not to wShimp.
 
 ## Build
 
@@ -76,7 +76,7 @@ The finished mod is in `dist/perpetuity`. `scripts/` and `licenses/` are written
 
 ## License
 
-- Translations (German, French, Spanish, Brazilian Portuguese): burhan522, written with Claude (Anthropic). They are part of this port, not of the original
+- Translations (German, French, Spanish, Brazilian Portuguese): SilentProvider244. They are part of this port, not of the original
 - Campaign scripts, sounds and logo: Copyright (c) 2026 wShimp and Perpetuity contributors, [MIT](upstream/LICENSE)
 - Linux library (`src`, `port`, `crates`): [GPL-3.0-or-later](LICENSE), because it links PengVIn's mod SDK and the VISE bridge
 - Fonts, VISE and others: [notices](upstream/NOTICES.txt)
