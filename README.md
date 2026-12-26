@@ -63,6 +63,7 @@ In the menu itself, **Options > Gameplay** has the original's switches for this 
 - The number of defenders left also includes fighters who hold no named place in the campaign. The takeover odds are unchanged.
 - If only the game's own workers are found at a base for 45 seconds, one of them leads it. Otherwise such a base has no leader and cannot be taken.
 - A fight for a base that is past its deadline and sees no casualty for 60 seconds is settled: the attackers take the base if none of its defenders is left standing, otherwise it is held.
+- VISE's new people arrive hidden and marked as mission entities. Crew members among them are accepted, so the crew you send to a raid arrives; a visible mission entity is still refused.
 
 ## What has been tested
 
