@@ -1929,7 +1929,7 @@ local tx=w.transfer
 if not tx or not tx.id or type(r)~="table" or r.id~=tx.id then return "ignored" end
 if r.status=="paid" and type(r.amount)=="number" and r.amount>0 and r.amount%1==0 and r.amount<=tx.amount
 and type(r.before)=="number" and r.before>=0 and r.before%1==0 and r.after==r.before+r.amount
-and r.after<=2000000 then
+and r.after<=1e15 then
 w.pending-=r.amount
 w.banked+=r.amount
 w.transfer=nil
@@ -1941,10 +1941,7 @@ if(r.status=="unavailable" or r.status=="rejected" or r.status=="full")and r.amo
 w.transfer=nil
 return r.status
 end
-if type(r.before)=="number" and r.before>=0 and r.before<2000000 then
-tx.before=r.before
-tx.amount=math.min(tx.amount,2000000-r.before)
-end
+if type(r.before)=="number" and r.before>=0 then tx.before=r.before end
 return "uncertain"
 end
 function S.review(w,paid)
@@ -3334,7 +3331,7 @@ if rt.awaiting and type(r)=="table" and r.id==rt.awaiting and not rt.answer then
 end)
 end
 local function holdPayment()
-rt.awaiting=nil rt.answer=nil
+rt.awaiting=nil rt.answer=nil rt.credit=nil
 S.say(w,"Ledger","Payment unconfirmed. Check BuckMe before reviewing it in Contracts.")
 log("Bank outcome uncertain. No automatic retry.")
 save()
@@ -3349,10 +3346,15 @@ log("Bank companion ready.")
 rt.loggedReady=true
 end
 if rt.awaiting then
+local r=rt.credit
+local now=r and rt.me==r.actor and call("VISE::_GET_BANK_BALANCE","u32->i64",0)
+if now and now>r.before then
+r.amount=r.due r.after=r.before+r.due r.status="paid" rt.answer=r
+end
 if rt.answer then
 local r=rt.answer
 local state=S.paymentResult(w,r)
-rt.awaiting=nil rt.answer=nil
+rt.awaiting=nil rt.answer=nil rt.credit=nil
 if state=="uncertain" or state=="ignored" then holdPayment()return end
 if state=="paid" then
 log("Bank request "..r.id.." confirmed +$"..r.amount..". Pending $"..w.pending)
@@ -3388,6 +3390,7 @@ local ok,gen=pcall(vise.gameui.save_get,"InPerpetuitySlot")
 return ok and gen==loadNumber and loadNumber>0 and detected==slot
 end
 local r=services.deposit(quote,req,call,current)
+if r.due and r.due>0 and r.due<=req.amount then rt.credit=r r.actor=quote.actor return end
 rt.awaiting=nil
 local state=S.paymentResult(w,r)
 log("BuckMe / "..req.id.." / "..state.." / $"..r.amount)

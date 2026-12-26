@@ -5605,7 +5605,7 @@ if not storyActor(call,h)then return{limit=0,reason="unavailable"}end
 local room=call("VISE::_BANK_ROOM","->i64")
 local before=call("VISE::_GET_BANK_BALANCE","u32->i64",0)
 if not integer(room)or not integer(before)then return{limit=0,reason="unavailable"}end
-local limit=math.max(0,math.min(room,2000000-before))
+local limit=math.max(0,room)
 return{actor=h,limit=limit,before=before,reason=if limit==0 then "full" else nil}
 end
 function service.deposit(q,req,call,validSlot)
@@ -5622,7 +5622,7 @@ r.status="unavailable"
 elseif integer(n)and n<=req.amount and after==q.before+n then
 r.amount=n r.after=after
 r.status=if n==0 then "full" else "paid"
-end
+elseif after==q.before then r.due=n end
 return r
 end
 

@@ -93,7 +93,7 @@ impl NativeMod for Perpetuity {
         if let Some(id) = config.register_bool(
             "bank_payouts",
             "Pay earnings into BuckMe",
-            "Pays what your crew and contracts earn into the character's bank account, up to a balance of $2,000,000. Off keeps earnings in the campaign.",
+            "Pays what your crew and contracts earn into the character's bank account, as far as BuckMe has room. Off keeps earnings in the campaign.",
             true,
             Some(on_bank),
             0,

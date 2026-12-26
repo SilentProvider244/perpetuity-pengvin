@@ -295,6 +295,41 @@ replace localspawns.luau '                    if found or call("ENTITY::IS_ENTIT
 ' '                    if found or (call("ENTITY::IS_ENTITY_A_MISSION_ENTITY","h->b",h)~=false
                             and call("ENTITY::IS_ENTITY_VISIBLE","h->b",h)~=false)
 '
+# The title books a BuckMe credit a moment after it accepts it: wait for the balance to move (up to 15 seconds) instead of calling the payment unconfirmed at once
+replace services.luau '        r.amount=n r.after=after
+        r.status=if n==0 then "full" else "paid"
+    end
+    return r
+end' '        r.amount=n r.after=after
+        r.status=if n==0 then "full" else "paid"
+    elseif after==q.before then r.due=n end
+    return r
+end'
+replace runtime.luau '            local r=services.deposit(quote,req,call,current)
+            rt.awaiting=nil' '            local r=services.deposit(quote,req,call,current)
+            if r.due and r.due>0 and r.due<=req.amount then rt.credit=r r.actor=quote.actor return end
+            rt.awaiting=nil'
+replace runtime.luau '        if rt.awaiting then
+            if rt.answer then' '        if rt.awaiting then
+            local r=rt.credit
+            local now=r and rt.me==r.actor and call("VISE::_GET_BANK_BALANCE","u32->i64",0)
+            if now and now>r.before then
+                r.amount=r.due r.after=r.before+r.due r.status="paid" rt.answer=r
+            end
+            if rt.answer then'
+replace runtime.luau '                rt.awaiting=nil rt.answer=nil
+                if state' '                rt.awaiting=nil rt.answer=nil rt.credit=nil
+                if state'
+replace runtime.luau '        rt.awaiting=nil rt.answer=nil
+        S.say(w,"Ledger","Payment' '        rt.awaiting=nil rt.answer=nil rt.credit=nil
+        S.say(w,"Ledger","Payment'
+# The room left in BuckMe comes from the title, which another mod may have raised: no fixed $2,000,000 on top
+replace services.luau 'math.min(room,2000000-before)' 'room'
+replace sim.luau 'and r.after<=2000000 then' 'and r.after<=1e15 then'
+replace sim.luau 'if type(r.before)=="number" and r.before>=0 and r.before<2000000 then
+            tx.before=r.before
+            tx.amount=math.min(tx.amount,2000000-r.before)
+        end' 'if type(r.before)=="number" and r.before>=0 then tx.before=r.before end'
 # Everything drawn goes through the language chosen in the mod settings (port/lang)
 replace display.luau 'local Display={}
 ' 'local Display={}
