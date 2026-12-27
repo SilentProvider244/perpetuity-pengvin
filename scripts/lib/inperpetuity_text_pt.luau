@@ -3178,4 +3178,7 @@ Atenciosamente,
 Assim termina o comando de {1}.
 Idioma
 Muda na hora os menus, os avisos, as notícias e as cartas. Sua campanha continua igual. Os nomes no mapa continuam em inglês.
+Próxima guerra de gangues
+Ataque à sua equipe
+Guerra de gangues
 ]==]

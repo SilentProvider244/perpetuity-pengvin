@@ -14,6 +14,9 @@ unsafe extern "C" {
     fn perpetuity_set_bank(on: bool);
     fn perpetuity_set_fade(on: bool);
     fn perpetuity_set_language(n: u32);
+    fn perpetuity_set_raids(n: u32);
+    fn perpetuity_set_street(n: u32);
+    fn perpetuity_set_timer(on: bool);
     fn perpetuity_on_language(store: Option<extern "C" fn(u32) -> bool>);
     fn perpetuity_vise_init(host: *const c_void, info: *mut c_void) -> i32;
     fn perpetuity_vise_shutdown(host: *const c_void);
@@ -32,6 +35,21 @@ unsafe extern "C" fn on_fade(_user: usize, _id: ConfigId, value: bool) {
 unsafe extern "C" fn on_language(_user: usize, _id: ConfigId, value: u32) {
     // SAFETY: only stores two atomics.
     unsafe { perpetuity_set_language(value + 1) };
+}
+
+unsafe extern "C" fn on_raids(_user: usize, _id: ConfigId, value: u32) {
+    // SAFETY: only stores two atomics.
+    unsafe { perpetuity_set_raids(value + 1) };
+}
+
+unsafe extern "C" fn on_street(_user: usize, _id: ConfigId, value: u32) {
+    // SAFETY: only stores two atomics.
+    unsafe { perpetuity_set_street(value + 1) };
+}
+
+unsafe extern "C" fn on_timer(_user: usize, _id: ConfigId, value: bool) {
+    // SAFETY: only stores two atomics.
+    unsafe { perpetuity_set_timer(value) };
 }
 
 /// The setting behind Options > Language, once it is registered.
@@ -111,6 +129,41 @@ impl NativeMod for Perpetuity {
         ) {
             // SAFETY: as in `on_fade`.
             unsafe { perpetuity_set_fade(config.get_bool(id)) };
+        }
+        if let Some(id) = config.register_choice(
+            "raid_frequency",
+            "Gang wars and raids",
+            "Time between two gang wars, raids on your crew among them: about 40, 20 or 10 minutes of play.",
+            &["Rare", "Normal", "Often"],
+            1,
+            Some(on_raids),
+            0,
+        ) {
+            // SAFETY: as in `on_raids`.
+            unsafe { perpetuity_set_raids(config.get_choice(id) + 1) };
+        }
+        if let Some(id) = config.register_choice(
+            "street_frequency",
+            "Street encounters",
+            "Time between two street encounters, such as ambushes, drive-bys and meetings: at least about 7, 3 or 2 minutes of play.",
+            &["Rare", "Normal", "Often"],
+            1,
+            Some(on_street),
+            0,
+        ) {
+            // SAFETY: as in `on_street`.
+            unsafe { perpetuity_set_street(config.get_choice(id) + 1) };
+        }
+        if let Some(id) = config.register_bool(
+            "raid_timer",
+            "Raid timer",
+            "A line at the top of the screen counts down to the next gang war, and shows where one is announced or under way.",
+            false,
+            Some(on_timer),
+            0,
+        ) {
+            // SAFETY: as in `on_timer`.
+            unsafe { perpetuity_set_timer(config.get_bool(id)) };
         }
         self.bridge.register_bridge();
         Ok(())

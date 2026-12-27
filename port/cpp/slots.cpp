@@ -30,6 +30,9 @@ vise_handle_t g_tick{};
 std::atomic<bool> g_bank{true};
 std::atomic<bool> g_fade{true};
 std::atomic<unsigned> g_language{1}; // 1 is English
+std::atomic<unsigned> g_raids{2}; // 1 rare, 2 normal, 3 often
+std::atomic<unsigned> g_street{2};
+std::atomic<bool> g_timer{false};
 std::atomic<bool> g_settings_due{true};
 // Writes the setting in PengVIn, as its own menu does. 1 is English.
 std::atomic<bool (*)(unsigned)> g_store_language{nullptr};
@@ -82,9 +85,10 @@ void VISE_CALL on_tick(void*, double) noexcept
     }
     if (!g_settings_due.exchange(false))
         return;
-    char json[64];
-    const int n = std::snprintf(json, sizeof(json), R"({"bank":%s,"fade":%s,"language":%u})", g_bank.load() ? "true" : "false",
-                                g_fade.load() ? "true" : "false", g_language.load());
+    char json[160];
+    const int n = std::snprintf(json, sizeof(json), R"({"bank":%s,"fade":%s,"language":%u,"raids":%u,"street":%u,"timer":%s})", g_bank.load() ? "true" : "false",
+                                g_fade.load() ? "true" : "false", g_language.load(), g_raids.load(), g_street.load(),
+                                g_timer.load() ? "true" : "false");
     if (g_vise.emit_event(settings_event, {json, static_cast<std::size_t>(n)},
                           VISE_EVENT_EMIT_DEFERRED | VISE_EVENT_EMIT_EXCLUDE_SELF) != VISE_OK)
         g_settings_due.store(true);
@@ -208,6 +212,24 @@ extern "C" void perpetuity_on_language(bool (*store)(unsigned))
 extern "C" void perpetuity_set_fade(bool on)
 {
     g_fade.store(on);
+    g_settings_due.store(true);
+}
+
+extern "C" void perpetuity_set_raids(unsigned n)
+{
+    g_raids.store(n);
+    g_settings_due.store(true);
+}
+
+extern "C" void perpetuity_set_street(unsigned n)
+{
+    g_street.store(n);
+    g_settings_due.store(true);
+}
+
+extern "C" void perpetuity_set_timer(bool on)
+{
+    g_timer.store(on);
     g_settings_due.store(true);
 }
 

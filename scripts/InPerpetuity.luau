@@ -2045,7 +2045,7 @@ return nil
 end
 
 function Display.draw(ui,v,angle)
-if not v.open and not v.toast and not v.notices and not v.tags and not v.contact and not v.talk and not v.ask and not v.siteCard and not v.diagnostic then return end
+if not v.open and not v.toast and not v.notices and not v.tags and not v.contact and not v.talk and not v.ask and not v.siteCard and not v.diagnostic and not v.timer then return end
 ui=Lang.surface(ui)Lang.quiet=nil
 local sw,sh=ui.viewport_size()
 if sw<320 or sh<200 then return end
@@ -2408,6 +2408,7 @@ alpha=1
 alerts()
 alpha=v.opacity or 1
 if v.tags then nameplates(v.tags)end
+if v.timer then tagText(v.timer,(sw-ui.measure_text(v.timer,small))/2,14*scale,white,small)end
 return
 end
 ui.draw_rect(0,0,sw,sh,.008,.012,.028,.52,0)
@@ -3298,7 +3299,7 @@ w.requestNo=math.max(w.requestNo or 0,highWater)
 highWater=w.requestNo
 rt.alertSeq=w.seq
 if w.event then w.event=nil end
-w.encounterAt=math.min(w.encounterAt,w.t+cfg.eventGap+cfg.eventJitter)
+components.siteView.pace(cfg,w)
 w.fire=math.min(w.fire,cfg.fireMax)
 if type(w.nextClash)=="number" then w.nextClash=math.min(w.nextClash,w.t+cfg.clashGap)end
 if recovering==slot then
@@ -3318,7 +3319,7 @@ if type(r)=="table" and r.generation==loadNumber and loadNumber>0 and type(r.slo
 and r.slot:match("^SARC%d%d%d%d$")then detected=r.slot end
 end)
 events.on("inperpetuity.settings",function(r)
-if type(r)=="table" and type(r.bank)=="boolean" then cfg.bank=r.bank cfg.fade=r.fade Display.language(r.language)ui.updates.set(r.language)end
+if type(r)=="table" and type(r.bank)=="boolean" then cfg.bank=r.bank cfg.fade=r.fade Display.language(r.language)ui.updates.set(r.language)components.siteView.pace(cfg,w,r)end
 end)
 events.on("inperpetuity.slots.saved",function(r)
 if slot and type(r)=="table" and r.generation==loadNumber and type(r.slot)=="string" and r.slot:match("^SARC%d%d%d%d$")then rt.follow=r end
@@ -5747,6 +5748,7 @@ end
 end
 end
 v.tags=rt.tags v.contact=rt.contact
+if cfg.timer then v.timer=components.siteView.timer(w,cfg,S,C,clock)end
 v.ask=rt.ask
 return v
 end

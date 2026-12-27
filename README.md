@@ -49,6 +49,10 @@ Logo, story, scripts and design are wShimp's. Playing on Windows? Get the origin
 
 **Hide the base panel after 8 seconds** keeps the panel at a hostile base from staying on screen. It comes back when something changes.
 
+**Gang wars and raids** and **Street encounters** set how often they come: **Rare** (half as often), **Normal** (as in the original) or **Often** (twice as often). A gang war can hit any gang, so not each one is a raid on you.
+
+**Raid timer** puts one line at the top of the screen: the countdown to the next gang war, or where one is announced or under way. It is off by default.
+
 In the menu itself, **Options > Gameplay** has the original's switches for this campaign: **Contracts only**, or gang wars, raids on your crew, takeovers, street encounters and more one by one.
 
 **Options > Operation icons** has a third choice: **Nearby or tracked** keeps every icon more than about 150 m away off the minimap, unless you track it or set a waypoint on it. Attacks on your own bases always stay. The pause map keeps them all. The circles around a search area and a war zone are then only drawn on the pause map, and only when you are within 150 m of their edge: the game also shows them as a pink dot in the world, however far away they are.

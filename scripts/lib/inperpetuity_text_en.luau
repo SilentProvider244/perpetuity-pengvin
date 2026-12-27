@@ -3178,4 +3178,7 @@ Kind regards,
 That ends {1}'s time in charge.
 Language
 Changes menus, messages, news and letters at once. Your campaign stays as it is. Map labels stay English.
+Next gang war
+Raid on your crew
+Gang war
 ]==]

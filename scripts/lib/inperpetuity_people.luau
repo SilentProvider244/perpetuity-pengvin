@@ -417,6 +417,28 @@ local due=math.max(0,war.wave-(s.priorLosses or war.defeated or 0)-(s.raiders or
 return attackers,defenders,due
 end
 
+function M.pace(cfg,w,r)
+if r then
+cfg.warGap=({2400,1200,600})[r.raids]or 1200
+local k=({2,1,.5})[r.street]or 1
+cfg.eventGap,cfg.eventJitter,cfg.clashGap=200*k,70*k,360*k
+cfg.timer=r.timer==true
+end
+if not w then return end
+w.warAt=math.min(w.warAt,w.t+cfg.warGap*1.1)
+w.encounterAt=math.min(w.encounterAt,w.t+cfg.eventGap+cfg.eventJitter)
+if type(w.nextClash)=="number" then w.nextClash=math.min(w.nextClash,w.t+cfg.clashGap)end
+end
+function M.timer(w,cfg,S,C,clock)
+local a=w.war or w.plan
+if a then
+local crew=w.bases[a.site].owner==C.player
+local left=if not w.war then S.raidWait(w,true)elseif w.t>=a.ends then "Live" else clock(a.ends-w.t)
+return(if crew then "Raid on your crew" else "Gang war").."   /   "..C.sites[a.site].label..(if left=="" then "" else "   /   "..left)
+end
+if cfg.wars and S.enabled(w,"wars")then return "Next gang war   /   "..clock(w.warAt-w.t)end
+return nil
+end
 local fullCard
 function M.card(w,rt,C,S,cfg,d)
 local info=fullCard(w,rt,C,S,cfg,d)

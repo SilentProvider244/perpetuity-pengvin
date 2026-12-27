@@ -361,6 +361,47 @@ replace display.luau '        label(part,x,y,w,c,f,align)
         return y+row'
 replace display.luau 'content.inbox(v,' 'content.inbox(Lang.letter(v),'
 replace runtime.luau 'cfg.bank=r.bank cfg.fade=r.fade end' 'cfg.bank=r.bank cfg.fade=r.fade Display.language(r.language) ui.updates.set(r.language) end'
+# How often raids and street encounters come, and the countdown, from the mod settings
+replace siteview.luau 'local fullCard
+' '-- How often gang wars and street encounters come: 1 rare, 2 normal, 3 often. A shorter wait counts at once.
+function M.pace(cfg,w,r)
+    if r then
+        cfg.warGap=({2400,1200,600})[r.raids] or 1200
+        local k=({2,1,.5})[r.street] or 1
+        cfg.eventGap,cfg.eventJitter,cfg.clashGap=200*k,70*k,360*k
+        cfg.timer=r.timer==true
+    end
+    if not w then return end
+    w.warAt=math.min(w.warAt,w.t+cfg.warGap*1.1)
+    w.encounterAt=math.min(w.encounterAt,w.t+cfg.eventGap+cfg.eventJitter)
+    if type(w.nextClash)=="number" then w.nextClash=math.min(w.nextClash,w.t+cfg.clashGap) end
+end
+-- One line for the top of the screen: the fight under way, the announced one, or the wait until the next.
+function M.timer(w,cfg,S,C,clock)
+    local a=w.war or w.plan
+    if a then
+        local crew=w.bases[a.site].owner==C.player
+        local left=if not w.war then S.raidWait(w,true) elseif w.t>=a.ends then "Live" else clock(a.ends-w.t)
+        return (if crew then "Raid on your crew" else "Gang war").."   /   "..C.sites[a.site].label..(if left=="" then "" else "   /   "..left)
+    end
+    if cfg.wars and S.enabled(w,"wars") then return "Next gang war   /   "..clock(w.warAt-w.t) end
+    return nil
+end
+local fullCard
+'
+replace runtime.luau '        w.encounterAt=math.min(w.encounterAt,w.t+cfg.eventGap+cfg.eventJitter)
+' '        components.siteView.pace(cfg,w)
+'
+replace runtime.luau 'ui.updates.set(r.language) end' 'ui.updates.set(r.language) components.siteView.pace(cfg,w,r) end'
+replace runtime.luau '            v.tags=rt.tags v.contact=rt.contact
+            v.ask=rt.ask' '            v.tags=rt.tags v.contact=rt.contact
+            if cfg.timer then v.timer=components.siteView.timer(w,cfg,S,C,clock) end
+            v.ask=rt.ask'
+replace display.luau 'not v.siteCard and not v.diagnostic then return end' 'not v.siteCard and not v.diagnostic and not v.timer then return end'
+replace display.luau '        if v.tags then nameplates(v.tags) end
+        return' '        if v.tags then nameplates(v.tags) end
+        if v.timer then tagText(v.timer,(sw-ui.measure_text(v.timer,small))/2,14*scale,white,small) end
+        return'
 node "$B/source/build.cjs" --release
 cp "$W/port/lang/"*.luau "$B/source/release/Perpetuity/scripts/lib/"
 cp -a "$B/source/release/Perpetuity/scripts/." "$D/scripts/"; cp -a "$W/upstream/source/art/InPerpetuityFonts" "$D/scripts/"
