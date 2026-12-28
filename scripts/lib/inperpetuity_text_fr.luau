@@ -968,7 +968,7 @@ Racket stoppé
 Chef à terre
 Retrouvailles rivales
 Stockage de campagne presque plein
-Mets max_storage_bytes = 1048576 dans vise.ini. Le README explique comment.
+Redémarre le jeu une fois pour faire de la place. Si ça revient, mets max_storage_bytes = 1048576 dans vise.ini.
 Tarif de base   {1}
 {1}x plus de santé, meilleure visée, protection et endurance
 {1}   /   ${2} gagnés   /   {3} bonus sur 2
@@ -3181,4 +3181,19 @@ Change aussitôt les menus, les messages, les actus et les lettres. Ta campagne 
 Prochaine guerre de gangs
 Raid sur ton équipe
 Guerre de gangs
+{1}% garantie
+{1}% probable
+Dans {1}h {2}m
+Dans {1}h
+Dans {1}m
+dans {1}h
+{1} heures {2} minutes
+1 heure {1} minutes
+{1} heures 1 minute
+1 heure 1 minute
+1 heure
+=
+=
+{1} PM demain
+{1} AM demain
 ]==]

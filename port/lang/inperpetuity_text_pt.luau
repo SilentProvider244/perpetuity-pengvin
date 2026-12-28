@@ -968,7 +968,7 @@ Extorsão impedida
 Líder caiu
 Reencontro rival
 Armazenamento da campanha quase cheio
-Defina max_storage_bytes = 1048576 no vise.ini. O README mostra como.
+Reinicie o jogo uma vez para abrir espaço. Se isto voltar, defina max_storage_bytes = 1048576 no vise.ini.
 Taxa base   {1}
 Vida {1}x, mira melhor, proteção e fôlego
 {1}   /   ${2} ganhos   /   {3} de 2 bônus
@@ -1528,7 +1528,7 @@ Objetivos do ponto {1}. Conclua antes de seu bando chegar.
 {1}   /   Conclua os objetivos ({2}) para iniciar a troca.
 {1} manteve {2}. A liderança está vaga.
 daqui a {1}
-{1} avançam sobre {2} em {3}, {4}.
+{1} avançam sobre {2} às {3}, {4}.
 Vamos nos despedir de {1} em {2}. Deixa a gente ter pelo menos isso.
 {1} avançam sobre {2} {3}.
 Ataque / {1} / {2}
@@ -3181,4 +3181,19 @@ Muda na hora os menus, os avisos, as notícias e as cartas. Sua campanha continu
 Próxima guerra de gangues
 Ataque à sua equipe
 Guerra de gangues
+{1}% garantida
+{1}% provável
+Em {1}h {2}m
+Em {1}h
+Em {1}m
+em {1}h
+{1} horas {2} minutos
+1 hora {1} minutos
+{1} horas 1 minuto
+1 hora 1 minuto
+1 hora
+{1} minutos
+1 minuto
+{1} PM amanhã
+{1} AM amanhã
 ]==]

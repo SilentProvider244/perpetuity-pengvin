@@ -968,7 +968,7 @@ Extortion stopped
 Leader down
 Rival reunion
 Campaign storage almost full
-Set max_storage_bytes = 1048576 in vise.ini. The README shows how.
+Restart the game once to make room. If this returns, set max_storage_bytes = 1048576 in vise.ini.
 Base fee   {1}
 {1}x health, improved aim, protection and stamina
 {1}   /   ${2} earned   /   {3} of 2 bonuses
@@ -3181,4 +3181,19 @@ Changes menus, messages, news and letters at once. Your campaign stays as it is.
 Next gang war
 Raid on your crew
 Gang war
+{1}% guaranteed
+{1}% likely
+In {1}h {2}m
+In {1}h
+In {1}m
+in {1}h
+{1} hours {2} minutes
+1 hour {1} minutes
+{1} hours 1 minute
+1 hour 1 minute
+1 hour
+{1} minutes
+1 minute
+{1} PM tomorrow
+{1} AM tomorrow
 ]==]

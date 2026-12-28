@@ -3301,7 +3301,6 @@ rt.alertSeq=w.seq
 if w.event then w.event=nil end
 components.siteView.pace(cfg,w)
 w.fire=math.min(w.fire,cfg.fireMax)
-if type(w.nextClash)=="number" then w.nextClash=math.min(w.nextClash,w.t+cfg.clashGap)end
 if recovering==slot then
 notify("Perpetuity restarted","Resumed your saved campaign.",4)
 log("Restart complete / "..slot)

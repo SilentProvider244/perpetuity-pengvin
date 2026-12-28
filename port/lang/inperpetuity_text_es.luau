@@ -968,7 +968,7 @@ Extorsión frenada
 Líder caído
 Reencuentro rival
 Guardado de campaña casi lleno
-Pon max_storage_bytes = 1048576 en vise.ini. El README explica cómo.
+Reinicia el juego una vez para hacer sitio. Si vuelve a salir, pon max_storage_bytes = 1048576 en vise.ini.
 Tarifa base   {1}
 {1}x salud, mejor puntería, protección y aguante
 {1}   /   ${2} ganados   /   {3} de 2 extras
@@ -1528,7 +1528,7 @@ Objetivos del local {1}. Cúmplelos antes de que tu banda pueda entrar.
 {1}   /   Cumple los objetivos ({2}) para iniciar el relevo.
 {1} conservó {2}. El mando está vacante.
 dentro de {1}
-{1} van a por {2} en {3}, {4}.
+{1} van a por {2} a las {3}, {4}.
 Vamos a despedir a {1} en {2}. Dejadnos al menos eso.
 {1} van a por {2} {3}.
 Asalto / {1} / {2}
@@ -3181,4 +3181,19 @@ Cambia al momento los menús, los avisos, las noticias y las cartas. Tu campaña
 Próxima guerra de bandas
 Asalto a tu banda
 Guerra de bandas
+{1}% garantizada
+{1}% probable
+En {1}h {2}m
+En {1}h
+En {1}m
+en {1}h
+{1} horas {2} minutos
+1 hora {1} minutos
+{1} horas 1 minuto
+1 hora 1 minuto
+1 hora
+{1} minutos
+1 minuto
+{1} PM mañana
+{1} AM mañana
 ]==]

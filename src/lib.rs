@@ -8,6 +8,8 @@ use pengvin_mod::config::{Config, ConfigId};
 use pengvin_mod::{Host, LogLevel, NativeMod, declare_mod};
 use vise_bridge::ViseBridgeMod;
 
+mod storage;
+
 unsafe extern "C" {
     fn perpetuity_watch_saves(host: *const pengvin_mod::HostApi) -> bool;
     fn perpetuity_unwatch_saves();
@@ -77,6 +79,14 @@ impl NativeMod for Perpetuity {
         // SAFETY: the host table outlives the mod, and `shutdown` ends the watch.
         if !unsafe { perpetuity_watch_saves(host.raw()) } {
             host.log(LogLevel::Error, "Perpetuity needs PengVIn's saves API (mod ABI 1.6); the campaign will not start");
+        }
+        match storage::make_room(std::path::Path::new(host.data_dir())) {
+            Ok(storage::Room::Set) => {}
+            Ok(storage::Room::Added(path)) => host.log(
+                LogLevel::Info,
+                &format!("more script storage set in {}, it counts from the next start on", path.display()),
+            ),
+            Err(e) => host.log(LogLevel::Warn, &format!("VISE's vise.ini could not be changed ({e}): see the README about max_storage_bytes")),
         }
         Ok(Self {
             bridge: ViseBridgeMod::build(

@@ -27,7 +27,7 @@ replace siteview.luau 'function M.card(w,rt,C,S,cfg,d)' 'local fullCard
 function M.card(w,rt,C,S,cfg,d)
     local info=fullCard(w,rt,C,S,cfg,d)
     local s=rt.scene
-    if not info or not cfg.fade or info.attackers then return info end
+    if not info or not cfg.fade or info.attackers or (w.claim and w.claim.site==s.i) then return info end
     local key=tostring(info.action)..tostring(info.status)..tostring(info.remaining)
     if s.cardKey~=key then s.cardKey=key s.cardTill=w.t+8 end
     return if w.t<s.cardTill then info else nil
@@ -227,7 +227,7 @@ replace notices.luau 'function N.tick(vise,w,rt,ui,notify)
             pcall(room.remove,"room")
             if ok and fits==false then
                 rt.full=true
-                notify("Campaign storage almost full","Set max_storage_bytes = 1048576 in vise.ini. The README shows how.",20)
+                notify("Campaign storage almost full","Restart the game once to make room. If this returns, set max_storage_bytes = 1048576 in vise.ini.",20)
             end
         end
     end
@@ -392,6 +392,8 @@ local fullCard
 replace runtime.luau '        w.encounterAt=math.min(w.encounterAt,w.t+cfg.eventGap+cfg.eventJitter)
 ' '        components.siteView.pace(cfg,w)
 '
+replace runtime.luau '        if type(w.nextClash)=="number" then w.nextClash=math.min(w.nextClash,w.t+cfg.clashGap) end
+' ''
 replace runtime.luau 'ui.updates.set(r.language) end' 'ui.updates.set(r.language) components.siteView.pace(cfg,w,r) end'
 replace runtime.luau '            v.tags=rt.tags v.contact=rt.contact
             v.ask=rt.ask' '            v.tags=rt.tags v.contact=rt.contact
@@ -402,6 +404,8 @@ replace display.luau '        if v.tags then nameplates(v.tags) end
         return' '        if v.tags then nameplates(v.tags) end
         if v.timer then tagText(v.timer,(sw-ui.measure_text(v.timer,small))/2,14*scale,white,small) end
         return'
+# The game reads which kinds of blows count (1) and one blow by name (0: any); without them it hardly ever saw one
+replace reactions.luau '"PED::IS_PED_PERFORMING_MELEE_ACTION","h->b",rt.me)' '"PED::IS_PED_PERFORMING_MELEE_ACTION","h,i32,i32->b",rt.me,1,0)'
 node "$B/source/build.cjs" --release
 cp "$W/port/lang/"*.luau "$B/source/release/Perpetuity/scripts/lib/"
 cp -a "$B/source/release/Perpetuity/scripts/." "$D/scripts/"; cp -a "$W/upstream/source/art/InPerpetuityFonts" "$D/scripts/"

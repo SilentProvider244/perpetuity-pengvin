@@ -39,7 +39,9 @@ local function template(from,to)
         head=head or plain
         table.insert(order,tonumber(n))
         -- An amount never has a word in it, everything else may be any text.
-        find..=if plain:sub(-1)=="$" then "([%d%.,KkMm]*)" else "(.-)"
+        -- Neither has a time: "In {1}m" is not "In memoriam".
+        local next=from:sub(b+1).." "
+        find..=if plain:sub(-1)=="$" then "([%d%.,KkMm]*)" elseif next:find("^[hm]%A") or next:find("^ minutes") then "([%d%.,]+)" else "(.-)"
         last=b+1
     end
     if size<2 or not from:gsub("{%d}",""):find("%a") then return end

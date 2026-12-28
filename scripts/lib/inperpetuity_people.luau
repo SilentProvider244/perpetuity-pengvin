@@ -443,7 +443,7 @@ local fullCard
 function M.card(w,rt,C,S,cfg,d)
 local info=fullCard(w,rt,C,S,cfg,d)
 local s=rt.scene
-if not info or not cfg.fade or info.attackers then return info end
+if not info or not cfg.fade or info.attackers or(w.claim and w.claim.site==s.i)then return info end
 local key=tostring(info.action)..tostring(info.status)..tostring(info.remaining)
 if s.cardKey~=key then s.cardKey=key s.cardTill=w.t+8 end
 return if w.t<s.cardTill then info else nil
@@ -2412,7 +2412,7 @@ local preview,held,watch,shot,blow
 function R.poll()
 if watch and w.t<=watch then
 if call("PED::IS_PED_SHOOTING","h->b",rt.me)then shot=w.t+.3 end
-if call("PED::IS_PED_PERFORMING_MELEE_ACTION","h->b",rt.me)then blow=w.t+.3 end
+if call("PED::IS_PED_PERFORMING_MELEE_ACTION","h,i32,i32->b",rt.me,1,0)then blow=w.t+.3 end
 end
 end
 function R.talking(t)

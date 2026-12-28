@@ -2283,7 +2283,7 @@ local ok,fits=pcall(room.set,"room",string.rep("x",8192))
 pcall(room.remove,"room")
 if ok and fits==false then
 rt.full=true
-notify("Campaign storage almost full","Set max_storage_bytes = 1048576 in vise.ini. The README shows how.",20)
+notify("Campaign storage almost full","Restart the game once to make room. If this returns, set max_storage_bytes = 1048576 in vise.ini.",20)
 end
 end
 end

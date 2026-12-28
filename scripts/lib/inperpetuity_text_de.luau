@@ -968,7 +968,7 @@ Erpressung gestoppt
 Boss am Boden
 Wiedersehen
 Kampagnenspeicher fast voll
-Setz max_storage_bytes = 1048576 in vise.ini. Die README erklärt es.
+Starte das Spiel einmal neu, das schafft Platz. Kommt das wieder, setz max_storage_bytes = 1048576 in vise.ini.
 Grundhonorar   {1}
 {1}x Leben, besseres Zielen, Schutz und Ausdauer
 {1}   /   ${2} verdient   /   {3} von 2 Boni
@@ -999,7 +999,7 @@ Ziele {1}
 Gesichert
 GPS setzen
 Erfülle die Ziele
-Geh zum Beanspruchen
+Gebiet verlassen
 Boss-Posten frei
 Boss verletzt
 Boss unbestätigt
@@ -1528,7 +1528,7 @@ Standortziele {1}. Erledige sie, bevor deine Crew einziehen kann.
 {1}   /   Erledige Standortziele ({2}), um die Übergabe zu starten.
 {1} hat {2} behalten. Die Leitung ist unbesetzt.
 in {1}
-Vormarsch auf {2} am Ort {3}, {4}: {1}.
+Vormarsch auf {2} um {3}, {4}: {1}.
 Wir nehmen bei {2} Abschied von {1}. Wenigstens das lasst uns.
 Vormarsch auf {2} {3}: {1}.
 Überfall / {1} / {2}
@@ -3181,4 +3181,19 @@ Stellt Menüs, Meldungen, Nachrichten und Briefe sofort um. Deine Kampagne bleib
 Nächster Gang-Krieg
 Raid auf deine Crew
 Gang-Krieg
+{1}% sicher
+{1}% wahrscheinlich
+=
+=
+=
+=
+{1} Stunden {2} Minuten
+1 Stunde {1} Minuten
+{1} Stunden 1 Minute
+1 Stunde 1 Minute
+1 Stunde
+{1} Minuten
+1 Minute
+{1} PM morgen
+{1} AM morgen
 ]==]
