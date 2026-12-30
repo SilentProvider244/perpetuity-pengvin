@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "branch": "main",
+  "mods": [],
+  "linked": [
+    {
+      "id": "perpetuity",
+      "added": "2026-12-24T01:01:42Z",
+      "name": "Perpetuity",
+      "version": "0.6.1",
+      "author": "wShimp (PengVIn port by SilentProvider244)",
+      "updated": "2026-12-30T20:48:21Z",
+      "category": "Gameplay",
+      "summary": "A running gang war: rivals remember you, 38 bases change hands, 50 contracts.",
+      "description": "Survivors remember you and rise through the ranks, rivals raid your bases, and John Dog has contracts for you. Take over bases, recruit a crew and defend what you hold. The menu is a graffiti wall with maps, letters and a newspaper, or the classic tabs. The campaign follows your save, and Options > Gameplay switches wars, raids and encounters off one by one or leaves only the contracts. The mod settings set how often gang wars and street encounters come, and can show a raid timer.",
+      "library": "libperpetuity.so",
+      "source": "https://github.com/SilentProvider244/perpetuity-pengvin/tree/f3650c75c877bd0f129c5073b73cea6c3c58fe53",
+      "cxx": true,
+      "prebuilt": {
+        "repo": "SilentProvider244/perpetuity-pengvin",
+        "tag": "v0.6.1-2",
+        "asset": "Perpetuity-0.6.1-2.zip",
+        "sha256": "742ce256a453794df17eaf28e2fbbea865172056035db4f0f25df126057340c0",
+        "size": 22190877
+      },
+      "requires": [
+        "vise"
+      ],
+      "hotkeys": "F1 or hold R3 + D-Pad Down opens the menu (key can be changed under Options). In the menu, 0 or Y / Triangle switches between the graffiti wall and the classic menu",
+      "notes": "Alpha, called experimental by its author: back up your saves. R3 + D-Pad Down is also used by Leonida Map Tracker (its menu) and The Contractor (prone). A long campaign needs more script storage and memory than VISE's defaults: if VISE's settings file (.pengvin/data/vise/vise.ini in the mods folder) has no max_storage_bytes or max_memory_bytes yet, the mod adds max_storage_bytes = 1048576 and max_memory_bytes = 33554432 under [luau] at its first start and changes nothing else there. They count from the next start on; values you set yourself stay. Report problems with this port to its own repository, not to wShimp. Only building from source needs a C++ compiler (g++ with C++20). F1 is also the title's \"Interact with feed message\" key.",
+      "upstream": "https://github.com/wShimp/Perpetuity",
+      "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\">\n  <defs><linearGradient id=\"g\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#4a1a2c\"/><stop offset=\"1\" stop-color=\"#170810\"/></linearGradient></defs>\n  <rect width=\"48\" height=\"48\" fill=\"url(#g)\"/>\n  <path d=\"M7.7 31 A18 18 0 1 1 40.3 31 Z\" fill=\"#e04e25\"/>\n  <path d=\"M9 33.5 H39 L37 36.5 H11 Z\" fill=\"#f07a2c\"/>\n  <path d=\"M13.5 39 H34.5 L31 41.3 H17 Z\" fill=\"#ffb74a\"/>\n  <g fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <path d=\"M19.5 38 L22.5 13.5 M15.5 16.5 C20 10.5 34 9.5 34 17.5 C34 24.5 27 27 21.5 26.5\" stroke=\"#170810\" stroke-width=\"9\"/>\n    <path d=\"M19.5 38 L22.5 13.5 M15.5 16.5 C20 10.5 34 9.5 34 17.5 C34 24.5 27 27 21.5 26.5\" stroke=\"#fff6e4\" stroke-width=\"5\"/>\n  </g>\n</svg>"
+    }
+  ]
+}

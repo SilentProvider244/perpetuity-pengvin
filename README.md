@@ -19,7 +19,11 @@ Logo, story, scripts and design are wShimp's. Playing on Windows? Get the origin
 
 ## Install
 
-1. Download `Perpetuity-0.6.1.zip` from the [releases](https://github.com/SilentProvider244/perpetuity-pengvin/releases).
+**With one click:** in PengVIn open **Mods → Browse → Sources**, paste `github.com/SilentProvider244/perpetuity-pengvin`, press **Add**, then **Install** the mod. PengVIn gets VISE too if it is missing. For all our mods at once use `github.com/SilentProvider244/pengvin-mods` instead (one of the two links is enough). If you already have Perpetuity by hand or from PengVIn's own list, remove that one first.
+
+**By hand:**
+
+1. Download the zip from the [releases](https://github.com/SilentProvider244/perpetuity-pengvin/releases).
 2. Extract the `perpetuity` folder into PengVIn's `mods` folder (`~/.local/share/PengVIn/mods`).
 3. Enable **VISE** and **Perpetuity** in the launcher.
 
