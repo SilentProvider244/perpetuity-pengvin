@@ -87,9 +87,9 @@ impl NativeMod for Perpetuity {
             Ok(storage::Room::Set) => {}
             Ok(storage::Room::Added(path)) => host.log(
                 LogLevel::Info,
-                &format!("more script storage set in {}, it counts from the next start on", path.display()),
+                &format!("more script storage and memory set in {}, it counts from the next start on", path.display()),
             ),
-            Err(e) => host.log(LogLevel::Warn, &format!("VISE's vise.ini could not be changed ({e}): see the README about max_storage_bytes")),
+            Err(e) => host.log(LogLevel::Warn, &format!("VISE's vise.ini could not be changed ({e}): see the README about vise.ini")),
         }
         Ok(Self {
             bridge: ViseBridgeMod::build(

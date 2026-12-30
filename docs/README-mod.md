@@ -9,10 +9,11 @@ Perpetuity turns Story Mode into a running gang war: survivors remember you, riv
 - PengVIn with mod ABI 1.6 or later
 - The **VISE** mod, enabled
 
-A long campaign needs more script storage than VISE's 64 KiB. The mod takes care of it: if VISE's settings file `mods/.pengvin/data/vise/vise.ini` has no value for it, the mod adds one at the first start and changes nothing else there. It counts from the next start of the game on. A value you set yourself stays; it should be:
+A long campaign needs more script storage and memory than VISE gives by default (64 KiB and 16 MiB). The mod takes care of it: if VISE's settings file `mods/.pengvin/data/vise/vise.ini` has no values for them, the mod adds them at the first start and changes nothing else there. They count from the next start of the game on. Values you set yourself stay; they should be:
 
       [luau]
       max_storage_bytes = 1048576
+      max_memory_bytes = 33554432
 
 ## How to use
 

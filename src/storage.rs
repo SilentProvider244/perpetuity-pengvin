@@ -1,12 +1,12 @@
 //! VISE stops a script's storage at 64 KiB unless its vise.ini allows more, and a long campaign needs more.
+//! Its memory limit of 16 MiB is enough, but then VISE cleans up more often; 32 MiB is the most it takes.
 //! VISE has read the file by the time this runs, so a change counts from the next start on.
 
 use std::fs;
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 
-const KEY: &str = "max_storage_bytes";
-const LINE: &str = "max_storage_bytes = 1048576";
+const VALUES: [(&str, u32); 2] = [("max_storage_bytes", 1_048_576), ("max_memory_bytes", 33_554_432)];
 
 #[derive(Debug, PartialEq)]
 pub enum Room {
@@ -52,8 +52,15 @@ pub fn make_room(own_data: &Path) -> std::io::Result<Room> {
     written.map(|()| Room::Added(path))
 }
 
-/// The text with the line added, everything else as it was; `None` if it already has a value.
+/// The text with the missing lines added, everything else as it was; `None` if it already has both values.
 fn with_room(text: &str) -> Option<String> {
+    VALUES.iter().fold(None, |new, (key, value)| {
+        let more = with_value(new.as_deref().unwrap_or(text), key, *value);
+        more.or(new)
+    })
+}
+
+fn with_value(text: &str, wanted: &str, value: u32) -> Option<String> {
     let end = if text.contains("\r\n") { "\r\n" } else { "\n" };
     let mut active = true;
     let mut at = 0;
@@ -67,14 +74,14 @@ fn with_room(text: &str) -> Option<String> {
             if name == "luau" && luau.is_none() {
                 luau = Some(at);
             }
-        } else if active && line.split_once('=').is_some_and(|(key, _)| key.trim().eq_ignore_ascii_case(KEY)) {
+        } else if active && line.split_once('=').is_some_and(|(key, _)| key.trim().eq_ignore_ascii_case(wanted)) {
             return None;
         }
     }
     let (before, after) = text.split_at(luau.unwrap_or(text.len()));
     let gap = if before.is_empty() || before.ends_with('\n') { "" } else { end };
     let head = if luau.is_some() { String::new() } else { format!("[luau]{end}") };
-    Some(format!("{before}{gap}{head}{LINE}{end}{after}"))
+    Some(format!("{before}{gap}{head}{wanted} = {value}{end}{after}"))
 }
 
 #[cfg(test)]
@@ -82,19 +89,37 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_line_goes_where_vise_reads_it() {
-        assert_eq!(with_room("").unwrap(), "[luau]\nmax_storage_bytes = 1048576\n");
-        assert_eq!(with_room("[vise]\na = 1").unwrap(), "[vise]\na = 1\n[luau]\nmax_storage_bytes = 1048576\n");
-        assert_eq!(with_room("[Luau]\r\nb = 2\r\n[x]\r\n").unwrap(), "[Luau]\r\nmax_storage_bytes = 1048576\r\nb = 2\r\n[x]\r\n");
-        assert_eq!(with_room("[luau]").unwrap(), "[luau]\nmax_storage_bytes = 1048576\n");
+    fn the_lines_go_where_vise_reads_them() {
+        let both = "max_memory_bytes = 33554432\nmax_storage_bytes = 1048576\n";
+        assert_eq!(with_room("").unwrap(), format!("[luau]\n{both}"));
+        assert_eq!(with_room("[vise]\na = 1").unwrap(), format!("[vise]\na = 1\n[luau]\n{both}"));
+        assert_eq!(
+            with_room("[Luau]\r\nb = 2\r\n[x]\r\n").unwrap(),
+            format!("[Luau]\r\n{}b = 2\r\n[x]\r\n", both.replace('\n', "\r\n"))
+        );
+        assert_eq!(with_room("[luau]").unwrap(), format!("[luau]\n{both}"));
         // Commented out, or in a section VISE does not read it from.
-        assert!(with_room("; max_storage_bytes = 5\n").is_some());
-        assert!(with_room("[tracer]\nmax_storage_bytes = 5\n").is_some());
+        for text in ["; max_storage_bytes = 5\n", "[tracer]\nmax_storage_bytes = 5\nmax_memory_bytes = 5\n"] {
+            assert!(with_room(text).unwrap().ends_with(&format!("[luau]\n{both}")));
+        }
     }
 
     #[test]
     fn a_value_that_is_there_stays() {
-        for text in ["max_storage_bytes=5", "\u{feff}[luau]\nMAX_STORAGE_BYTES = 70000 ; mine\n", "[vise]\n max_storage_bytes = 1\n"] {
+        // Set by an earlier version of this mod: only the memory is added.
+        assert_eq!(
+            with_room("[luau]\nmax_storage_bytes = 1048576\n").unwrap(),
+            "[luau]\nmax_memory_bytes = 33554432\nmax_storage_bytes = 1048576\n"
+        );
+        assert_eq!(
+            with_room("[luau]\nmax_memory_bytes = 8388608\n").unwrap(),
+            "[luau]\nmax_storage_bytes = 1048576\nmax_memory_bytes = 8388608\n"
+        );
+        for text in [
+            "max_storage_bytes=5\nmax_memory_bytes=6",
+            "\u{feff}[luau]\nMAX_STORAGE_BYTES = 70000 ; mine\nMax_Memory_Bytes = 9\n",
+            "[vise]\n max_storage_bytes = 1\n[luau]\nmax_memory_bytes = 2\n",
+        ] {
             assert_eq!(with_room(text), None);
         }
     }
