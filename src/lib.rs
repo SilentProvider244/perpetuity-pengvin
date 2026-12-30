@@ -19,6 +19,7 @@ unsafe extern "C" {
     fn perpetuity_set_raids(n: u32);
     fn perpetuity_set_street(n: u32);
     fn perpetuity_set_timer(on: bool);
+    fn perpetuity_mouse(dx: i32, dy: i32, wheel: i32);
     fn perpetuity_on_language(store: Option<extern "C" fn(u32) -> bool>);
     fn perpetuity_vise_init(host: *const c_void, info: *mut c_void) -> i32;
     fn perpetuity_vise_shutdown(host: *const c_void);
@@ -75,6 +76,8 @@ struct Perpetuity {
 }
 
 impl NativeMod for Perpetuity {
+    const HAS_MOUSE_LISTENER: bool = true;
+
     fn init(host: Host) -> Result<Self, String> {
         // SAFETY: the host table outlives the mod, and `shutdown` ends the watch.
         if !unsafe { perpetuity_watch_saves(host.raw()) } {
@@ -155,7 +158,7 @@ impl NativeMod for Perpetuity {
         if let Some(id) = config.register_choice(
             "street_frequency",
             "Street encounters",
-            "Time between two street encounters, such as ambushes, drive-bys and meetings: at least about 7, 3 or 2 minutes of play.",
+            "Time between two street encounters, such as ambushes, drive-bys and meetings: about 27, 13 or 3 minutes of play.",
             &["Rare", "Normal", "Often"],
             1,
             Some(on_street),
@@ -177,6 +180,13 @@ impl NativeMod for Perpetuity {
         }
         self.bridge.register_bridge();
         Ok(())
+    }
+
+    /// The graffiti wall follows the mouse. Nothing is taken from the game.
+    fn on_mouse(&self, _buttons: u8, dx: i32, dy: i32, wheel: i32) -> bool {
+        // SAFETY: only adds to atomics.
+        unsafe { perpetuity_mouse(dx, dy, wheel) };
+        false
     }
 
     fn shutdown(&self) {

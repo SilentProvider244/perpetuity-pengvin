@@ -4,7 +4,7 @@
 
 Perpetuity turns Story Mode into a running gang war: survivors remember you, rivals rise through the ranks, 38 bases change hands, and John Dog has 50 contracts for you.
 
-**Perpetuity is made by [wShimp](https://github.com/wShimp/Perpetuity).** This is a port of version 0.5.16 Alpha to PengVIn. The campaign scripts are the original ones with the few changes listed below; the Windows plugin and installer are replaced by a small native Linux library.
+**Perpetuity is made by [wShimp](https://github.com/wShimp/Perpetuity).** This is a port of version 0.6.1 Alpha, which its author calls experimental, to PengVIn. The campaign scripts are the original ones with the few changes listed below; the Windows plugin and installer are replaced by a small native Linux library.
 
 Logo, story, scripts and design are wShimp's. Playing on Windows? Get the original from [wShimp/Perpetuity](https://github.com/wShimp/Perpetuity).
 
@@ -19,7 +19,7 @@ Logo, story, scripts and design are wShimp's. Playing on Windows? Get the origin
 
 ## Install
 
-1. Download `Perpetuity-0.5.16.zip` from the [releases](https://github.com/SilentProvider244/perpetuity-pengvin/releases).
+1. Download `Perpetuity-0.6.1.zip` from the [releases](https://github.com/SilentProvider244/perpetuity-pengvin/releases).
 2. Extract the `perpetuity` folder into PengVIn's `mods` folder (`~/.local/share/PengVIn/mods`).
 3. Enable **VISE** and **Perpetuity** in the launcher.
 
@@ -33,22 +33,28 @@ A long campaign needs more script storage than VISE's 64 KiB. The mod takes care
       [luau]
       max_storage_bytes = 1048576
 
+0.6.1 also uses more script memory than 0.5.16. VISE's default of 16 MiB is enough, but it then cleans up more often. If you like, give it more room by adding this line under the same `[luau]`:
+
+      max_memory_bytes = 33554432
+
 ## How to use
 
 - Load a Story Mode save and walk around for a few seconds.
 - Press **F1**, or hold **R3** and tap **D-pad Down**. (The Windows version uses F3, which is PengVIn's FPS display.) Another key can be picked in the mod under Options.
 - Each save has its own campaign, and it follows your playthrough: when the game writes another save file (autosave, a save made by hand), the campaign is kept there too. Back up your saves first; this is an alpha.
+- The new menu is a graffiti wall: move with mouse, W A S D or the left stick, open with Enter or A. **0** on the keyboard, or **Y** (**Triangle**), switches to the classic menu and back. The original uses Tab and LB + RB, which VIronMan needs for its weapon wheel and flight.
+- **Options > Campaign saving** can share one campaign between saves. A shared campaign stays where you put it and does not follow a new save file.
 - The original player guide is [here](upstream/GUIDE.md).
 
 ## Settings
 
-**Language** switches menus, messages, news and letters to English, Deutsch, Français, Español or Português (Brasil). It is also in Perpetuity's own menu under **Options > Language**. It applies at once and leaves your campaign alone. Map labels stay English.
+**Language** switches menus, messages, news and letters to English, Deutsch, Français, Español or Português (Brasil). It is also in Perpetuity's own menu under **Options > Language**. It applies at once and leaves your campaign alone. English, Français and Español are the author's texts, Deutsch and Português (Brasil) belong to this port.
 
 **Pay earnings into BuckMe** pays what you earn into the character's bank account. Turn it off to keep the money inside the campaign.
 
 **Hide the base panel after 8 seconds** keeps the panel at a hostile base from staying on screen. It comes back when something changes.
 
-**Gang wars and raids** and **Street encounters** set how often they come: **Rare** (half as often), **Normal** (as in the original) or **Often** (twice as often). A gang war can hit any gang, so not each one is a raid on you.
+**Gang wars and raids** and **Street encounters** set how often they come: **Rare** (half as often), **Normal** (as in the original) or **Often** (twice as many gang wars, four times as many street encounters). A gang war can hit any gang, so not each one is a raid on you.
 
 **Raid timer** puts one line at the top of the screen: the countdown to the next gang war, or where one is announced or under way. It is off by default.
 
@@ -61,8 +67,9 @@ In the menu itself, **Options > Gameplay** has the original's switches for this 
 - The loaded save slot comes from PengVIn's saves API instead of VISE's log file.
 - Payments use VISE's own bank functions; the separate Windows payment plugin is not needed.
 - Controllers are read by PengVIn; the Windows DualSense fallback is not needed.
-- F1 instead of F3 as the default key.
-- **Options > Language** takes the place of the original's update check, which belongs to the Windows plugin. Updates come through PengVIn's mod list.
+- F1 instead of F3 as the default key, 0 and Y switch the menu layout instead of Tab and LB + RB.
+- **Options > Language** also has German and Portuguese. The update check belongs to the Windows plugin and is off: updates come through PengVIn's mod list.
+- The mouse on the graffiti wall is read through PengVIn.
 - The number of defenders left also includes fighters who hold no named place in the campaign. The takeover odds are unchanged.
 - If only the game's own workers are found at a base for 45 seconds, one of them leads it. Otherwise such a base has no leader and cannot be taken.
 - A fight for a base that is past its deadline and sees no casualty for 60 seconds is settled: the attackers take the base if none of its defenders is left standing, otherwise it is held.
@@ -71,7 +78,7 @@ In the menu itself, **Options > Gameplay** has the original's switches for this 
 
 ## What has been tested
 
-Version 0.5.14 was played on PengVIn with an RX 9070 XT and a DualSense: the campaign starts and resumes, the menu opens with the controller, and a base was taken over. Version 0.5.16 has been started in the title: it resumed an existing campaign, opened its menu with the controller and saved. The new Gameplay switches have only been tested offline. With F1 as the menu key, 58 of the original's 63 pass. `campaign.luau` also fails with the unchanged original, `startup-mock.luau` expects the population filter to be registered later, and three expect the Windows update check; they pass without that part. Not every contract and event has been played on Linux. Please report problems with this port [here](https://github.com/SilentProvider244/perpetuity-pengvin/issues), not to wShimp.
+Version 0.6.1 has been played in the game on PengVIn, with keyboard and controller, including the switch between the graffiti wall and the classic menu. 91 of the original's 98 passing tests pass unchanged with F1 as the menu key. The other seven expect the F3 key, the Windows update check, three languages or a later registration of the population filter, and pass once that is adapted. Campaigns from 0.5.16 load and keep their bases, people and earnings. Please report problems with this port [here](https://github.com/SilentProvider244/perpetuity-pengvin/issues), not to wShimp.
 
 ## Build
 

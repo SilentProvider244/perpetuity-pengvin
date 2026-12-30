@@ -3196,4 +3196,517 @@ in {1}h
 1 minute
 {1} PM tomorrow
 {1} AM tomorrow
+{1} of site
+Last seen {1}
+Defender {1} {2} m
+near center
+NE
+SE
+E
+W
+SW
+NW
+above
+below
+inside
+door {1}
+{1} unavailable. Using the standard kit for this call.
+Could not load their appearance. Call again.
+Recent activity
+Dispatch
+View person
+Short by ${1}. Add to reserves in Funds.
+Short by {1}. Add to reserves in Funds.
+Short by {1}
+Spend ${1} of ${2} in reserves for {3}?
+Already fully upgraded.
+Already included. Select Crew issue.
+Could not save. No change made.
+Crew capacity   /   {1} hires.
+Minimum accuracy   /   {1} for deployed fighters.
+Crew issue   /   {1}   /   {2}% damage reduction for deployed fighters.
+Your crew already issues the {1}. Choose Crew issue to use it.
+Upgrade
+Crew issue
+Included
+Clear marks
+Left / Right   Choose action
+Choose which Perpetuity features are active in this campaign.
+No known sites
+Explore to discover gang sites.
+Previous   /   Officer unidentified
+Stop asking about this officer.
+Ask members of this family about the officer at this site.
+Remove this site's pin.
+Keep this site marked on the game map.
+Move {1} into reserves?
+Move {1} into held earnings?
+Buy {1} for {2} from crew reserves?
+{1} new / {2} hires
+Mark ({1})
+Hold {1} for live view
+{1} known site
+{1} known sites
+No sites discovered yet
+No known sites have changed hands
+Totals include discovered sites only.
+Visit a gang site to reveal it on your map.
+Select letters below
+From held earnings
+To held earnings
+Earnings
+Held in Perpetuity
+Pay out through BuckMe
+Held earnings
+Resume BuckMe payouts for your earnings?
+Keep earnings in Perpetuity and pause automatic BuckMe payouts?
+Set aside held earnings to support your crew.
+Withdrawals stay in Perpetuity until you resume BuckMe payouts.
+Style
+Upgrades
+Next
+Fully upgraded
+Price
+Still needed
+After purchase
+Purchases
+Cost
+Only missing weapons cost money. Stored kits stay available in Roster.
+Only missing weapons cost money. Stored kits remain available in Roster.
+Your crew labels use this color.
+Home and bodyguards keep their own symbols.
+New guards and reinforcements use this look. Existing members change on their next visit.
+Personal choices in Roster take priority. A model change can also change a face.
+Preview only. Apply to save.
+Classic
+Experimental
+Switch to Experimental
+Use Classic
+{1}   Use Classic
+Arrows
+Mark
+Visual identification
+From News
+Could not save. Try again.
+Press a key
+Esc to cancel
+Used you to take command{1}. Alliance ended
+Defended the site{1}
+Shared a lead
+You overheard them name the officer
+Middle mouse
+Mouse 4
+Mouse 5
+Print Screen
+Insert
+Delete
+End
+RMB
+LMB
+Interception
+{1} ready for {2} hires.
+{1} ready for bodyguard duty.
+{1} selected for the next call.
+Mint
+Coral
+Sky
+Violet
+Gold
+Rose
+Lime
+Pearl
+Pennant
+Bolt
+Anchor
+Eye
+Star
+Mixed
+Nightlife
+Formal
+Sportswear
+Crew look
+Color
+Emblem
+Recruits
+Keep original looks
+Follow crew look
+Standard kit
+Hire someone first.
+Dismiss your bodyguard before changing all kits.
+Not enough crew reserves.
+Choose a kit.
+Roster or reserves changed. Review the total again.
+Crew kits
+Could not save. No kits changed.
+Choose a setting.
+Choose an off-duty reserve.
+Enter a name first
+Guard dog
+{1} hires    /    {2} new purchases
+{1} per 10 min
+Trust {1} of 5
+Fees due    {1}
+Total cost
+See your colors on crew labels.
+Changes the models used for new guards and reinforcements. Existing people change on their next visit.
+Personal choices in Roster take priority. A new model can change a face as well as clothing.
+{1} to sign   /   {2} per cycle
+Income  {1} > {2}     Defense  {3} > {4}     Trust  {5}
+{1}    {2}    Defense {3}
+Buy {1} for {2}?
+Equip {1} hires for {2} total?
+Release {1}?
+Beat you {1} times
+{1}   >   Manager
+Net per cycle    {1}
+Defense {1}
+{1} of {2} hires
+{1}    Wins {2}    Grudge {3}     {4}
+Deploy to {1} for {2}?    {3} left in reserves.
+Reserves  {1}     Net  {2}     Upkeep  {3}     {4} {5}
+Next cycle  {1}    /    Signing fees due  {2}
+{1}      Trust {2} / 5     Accuracy {3}     Health {4}x
+{1} in reserves     /     +{2} strength in remote raids
+{1} / {2}% armor
+Minimum accuracy {1}
++{1} permanent places
+{1} left in reserves
+Buy {1}   {2}
+Bodyguard kits   /   {1}
+{1} selected    /    Next  {2}
+{1} members    {2} supplies     Pressure {3}/10     {4} wins     {5} losses
+Fill the vacancy.
+The foreman steps aside.
+Campaign save pending. Check storage.
+Wall
+Relief foreman
+Veteran squad leader
+Squad leader
+Senior member
+Confirm assignment
+Confirm recall
+Meet locals to recruit them.
+No known operations
+Resume automatic BuckMe payouts? Pending earnings will be eligible for the next transfer to your story bank.
+Hold earnings in Perpetuity? Payments stay pending. Move them to crew reserves here or resume BuckMe at any time.
+Limit
+Bodyguard already on duty
+Confirm release
+Crew upgrades
+Full roster capacity
+Mastered
+Permanent for your crew. New gear takes effect on deployment.
+Confirm hire
+Hire to reserve
+Clear
+R Stick
+Wheel
+Left stick
+Right stick
+Stick / D-pad
+D-pad
+D-pad Left
+D-pad Right
+D-pad Down
+D-pad up
+Willingness
+One approach per encounter
+No raid intel
+No vacancies
+No boss
+Refused
+Recognized
+Choose approach
+Check
+Record unavailable
+Hold confirm for live view
+Hold Enter for live view
+Contact
+Recruited by
+Evidence
+Through optics
+History
+No other encounters recorded.
+Saved with this campaign.
+Story / BuckMe
+{1} sites    /    {2} members    /    {3} supplies
+Available    {1}
+These earnings are earmarked for BuckMe. Check again after payday.
+Earn money from an operation before adding funds.
+Could not save. Payouts unchanged.
+BuckMe payouts resumed.
+Earnings stay in Perpetuity.
+{1} added to held earnings.
+Resume BuckMe
+Hold earnings
+Hold in Perpetuity
+Automatic BuckMe payouts
+Move {1} from pending earnings to crew reserves?
+Move {1} from crew reserves to held earnings?
+Ready in {1}s
+Confirm purchase   /   {1}   /   {2} left
+Confirm purchase
+German shepherd
+Site locker
+Site manager
+Sleep
+Coffee
+Snack
+A turf war is pending.
+Finish your contract before sleeping.
+Finish the encounter first.
+The clock is unavailable.
+Stand up first.
+Move closer to the bed.
+Activity unavailable.
+Guards
+Guard posts
+Site changed. Reopen the locker.
+New guard shift starts on your next visit.
+18 characters maximum
+Choose the guard count with left or right.
+Choose a guard dog first.
+Guards start next visit. Your manager is counted separately.
+Choose a breed. The new guard replaces the current dog at this site.
+Name your guard dog. Renaming is free.
+Rest here to advance time and recover health and stamina.
+Recover stamina. The crew supplies the coffee.
+Recover up to 15% of your health.
+No guard dog
+On the house
+Name your guard dog
+Guards on duty
+Next shift
+Off duty
+Confirm sleep
+Current dog
+Replace with
+Replace
+Breed
+Return to the target's last known location.
+Earned    {1}
+WANTED
+Layout changed for this session only.
+Menu draw failed. Using the other layout this session.
+Filters
+Sort by
+Sort
+Categories
+Last seen
+Equipped
+Weapon
+incoming {1}s
+{1} from {2} to {3}
+Advance party
+Could not verify your waypoint.
+GPS busy. Your current waypoint is unchanged.
+All saves / {1}
+All saves
+Link / {1}
+Per save
+Tracked sites and disputes always stay on the game map.
+Center one person in binoculars, a DSLR or a rifle scope for a moment to add them to People. Off hides labels and stops new sightings.
+Applies after lowering optics. Identification range starts at 150 m and increases with zoom up to 300 m. Both require a clear view.
+Resize floating names and details, including through optics. The default is 90%. Choose 100% for the original size.
+Choose the language for menus, alerts, conversations, news and John Dog's letters. This preference follows your campaign.
+Menu layout
+Switch between Classic tabs and the Experimental graffiti wall. Gameplay and progress stay the same.
+Listen at meetings or ask an ally from this gang.
+Base fee
+{1} of 2 bonuses
+Mission
+Accept
+Decline
+Complete
+Willingness   {1} > {2}   ({3})
++{1} fear
++{1} cooperation
+Same routine as last time? I remember how that went.
+I told you what I knew last time. What changed?
+You already tried that on me. Ask me straight.
+Recognized   -8 willingness
+I'm done talking about that.
+You've got my answer. Ask me something else.
+You're going to have to give me a reason.
+bluff risk
+Playing {1}. Choose a separate campaign, link this save to another, or share one across this runner. BuckMe stays per save. Changes apply on the next Story load.
+{1} / {2} jobs.
+BuckMe stays per save. Applies on next Story load.
+Confirm {1}? {2}
+Saved. Still playing {1}. Load a Story save to switch. Independent campaigns and per-save BuckMe records are kept.
+Campaign saving
+Stop sharing. Begin a separate campaign on this save at the next Story load. Other explicit links stay in effect.
+Source unavailable. No changes made.
+All saves on this runner, including new games, will use this campaign.
+Stop sharing across this runner. Link this save only. Its original campaign stays separate.
+Only link saves from one playthrough. This save's original campaign stays separate.
+Stop sharing across this runner. Other explicit links stay in effect. Restore this save's own campaign.
+Restore this save's independent campaign. Other saves keep their choices.
+Wait for payments and saving to finish, then try again.
+Could not verify the campaign or save its backup and links. Check vise.log. No switch made.
+Quiet street reports
+Poses and gunshot paths
+New letter
+New reply
+Open Perpetuity to read it.
+Gang news
+Incoming raid
+One fewer attacker at {1}
+{1} are headed for {2}
+Mute routine street and patrol reports.
+Record poses and supported gunshot paths in People. Off keeps injury details only.
+Could not save Perpetuity preferences.
+Perpetuity menu reset. Press {1} to reopen.
+Perpetuity released controls. Waiting for the overlay. Retry with {1}.
+Perpetuity  ${1} held   /   Crew > Funds
+Finish site objectives ({1})
+Move {1} m farther away
+Saving {1} failed. Retrying before switching. Check vise.log.
+Cannot read campaign news. Check your InPerpetuity.json backup.
+Cannot read campaign links. Check your InPerpetuity.json backup.
+Stay in sight on foot within 8 m for 3 seconds for a lead.
+Payments paused. Retrying in 5s. Check disk space and vise.log.
+Payments paused. Retrying. Check disk space and vise.log.
+Save failed. Retrying. Check vise.log before leaving.
+History save delayed
+No deadline. Decline to defer for two game hours.
+Use Focus, binoculars, a DSLR or a rifle scope.
+Record
+{1} used your alliance to climb the ranks of {2}. Once the post was theirs, they cut you loose.
+{1} runs {2}.
+{1} mentioned {2}.
+{1}   /   Victories over you {2}
+{1} is meeting a contact. Listen on foot within 12 m for 3 seconds.
+Exit in {1} m
+{1} out of sight
+{1} wounded / still defending
+New leader in {1}
+Your crew  {1}
+Attackers  {1}
+Defenders  {1}
+Attackers
+Defenders
+Leader in convoy
+Finish objectives
+No leader. Lower takeover chance.
+Complete GTA objectives before handoff
+Clear defenders to improve your odds
+Leave the area to start the 24h handoff
+Takeover won
+GTA regrouping. Revisit when it reopens
+Finish GTA objectives to start handoff
+No leader in sight
+You attack
+You defend
+Approach blocked. Retrying deployment
+Repel the attackers
+Defender deploying
+Clear the defenders
+Defenders out of sight
+Checking both sides
+Your crew is deploying
+Hold the site
+Check back after the convoy arrives
+Clear defenders
+Site takeovers disabled
+Leader off site
+Return after the encounter
+Leader loading
+Wait for the leader to arrive
+Lost contact
+No clear post
+Load failed
+Leave the area and return to retry
+Checking posts
+Give residents time to arrive
+No claim yet. Revisit this site later
+The leader is still alive
+Another site warned this crew
+Your leader down
+Your leader active
+Your leader wounded
+Your leader unseen
+Your post vacant
+Their leader down
+Their leader active
+Their leader wounded
+Their leader unseen
+Their post vacant
+Oldest letter
+Oldest story
+Locate
+Letters
+Sites held
+Travel
+Branch
+START
+Zoom in
+Zoom out
+Pan
+Choose a wall
+Open map
+No sites
+Up    Wall        Down    Results
+Equip {1} hires with {2} for ${3} total?
+Left / Right    {1}
+Left / Right to change
+Buy ${1}
+Buy {1}
+Sign {1}
+Bodyguard kits
+Select up to 22 characters with the on-screen keys. Choose Save to update the name on the map.
+Appearance
+Bodyguard weapon
+Left / Right to choose. Crew look follows Style. Original restores this recruit's saved appearance on their next call or assignment.
+Choose look
+Left / Right to choose a weapon. Purchases use crew reserves and stay with this recruit for future bodyguard calls.
+Equip
+Choose Manage to assign a site, change their look or weapon, or call them as a bodyguard.
+They hit one of ours. Double back to {1} and check the doors.
+Meet back at {1} before {2}. We're moving out.
+Last stop, {1}. Check in with {2} when you get there.
+Crew capacity increased to {1}.
+{1} ready for the next deployment.
+Equipment
+Security
+Military
+Training
+Untrained
+Range drills
+Marksmen
+Sharpshooters
+Recruiting
+12 hires
+20 hires
+30 hires
+40 hires
+Wait until the campaign can save.
+Check the price again.
+Add to reserves in Funds first.
+Purchased.
+Could not save. Nothing spent.
+Level or reserves changed. Review it again.
+Display
+System
+Alerts
+Alerts & jobs
+Previous
+Clear area
+Turf war   /   Live
+Crew arrives within
+Crew arrives
+Hire
+{1} left in reserves.
+Truce agreed. No payment.
+Unpaid earnings
+No recovery confirmed for {1}
+{1} has no leader.
+Lost
+Look
+Updates for this version come through PengVIn's mod list. Nothing is checked from here.
+Choose the language for menus, alerts, conversations, news and John Dog's letters. It is the same setting as in PengVIn's mod settings.
+of
+{1} hires
+{1} hire
+Triangle
 ]==]

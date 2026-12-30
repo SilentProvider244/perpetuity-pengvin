@@ -13,8 +13,22 @@ open(p,'w',encoding='utf-8',newline='').write(t.replace(a,n))
 P
 }
 # F3 is PengVIn's FPS display
+# Tab and LB+RB belong to other mods (weapon wheel and flight in VIronMan): 0 and Y switch the layout.
+replace interfacemode.luau 'if pad.key==9 then "F2" else 9' 'if pad.key==48 then "F2" else 48'
+replace interfacemode.luau '        local lb,rb=pad.pressed("LB"),pad.pressed("RB")
+        local together=(lb or pad.down("LB")) and (rb or pad.down("RB"))
+        local hit=(lb or rb) and together and not m.chord
+' '        local lift=pad.pressed("Y")
+        local hit=lift and not m.chord
+'
+replace interfacemode.luau 'm.key,m.chord=held,together' 'm.key,m.chord=held,lift or pad.down("Y")'
+replace interfacemode.luau '(pad.labels().tabs:gsub("%s*/%s*","+")) elseif pad.key==9 then "F2" else "Tab"' 'pad.labels().switch elseif pad.key==48 then "F2" else "0"'
+replace controller.luau 'ask="X",stick="RS"}' 'ask="X",switch="Y",stick="RS"}'
+replace controller.luau 'ask="Square",stick="R3"}' 'ask="Square",switch="Triangle",stick="R3"}'
+replace controller.luau 'ask="Y",stick="RS"}' 'ask="Y",switch="X",stick="RS"}'
+replace controller.luau 'tabs="L1/R1",stick="R3"}' 'tabs="L1/R1",switch="Y/Triangle",stick="R3"}'
+replace runtime.luau '"Q","E",9,"F2"}' '"Q","E",9,48,"F2"}'
 replace config.luau 'key = "F3"' 'key = "F1"'
-replace controller.luau '{cfg.key,"F1","F2",' '{cfg.key,"F3","F2",'
 replace people.luau 'or "F3"' 'or "F1"'
 replace runtime.luau 'Check InPerpetuity.asi and the VISE log.' 'Load a Story Mode save.'
 # The "Pay earnings into BuckMe" and panel switches of the mod settings
@@ -23,16 +37,16 @@ replace runtime.luau '        events.on("inperpetuity.bank.ready",function(msg)'
         end)
         events.on("inperpetuity.bank.ready",function(msg)'
 # The base panel hides after 8 seconds and returns when something changes
-replace siteview.luau 'function M.card(w,rt,C,S,cfg,d)' 'local fullCard
-function M.card(w,rt,C,S,cfg,d)
-    local info=fullCard(w,rt,C,S,cfg,d)
+replace siteview.luau 'function M.card(w,rt,C,S,cfg,d,timeLeft)' 'local fullCard
+function M.card(w,rt,C,S,cfg,d,timeLeft)
+    local info=fullCard(w,rt,C,S,cfg,d,timeLeft)
     local s=rt.scene
     if not info or not cfg.fade or info.attackers or (w.claim and w.claim.site==s.i) then return info end
     local key=tostring(info.action)..tostring(info.status)..tostring(info.remaining)
     if s.cardKey~=key then s.cardKey=key s.cardTill=w.t+8 end
     return if w.t<s.cardTill then info else nil
 end
-function fullCard(w,rt,C,S,cfg,d)'
+function fullCard(w,rt,C,S,cfg,d,timeLeft)'
 # After 45 seconds with only the game's own workers at a base, one of them leads it (it could not be taken otherwise)
 replace runtime.luau '                if a.staff or a.arrived or (s.owner==CREW' '                if a.staff and w.t-s.since<45 or a.arrived or (s.owner==CREW'
 replace runtime.luau '            choice.role="head"
@@ -107,7 +121,7 @@ replace markers.luau '    function m.update(w,pin,x,y,actor,tx,ty,tz,focus)
         near=not near
         for _,r in pairs(funerals) do remove(r) end
         table.clear(funerals)
-        m.encounter() clearEscort() m.clearLeader() m.resetSites() showZone() radius(0)
+        m.approach() m.encounter() clearEscort() m.clearLeader() m.resetSites() showZone() radius(0)
         remove(contract) contract=nil
         for _,h in pairs(styles) do if h then pcall(api.style_remove,h) end end
         table.clear(styles)
@@ -167,53 +181,39 @@ replace options.luau '    w.options.easy=o.easy==true
 ' '    w.options.easy=o.easy==true
     w.options.near=o.near==true
 '
-replace options.luau 'if ui.option==2 then o.sites=not o.sites map.resetSites' 'if ui.option==2 then o.near,o.sites=o.sites and not o.near,not o.near map.resetSites'
+replace options.luau 'if k==2 then o.sites=not o.sites' 'if k==2 then o.near,o.sites=o.sites and not o.near,not o.near'
 replace options.luau '{"Operation icons",if o.sites then' '{"Operation icons",if o.near then "Nearby or tracked" elseif o.sites then'
 replace options.luau '"Tracked sites and disputes always stay on the game map."' '"Nearby or tracked keeps icons over 150 m away off the minimap, except attacks on your own bases. The pause map keeps them all."'
-# Options > Language takes the place of the update check, which belongs to the Windows plugin and its installer. It is the same setting as in PengVIn's mod settings.
-python3 -I - "$S/options.luau" "$S/display.luau" <<'P'
+# The update check asks the Windows plugin and its installer. Here updates come through PengVIn's mod list.
+# Options > Language also offers German and Portuguese and is the same setting as in PengVIn's mod settings.
+python3 -I - "$S/options.luau" "$S/display.luau" "$S/walloptions.luau" <<'P'
 import sys
-p,d=sys.argv[1:]; t=open(p,encoding='utf-8',newline='').read()
-a=t.index('-- A check belongs to the running script'); b=t.index('function M.load(')
-t=t[:a]+"""local names={"English","Deutsch","Français","Español","Português (Brasil)"}
-function M.updates(vise)
-    local u={now=1}
-    function u.set(n)
-        if names[n] and n~=u.now then u.now=n u.changed=true end
-    end
-    function u.pick(d)
-        local n=(u.now-1+d)%#names+1
-        local ok,sent=pcall(vise.events.emit,"inperpetuity.language",{pick=n})
-        if ok and sent~=false then u.now=n end
-    end
-    function u.refresh()
-        local changed=u.changed
-        u.changed=nil
-        return changed
-    end
-    return u
-end
-"""+t[b:]
-def r(x,y):
+p,d,o=sys.argv[1:]; t=open(p,encoding='utf-8',newline='').read()
+def r(x,y,n=1):
     global t
-    assert t.count(x)==1,(x,t.count(x)); t=t.replace(x,y)
-r('{"Check for updates",u.state,u.hint},','{"Language",names[u.now],"Changes menus, messages, news and letters at once. Your campaign stays as it is. Map labels stay English."},')
-r('        v.update=u\n        v.primary=if u.waiting then nil elseif u.state=="Not checked" then "Check" else "Check again"','        v.languages=names\n        v.primary="Choose"')
-r('if enter then ui.updates.check() end','if enter or dx~=0 then ui.updates.pick(if dx~=0 then dx else 1) end')
+    assert t.count(x)==n,(x,t.count(x)); t=t.replace(x,y)
+a=t.index('-- A check belongs to the running script'); b=t.index('function M.load(')
+t=t[:a]+"""function M.updates()
+    local function none() end
+    return {state="PengVIn",hint="Updates for this version come through PengVIn's mod list. Nothing is checked from here.",check=none,refresh=none}
+end
+M.languages=languages
+"""+t[b:]
+r('local languages={"en","fr","es"}','local languages={"en","de","fr","es","pt"}')
+r('local titles={en="English",fr="Français",es="Español"}','local titles={en="English",de="Deutsch",fr="Français",es="Español",pt="Português (Brasil)"}')
+r('{titles.en,titles.fr,titles.es}','{titles.en,titles.de,titles.fr,titles.es,titles.pt}')
+r("This preference follows your campaign.","It is the same setting as in PengVIn's mod settings.")
+r('        v.update=u\n        v.primary=if u.waiting then nil elseif u.state=="Not checked" then "Check" else "Check again"','        v.primary=nil')
+# The setting in PengVIn counts; the campaign only keeps a copy of it.
+r('w.options.language=if titles[o.language] then o.language else "en"','w.options.language=languages[C.tongue or 0] or (if titles[o.language] then o.language else "en")')
+r('elseif k==languageRow and ui.localize then ui.localize(w.options.language) end','elseif k==languageRow and ui.localize then ui.localize(w.options.language) if ui.tell then ui.tell(table.find(languages,w.options.language)) end end')
 open(p,'w',encoding='utf-8',newline='').write(t)
 t=open(d,encoding='utf-8',newline='').read()
-a=t.index('        if v.update then\n'); b=t.index('        if v.featureGroups then\n            line(853,nextY+16',a)
-t=t[:a]+"""        if v.languages then
-            for i,name in ipairs(v.languages) do
-                local on,row=name==opt[2],nextY+25+(i-1)*56
-                rect(853,row,534,47,if on then focusBlue else tile,11)
-                label(name,874,row+10,492,if on then white else body,face(24,on))
-            end
-            return
-        end
-"""+t[b:]
-r('if v.update and v.update.state=="Update available" then gold else body','body')
+r('ipairs({"English","Français","Español"})','ipairs({"English","Deutsch","Français","Español","Português (Brasil)"})')
 open(d,'w',encoding='utf-8',newline='').write(t)
+t=open(o,encoding='utf-8',newline='').read()
+r('item[2]=="All locations" or','item[2]=="All locations" or item[2]=="Nearby or tracked" or')
+open(o,'w',encoding='utf-8',newline='').write(t)
 P
 # Say in the game when VISE's script storage is nearly full (64 KiB unless vise.ini allows more), before the campaign stops saving
 replace notices.luau 'function N.tick(vise,w,rt,ui,notify)
@@ -248,13 +248,12 @@ replace runtime.luau '            services.waitFor(rt,log,reason)
             if not rt.early and reason=="screen faded out" then rt.early=true enableFilter(true) end
             return'
 # A fight whose last fighters cannot reach each other never ended: 60 s after the deadline without a casualty it is settled, for the attackers only if no defender is left standing
-replace runtime.luau '            local repelled=not raider and a.wave and a.defeated>=a.wave
-            if repelled or (raider and cleared) then' '            local repelled=not raider and a.wave and a.defeated>=a.wave
-            local tally=a.lost+a.defeated
+replace runtime.luau '            if result~=nil then
+                if a.playerClaim' '            local tally=a.lost+a.defeated
             if s.tally~=tally or w.t<a.ends or #rt.actors~=sampled or s.wave and s.wave:pending_count()>0 then s.tally,s.still=tally,w.t end
-            local stuck=a.wave and w.t-s.still>=60
-            if stuck and not repelled then cleared=raider and not front repelled=not cleared end
-            if repelled or (raider and cleared) then'
+            if result==nil and a.wave and w.t-s.still>=60 then result=raider~=nil and not front end
+            if result~=nil then
+                if a.playerClaim'
 # One playthrough lies in several save files (autosave, saves made by hand): the campaign follows into the one written last
 replace runtime.luau '        events.on("inperpetuity.bank.ready",function(msg)' '        events.on("inperpetuity.slots.saved",function(r)
             if slot and type(r)=="table" and r.generation==loadNumber and type(r.slot)=="string" and r.slot:match("^SARC%d%d%d%d$") then rt.follow=r end
@@ -269,31 +268,54 @@ replace runtime.luau '        if slot then return true end
                 pcall(events.emit,"inperpetuity.slots.followed",{generation=loadNumber,load=told.load,slot=to})
             elseif to and w and journal and not journal.loading and not rt.blocked and not rt.awaiting then
                 rt.follow=nil
-                local from=slot
-                slot,detected=to,to
+                -- Shared or linked campaigns already belong to several saves: they stay where the player put them.
+                local from,old,books=slot,storage,w.slotLedgers
+                local new=if old.alone() then Progress.open(vise,to,cfg.saveKey,log,validateSource) else nil
+                if not new or not new.alone() then return true end
+                slot,detected,storage=to,to,new
+                w.slotLedgers=nil
+                journal.storage=new ui.progress=new ui.setting=nil
                 journal.dirty=true journal.reportsDirty=true rt.newsWritten=false
                 if save() then
                     pcall(events.emit,"inperpetuity.slots.followed",{generation=loadNumber,load=told.load,slot=to})
                     log("Campaign follows the save / "..from.." -> "..to)
-                else slot,detected=from,from log("Campaign could not follow the save to "..to) end
+                else
+                    slot,detected,storage=from,from,old
+                    w.slotLedgers=books
+                    journal.storage=old ui.progress=old
+                    log("Campaign could not follow the save to "..to)
+                end
             end
             return true
         end
         retry-=dt'
+replace progress.luau '    function p.snapshot(w,pack)' '    -- True while exactly this save plays this campaign.
+    function p.alone()
+        if owner~=slot or target(index,slot)~=slot then return false end
+        for _,to in pairs(index.links) do if to==slot then return false end end
+        return true
+    end
+    function p.snapshot(w,pack)'
 replace runtime.luau '            slot,detected,loadNumber,retry,wait=nil,nil,gen,0,0' '            slot,detected,loadNumber,retry,wait=nil,nil,gen,0,0
             rt.follow=nil'
 replace runtime.luau '        slot=detected
-' '        slot=detected
+        rt.waiting=nil' '        slot=detected
         rt.follow=nil
-'
-replace runtime.luau '        local prefix=slot.."."
-' ''
-replace runtime.luau 'return vise.storage.get(prefix..k)' 'return vise.storage.get(slot.."."..k)'
-replace runtime.luau 'vise.storage.set(prefix..k,v)' 'vise.storage.set(slot.."."..k,v)'
+        rt.waiting=nil'
+# Dear Diary moves older saves into other slots: the campaign it kept with the save arrives before the slot is told
+replace runtime.luau 'then detected=r.slot end' 'and not rt.lost then detected=r.slot end'
+replace runtime.luau '        events.on("inperpetuity.bank.ready",function(msg)' '        events.on("inperpetuity.slots.import",function(r)
+            local t=if (r.n or 0)<2 then {} else rt.part
+            for k,v in r.v or {} do t[if type(k)=="number" then #t+1 else k]=v end
+            rt.part=t
+            if not r.v then vise.storage.set(r.k,nil) rt.lost=nil
+            elseif r.last and not vise.storage.set(r.k,t) then rt.lost=true log("Storage full.") end
+        end)
+        events.on("inperpetuity.bank.ready",function(msg)'
 # VISE's new peds arrive as hidden mission entities: the crew filter refused every one and left them behind, invisible. A visible mission entity is still refused
-replace localspawns.luau '                    if found or call("ENTITY::IS_ENTITY_A_MISSION_ENTITY","h->b",h)~=false
-' '                    if found or (call("ENTITY::IS_ENTITY_A_MISSION_ENTITY","h->b",h)~=false
-                            and call("ENTITY::IS_ENTITY_VISIBLE","h->b",h)~=false)
+replace localspawns.luau '                    local mission=call("ENTITY::IS_ENTITY_A_MISSION_ENTITY","h->b",h)
+' '                    local mission=call("ENTITY::IS_ENTITY_A_MISSION_ENTITY","h->b",h)
+                    if mission==true and call("ENTITY::IS_ENTITY_VISIBLE","h->b",h)==false then mission=false end
 '
 # The title books a BuckMe credit a moment after it accepts it: wait for the balance to move (up to 15 seconds) instead of calling the payment unconfirmed at once
 replace services.luau '        r.amount=n r.after=after
@@ -321,59 +343,108 @@ replace runtime.luau '                rt.awaiting=nil rt.answer=nil
                 if state' '                rt.awaiting=nil rt.answer=nil rt.credit=nil
                 if state'
 replace runtime.luau '        rt.awaiting=nil rt.answer=nil
-        S.say(w,"Ledger","Payment' '        rt.awaiting=nil rt.answer=nil rt.credit=nil
-        S.say(w,"Ledger","Payment'
+        S.finishPayment(w)' '        rt.awaiting=nil rt.answer=nil rt.credit=nil
+        S.finishPayment(w)'
+replace runtime.luau '        rt.awaiting=req.id rt.answer=nil' '        rt.awaiting=req.id rt.answer=nil rt.credit=nil'
 # The room left in BuckMe comes from the title, which another mod may have raised: no fixed $2,000,000 on top
 replace services.luau 'math.min(room,2000000-before)' 'room'
 replace sim.luau 'and r.after<=2000000 then' 'and r.after<=1e15 then'
-replace sim.luau 'if type(r.before)=="number" and r.before>=0 and r.before<2000000 then
-            tx.before=r.before
-            tx.amount=math.min(tx.amount,2000000-r.before)
-        end' 'if type(r.before)=="number" and r.before>=0 then tx.before=r.before end'
-# Everything drawn goes through the language chosen in the mod settings (port/lang)
-replace display.luau 'local Display={}
-' 'local Display={}
-local Lang=(if type(vise)=="table" then require else cliModule)(if type(vise)=="table" then "inperpetuity_lang" else "./lib/inperpetuity_lang")
-Display.language=Lang.set
-'
-replace display.luau '    local sw,sh=ui.viewport_size()
-    if sw<320' '    ui=Lang.surface(ui) Lang.quiet=nil
-    local sw,sh=ui.viewport_size()
-    if sw<320'
-replace display.luau '        -- Keep family-colored names legible' '        s=Lang.text(s)
-        local before=Lang.quiet
-        Lang.quiet=true
-        -- A translation that is too long gets the small face before it is cut off.
-        if Lang.now and width(s,f)>w then f=face(18,true) end
-        -- Keep family-colored names legible'
-replace display.luau '        draw(start,#s,c)
-    end' '        draw(start,#s,c)
-        Lang.quiet=before
-    end'
-replace display.luau '        local n,part=1,""
-        local hits' '        local n,part=1,""
-        s=Lang.text(s)
-        Lang.quiet=true
-        local hits'
-replace display.luau '        label(part,x,y,w,c,f,align)
-        return y+row' '        label(part,x,y,w,c,f,align)
-        Lang.quiet=nil
-        return y+row'
-replace display.luau 'content.inbox(v,' 'content.inbox(Lang.letter(v),'
-replace runtime.luau 'cfg.bank=r.bank cfg.fade=r.fade end' 'cfg.bank=r.bank cfg.fade=r.fade Display.language(r.language) ui.updates.set(r.language) end'
+# German and Portuguese: the texts of this port (port/lang) behind the author's own translation. French and Spanish stay with the author's catalogs.
+python3 -I - "$S"/{locale,display,classicview,markers,radio,runtime}.luau <<'P'
+import sys
+P=dict(zip(('locale','display','classic','markers','radio','runtime'),sys.argv[1:]))
+def edit(name,*pairs):
+    t=open(P[name],encoding='utf-8',newline='').read()
+    for x,y in pairs:
+        assert t.count(x)==1,(name,x,t.count(x)); t=t.replace(x,y)
+    open(P[name],'w',encoding='utf-8',newline='').write(t)
+edit('locale',
+('local cached=0\n','local cached=0\nlocal base="en"\nlocal Lang,tongue\nlocal own={de=2,pt=5}\n'),
+('function L.select(lang,C)\n','''function L.select(lang,C)
+    L.own=own[lang]
+    if L.own and not Lang then
+        Lang=require(if type(vise)=="table" then "inperpetuity_lang" else "./inperpetuity_lang")
+        Lang.keep=protected
+    end
+    if Lang then Lang.set(L.own or 1) end
+    tongue=lang
+'''),
+('    if code~=L.code then\n        L.code=code\n','    if code~=base then\n        base=code\n'),
+('    reset()\n    table.clear(protected)\n','    L.code=if L.own then lang..Lang.version else code\n    reset()\n    table.clear(protected)\n'),
+('function L.text(s)\n','''-- Once per frame. Cached layouts compare `code`: it changes until every text of theirs is found.
+function L.step()
+    if not L.own then return end
+    if Lang.step() then L.again=true end
+    L.code=tongue..Lang.version
+end
+-- For names that are handed to the map once: `again` asks for another round.
+function L.label(s)
+    local t=L.text(s)
+    if L.own and Lang.wait then L.again=true end
+    return t
+end
+function L.text(s)
+    if L.own then return if protected[s] then s else Lang.text(s) end
+'''))
+small='''        -- A translation that is too long gets smaller letters before it is cut off.
+        if Locale.own and f and not literal then
+            local q=width(s,f,true)
+            if q>w then f=SMALL end
+        end
+'''
+long='''        if Locale.own and f and width(s,f,true)>w*limit*.92 then f=SMALL end
+'''
+wall='if wallText then lettering(math.max(math.floor(f.size*w/q),math.ceil(f.size*.7)),f.style) else face(18,true)'
+walls='if wallText then lettering(math.max(math.floor(f.size*w*limit*.92/width(s,f,true)),math.ceil(f.size*.72)),f.style) else face(18)'
+edit('display',
+('        if not literal then s=translate(s) end\n        -- Keep','        if not literal then s=translate(s) end\n'+small.replace('SMALL',wall)+'        -- Keep'),
+('        s=translate(s)\n        local n,part=1,""','        s=translate(s)\n'+long.replace('SMALL',walls)+'        local n,part=1,""'),
+('    if not v.typeset then\n','    if not v.typeset or v.inkCode~=Locale.code then\n        v.inkCode=Locale.code\n'))
+edit('classic',
+('        if not literal then s=translate(s) end\n        -- Keep','        if not literal then s=translate(s) end\n'+small.replace('SMALL','face(18,true)').replace('Locale.own','Locale and Locale.own')+'        -- Keep'),
+('        s=translate(s)\n        local n,part=1,""','        s=translate(s)\n'+long.replace('SMALL','face(18)').replace('Locale.own','Locale and Locale.own')+'        local n,part=1,""'))
+edit('markers',('if Locale then Locale.text(s) else s end','if Locale then Locale.label(s) else s end'))
+edit('radio',('''    es={"Nueva carta"''','''    de={"Neuer Brief","Neue Antwort","Öffne Perpetuity, um zu lesen.","Gang-News","Revierkampf","Überfall steht bevor","Vorhut","Ein Angreifer weniger bei "," sind unterwegs zu "},
+    pt={"Nova carta","Nova resposta","Abra o Perpetuity para ler.","Notícias das gangues","Guerra de território","Ataque chegando","Vanguarda","Um atacante a menos em "," estão indo para "},
+    es={"Nueva carta"'''))
+edit('runtime',
+('        ui.localize(w.options.language)\n','''        ui.tell=function(n)
+            C.tongue=n
+            pcall(vise.events.emit,"inperpetuity.language",{pick=n})
+        end
+        ui.localize(w.options.language)
+'''),
+('        if w and not rt.blocked and rt.ready then radio.sync(rt) end\n','''        if w and not rt.blocked and rt.ready then radio.sync(rt) end
+        if w and modules.locale.again and map.relabel and w.t>=(rt.relabelAt or 0) then
+            modules.locale.again=nil rt.relabelAt=w.t+.5
+            map.relabel()
+        end
+'''),
+('    local function renderHud()\n','    local function renderHud()\n        modules.locale.step()\n'))
+P
+replace runtime.luau 'cfg.bank=r.bank cfg.fade=r.fade end' 'cfg.bank=r.bank cfg.fade=r.fade
+                local tongue=components.options.languages[r.language]
+                if tongue and C.tongue~=r.language then
+                    C.tongue=r.language
+                    if w and w.options and w.options.language~=tongue and ui.localize then
+                        w.options.language=tongue
+                        ui.localize(tongue)
+                    end
+                end
+            end'
 # How often raids and street encounters come, and the countdown, from the mod settings
 replace siteview.luau 'local fullCard
 ' '-- How often gang wars and street encounters come: 1 rare, 2 normal, 3 often. A shorter wait counts at once.
 function M.pace(cfg,w,r)
     if r then
         cfg.warGap=({2400,1200,600})[r.raids] or 1200
-        local k=({2,1,.5})[r.street] or 1
+        local k=({2,1,.25})[r.street] or 1
         cfg.eventGap,cfg.eventJitter,cfg.clashGap=200*k,70*k,360*k
         cfg.timer=r.timer==true
     end
     if not w then return end
     w.warAt=math.min(w.warAt,w.t+cfg.warGap*1.1)
-    w.encounterAt=math.min(w.encounterAt,w.t+cfg.eventGap+cfg.eventJitter)
+    w.encounterAt=math.min(w.encounterAt,w.t+(cfg.eventGap+cfg.eventJitter)*(cfg.streetIntervalScale or 1))
     if type(w.nextClash)=="number" then w.nextClash=math.min(w.nextClash,w.t+cfg.clashGap) end
 end
 -- One line for the top of the screen: the fight under way, the announced one, or the wait until the next.
@@ -389,12 +460,15 @@ function M.timer(w,cfg,S,C,clock)
 end
 local fullCard
 '
-replace runtime.luau '        w.encounterAt=math.min(w.encounterAt,w.t+cfg.eventGap+cfg.eventJitter)
+replace runtime.luau '        w.encounterAt=math.min(w.encounterAt,w.t+S.streetDelay(cfg.eventJitter))
 ' '        components.siteView.pace(cfg,w)
 '
 replace runtime.luau '        if type(w.nextClash)=="number" then w.nextClash=math.min(w.nextClash,w.t+cfg.clashGap) end
 ' ''
-replace runtime.luau 'ui.updates.set(r.language) end' 'ui.updates.set(r.language) components.siteView.pace(cfg,w,r) end'
+replace runtime.luau 'cfg.bank=r.bank cfg.fade=r.fade
+' 'cfg.bank=r.bank cfg.fade=r.fade
+                components.siteView.pace(cfg,w,r)
+'
 replace runtime.luau '            v.tags=rt.tags v.contact=rt.contact
             v.ask=rt.ask' '            v.tags=rt.tags v.contact=rt.contact
             if cfg.timer then v.timer=components.siteView.timer(w,cfg,S,C,clock) end
@@ -402,12 +476,16 @@ replace runtime.luau '            v.tags=rt.tags v.contact=rt.contact
 replace display.luau 'not v.siteCard and not v.diagnostic then return end' 'not v.siteCard and not v.diagnostic and not v.timer then return end'
 replace display.luau '        if v.tags then nameplates(v.tags) end
         return' '        if v.tags then nameplates(v.tags) end
-        if v.timer then tagText(v.timer,(sw-ui.measure_text(v.timer,small))/2,14*scale,white,small) end
+        if v.timer then
+            local s=translate(v.timer)
+            tagText(s,(sw-ui.measure_text(s,small))/2,14*scale,white,small)
+        end
         return'
 # The game reads which kinds of blows count (1) and one blow by name (0: any); without them it hardly ever saw one
 replace reactions.luau '"PED::IS_PED_PERFORMING_MELEE_ACTION","h->b",rt.me)' '"PED::IS_PED_PERFORMING_MELEE_ACTION","h,i32,i32->b",rt.me,1,0)'
 node "$B/source/build.cjs" --release
 cp "$W/port/lang/"*.luau "$B/source/release/Perpetuity/scripts/lib/"
+cp "$W/port/lang/"*.luau "$B/source/lib/"
 cp -a "$B/source/release/Perpetuity/scripts/." "$D/scripts/"; cp -a "$W/upstream/source/art/InPerpetuityFonts" "$D/scripts/"
 (cd "$W" && RUSTFLAGS="--remap-path-prefix=$W=perpetuity --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=cargo --remap-path-prefix=${RUSTUP_HOME:-$HOME/.rustup}=rustup" CARGO_TARGET_DIR=$W/target cargo build --release --locked)
 cp "$W/target/release/libperpetuity.so" "$W/mod.toml" "$W/icon.svg" "$D/"; cp "$W/docs/README-mod.md" "$D/README.md"

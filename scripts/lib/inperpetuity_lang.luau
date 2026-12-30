@@ -2,16 +2,15 @@
 -- a text is translated at the moment it is drawn. English texts and their translations are plain lists in the same order.
 -- VISE stops a callback after 120000 steps. So the lists are read in slices, one per frame, and a frame only looks up
 -- as much as `room` allows; what is left stays English for that frame and is looked up in the next one.
-local L={}
+local L={version=1,wait=false,keep={}}
 local near=if type(vise)=="table" then "" else "./"
 local need=require
-local files={[2]="de",[3]="fr",[4]="es",[5]="pt"}
+local files={[2]="de",[5]="pt"}
 local exact,byHead,byTail,loose -- of the chosen language; nil is English
 local cache,memo,tries,count={},{},{},0 -- whole texts, parts of them, frames a text has taken so far
 local loading
 local full=4000 -- about 30000 steps at most
 local room=0
-local letters=setmetatable({},{__mode="k"})
 
 local function pattern(s) return (s:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]","%%%0")) end
 local function sorted(list)
@@ -81,22 +80,28 @@ function L.set(n)
     if file==L.now then return end
     L.now=file
     cache,memo,tries,count,exact,loading={},{},{},0,nil,nil
-    table.clear(letters)
     if not file then return end
     byHead,byTail,loose={},{},{}
     loading={from=need(near.."inperpetuity_text_en"),to=need(near.."inperpetuity_text_"..file),a=1,b=1,
         all={["John Dog"]="John Dog"}} -- never the animal
 end
--- Once per frame: the next slice of the lists, and new room for looking up.
+-- Once per frame: the next slice of the lists, and new room for looking up. True once the lists are read.
+-- `version` goes up while a text of the last frame was not found in time, so that cached pages ask again.
 function L.step()
     room=full
-    if not loading then return end
+    if L.wait then L.wait=false L.version+=1 end
+    if not loading then return false end
     local ok,done=pcall(slice,loading)
     if not ok then
         -- Better English than a menu that does not draw.
         loading=nil
         if type(vise)=="table" then pcall(vise.log,"[Perpetuity] Language not loaded / "..tostring(done)) end
-    elseif done then exact,loading=loading.all,nil end
+    elseif done then
+        exact,loading=loading.all,nil
+        L.version+=1
+        return true
+    end
+    return false
 end
 
 local find
@@ -166,6 +171,7 @@ end
 local function seek(s,depth)
     local t=exact[s]
     if t then return t end
+    if L.keep[s] then return s end
     if depth>9 or not s:find("%a%a") then return nil end
     local before,middle,after=s:match("^(%s*)(.-)(%s*)$")
     if middle~=s then
@@ -187,61 +193,20 @@ function find(s,depth)
     return t
 end
 function L.text(s)
-    if not exact or L.quiet or type(s)~="string" then return s end
+    if not exact or type(s)~="string" then return s end
     local t=cache[s]
     if t then return t end
-    if room<0 then return s end
+    if room<0 then L.wait=true return s end
     if count>3000 then cache,memo,tries,count={},{},{},0 end
     t=find(s,0)
     if room<0 then
         tries[s]=(tries[s] or 0)+1
-        if tries[s]<12 then return s end
+        if tries[s]<12 then L.wait=true return s end
         t=nil
     end
     t=t or s
     cache[s]=t
     count+=1
     return t
-end
--- The letter page breaks its lines itself: it gets whole paragraphs that are already translated.
--- It keeps its layout as long as it gets the same tables, so each letter is translated once, and only shown when all of it is.
-function L.letter(v)
-    if not exact or not v.opening then return v end
-    local copy=table.clone(v)
-    for _,k in ipairs({"opening","closing"}) do
-        local from=v[k]
-        if from then
-            local to=letters[from]
-            if not to then
-                to=table.clone(from)
-                for i,p in ipairs(from) do
-                    to[i]=L.text(p)
-                    if not cache[p] then return v end
-                end
-                letters[from]=to
-            end
-            copy[k]=to
-        end
-    end
-    for _,k in ipairs({"aside","enclosure"}) do
-        local p=v[k]
-        if p then
-            copy[k]=L.text(p)
-            if not cache[p] then return v end
-        end
-    end
-    return copy
-end
--- The same drawing functions, with their text in the chosen language. While `quiet` is set the caller has already done it.
-function L.surface(ui)
-    L.step()
-    if L.raw~=ui then
-        L.raw=ui
-        L.ui=setmetatable({
-            measure_text=function(s,f) return ui.measure_text(L.text(s),f) end,
-            draw_text=function(x,y,s,...) return ui.draw_text(x,y,L.text(s),...) end,
-        },{__index=ui})
-    end
-    return if exact then L.ui else ui
 end
 return L

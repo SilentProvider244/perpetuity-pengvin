@@ -1,4 +1,5 @@
 // Perpetuity's native half on PengVIn: tells the script which story save is loaded, and its settings.
+#include "json_members.hpp"
 #include "slot_tracker.hpp"
 
 #include <pengvin_mod.h>
@@ -7,16 +8,24 @@
 #include <atomic>
 #include <chrono>
 #include <cstdio>
+#include <fstream>
+#include <string>
+#include <iterator>
 #include <string_view>
+#include <vector>
 
 namespace {
 
 constexpr std::string_view query_event = "inperpetuity.slots.query";
 constexpr std::string_view current_event = "inperpetuity.slots.current";
+constexpr std::string_view import_event = "inperpetuity.slots.import";
 constexpr std::string_view saved_event = "inperpetuity.slots.saved";
 constexpr std::string_view followed_event = "inperpetuity.slots.followed";
 constexpr std::string_view settings_event = "inperpetuity.settings";
 constexpr std::string_view language_event = "inperpetuity.language";
+constexpr std::string_view watch_event = "inperpetuity.wall.watch";
+constexpr std::string_view pointer_event = "inperpetuity.wall.pointer";
+constexpr std::size_t part_bytes = 24 * 1024;
 constexpr std::string_view story_blob = "Save Game Data";
 
 perpetuity::SlotTracker g_slots;
@@ -27,6 +36,7 @@ vise_handle_t g_query{};
 vise_handle_t g_language_pick{};
 vise_handle_t g_followed{};
 vise_handle_t g_tick{};
+vise_handle_t g_wall_watch{};
 std::atomic<bool> g_bank{true};
 std::atomic<bool> g_fade{true};
 std::atomic<unsigned> g_language{1}; // 1 is English
@@ -34,6 +44,11 @@ std::atomic<unsigned> g_raids{2}; // 1 rare, 2 normal, 3 often
 std::atomic<unsigned> g_street{2};
 std::atomic<bool> g_timer{false};
 std::atomic<bool> g_settings_due{true};
+// Mouse movement for the graffiti wall. The script renews its request every 0.4 s while the wall is open.
+std::atomic<std::uint64_t> g_mouse_until{0};
+std::atomic<int> g_mouse_x{0};
+std::atomic<int> g_mouse_y{0};
+std::atomic<int> g_mouse_wheel{0}; // in 1/120 of a notch
 // Writes the setting in PengVIn, as its own menu does. 1 is English.
 std::atomic<bool (*)(unsigned)> g_store_language{nullptr};
 
@@ -42,6 +57,67 @@ std::uint64_t now_ms() noexcept
     using namespace std::chrono;
     return static_cast<std::uint64_t>(
         duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count());
+}
+
+// Dear Diary puts older saves into other slots. The campaign that belongs to such a save lies in placed/<slot> then, until
+// the title itself saves there.
+bool placed_campaign(std::string_view slot, std::string& out)
+{
+    if (!g_pengvin || !g_pengvin->data_dir.data)
+        return false;
+    const std::string own{reinterpret_cast<const char*>(g_pengvin->data_dir.data), g_pengvin->data_dir.len};
+    for (const char* mod : {"/../DearDiary", "/../dear-diary"}) {
+        std::ifstream file(own + mod + "/save_diary/placed/" + std::string(slot) + "/perpetuity.json", std::ios::binary);
+        if (!file)
+            continue;
+        out.assign(std::istreambuf_iterator<char>(file), {});
+        return true;
+    }
+    return false;
+}
+
+bool send_part(std::string_view slot, std::string_view key, int n, bool last, std::string_view value)
+{
+    std::string json = "{\"k\":\"" + std::string(slot) + "." + std::string(key) + "\",\"n\":" + std::to_string(n) +
+                       ",\"last\":" + (last ? "true" : "false");
+    if (!value.empty())
+        json += ",\"v\":" + std::string(value);
+    json += "}";
+    return g_vise.emit_event(import_event, {json.data(), json.size()}, VISE_EVENT_EMIT_DEFERRED | VISE_EVENT_EMIT_EXCLUDE_SELF) == VISE_OK;
+}
+
+// Hands the script the campaign of a placed save, in parts: an event carries 32 KiB. The script stores it under the slot
+// before it hears which slot is loaded. False: not all of it could be sent, it is tried again from the start.
+bool send_campaign(std::string_view slot, std::string_view json)
+{
+    std::vector<perpetuity::Member> keys;
+    if (!perpetuity::members(json, keys))
+        return false;
+    for (const std::string_view key : {"campaign", "encounterReports", "inPerpetuityJournalV1", "worldNews"})
+        if (!send_part(slot, key, 0, true, {}))
+            return false;
+    for (const auto& key : keys) {
+        std::vector<perpetuity::Member> parts;
+        if (!perpetuity::members(key.value, parts))
+            return false;
+        const bool list = key.value.front() == '[';
+        std::string chunk;
+        int n = 0;
+        for (const auto& part : parts) {
+            const std::string piece = list ? std::string(part.value) : "\"" + std::string(part.name) + "\":" + std::string(part.value);
+            if (piece.size() > part_bytes)
+                return false;
+            if (!chunk.empty() && chunk.size() + piece.size() > part_bytes) {
+                if (!send_part(slot, key.name, ++n, false, (list ? "[" : "{") + chunk + (list ? "]" : "}")))
+                    return false;
+                chunk.clear();
+            }
+            chunk += (chunk.empty() ? "" : ",") + piece;
+        }
+        if (!send_part(slot, key.name, ++n, true, (list ? "[" : "{") + chunk + (list ? "]" : "}")))
+            return false;
+    }
+    return true;
 }
 
 // Runs on the title's save thread.
@@ -71,9 +147,49 @@ void on_write_done(std::uintptr_t, pengvin_utf8_t container, bool accepted) noex
         g_slots.written({reinterpret_cast<const char*>(container.data), container.len}, accepted);
 }
 
+void clear_mouse() noexcept
+{
+    g_mouse_x.store(0);
+    g_mouse_y.store(0);
+    g_mouse_wheel.store(0);
+}
+
+void send_mouse() noexcept
+{
+    const auto until = g_mouse_until.load();
+    if (until == 0)
+        return;
+    if (now_ms() >= until) {
+        g_mouse_until.store(0);
+        clear_mouse();
+        return;
+    }
+    const int x = g_mouse_x.exchange(0);
+    const int y = g_mouse_y.exchange(0);
+    const int notches = g_mouse_wheel.load() / 120;
+    if (notches != 0)
+        g_mouse_wheel.fetch_sub(notches * 120);
+    if (x == 0 && y == 0 && notches == 0)
+        return;
+    // Only the movement counts. Width and height scale it: 1600 x 900 is one wall unit per mouse count.
+    char json[128];
+    const int n = std::snprintf(json, sizeof(json), R"({"x":0,"y":0,"w":1600,"h":900,"dx":%d,"dy":%d,"wheel":%d,"relative":true})", x, y, notches);
+    (void)g_vise.emit_event(pointer_event, {json, static_cast<std::size_t>(n)}, VISE_EVENT_EMIT_DEFERRED | VISE_EVENT_EMIT_EXCLUDE_SELF);
+}
+
+// The payload is {"active":true} or {"active":false}.
+void VISE_CALL on_wall_watch(void*, vise_str_view_t, vise_str_view_t payload) noexcept
+{
+    const bool open = vise::view(payload).find("true") != std::string_view::npos;
+    if (!open || g_mouse_until.load() == 0)
+        clear_mouse();
+    g_mouse_until.store(open ? now_ms() + 1000 : 0);
+}
+
 // The launcher changes a setting on its own thread; the script hears of it on the next script tick.
 void VISE_CALL on_tick(void*, double) noexcept
 {
+    send_mouse();
     perpetuity::SlotTracker::Saved saved;
     if (g_slots.take_saved(saved)) {
         char json[96];
@@ -103,6 +219,16 @@ void VISE_CALL on_query(void*, vise_str_view_t, vise_str_view_t payload) noexcep
     // No answer: the script asks again a second later.
     if (!g_slots.current(now_ms(), generation, slot))
         return;
+    // Once per load: after a restart of the script the campaign lies under the slot itself.
+    static unsigned told = 0;
+    if (std::string campaign; told != generation && placed_campaign({slot.data(), 8}, campaign)) {
+        if (!send_campaign({slot.data(), 8}, campaign)) {
+            g_vise.log(VISE_LOG_WARN, "Perpetuity: the campaign Dear Diary kept with this save could not be handed over, trying again");
+            return;
+        }
+        g_vise.log(VISE_LOG_INFO, "Perpetuity: this save was put here by Dear Diary, its own campaign comes with it");
+    }
+    told = generation;
     char json[64];
     const int n = std::snprintf(json, sizeof(json), R"({"generation":%u,"slot":"%s"})", generation, slot.data());
     if (g_vise.emit_event(current_event, {json, static_cast<std::size_t>(n)},
@@ -164,7 +290,7 @@ extern "C" vise_status_t VISE_CALL perpetuity_vise_init(const vise_host_api_v1* 
         return rc;
     if (!api.has_events())
         return VISE_ERR_NOT_SUPPORTED;
-    if (const auto rc = vise::fill_info(info, "Perpetuity", "0.5.16", "wShimp"); rc != VISE_OK)
+    if (const auto rc = vise::fill_info(info, "Perpetuity", "0.6.1", "wShimp"); rc != VISE_OK)
         return rc;
     g_vise = api;
     auto rc = api.subscribe_event(query_event, on_query, nullptr, &g_query);
@@ -174,6 +300,8 @@ extern "C" vise_status_t VISE_CALL perpetuity_vise_init(const vise_host_api_v1* 
             api.unsubscribe_event(g_query);
         else if (api.subscribe_event(language_event, on_language_pick, nullptr, &g_language_pick) != VISE_OK)
             g_language_pick = {}; // the language can still be set in PengVIn's menu
+        if (rc == VISE_OK && api.subscribe_event(watch_event, on_wall_watch, nullptr, &g_wall_watch) != VISE_OK)
+            g_wall_watch = {}; // the wall still works with keys and controller
         if (rc == VISE_OK && api.subscribe_event(followed_event, on_followed, nullptr, &g_followed) != VISE_OK) {
             g_followed = {};
             api.log(VISE_LOG_WARN, "Perpetuity: a script reload may resume the campaign of the save that was loaded");
@@ -194,6 +322,10 @@ extern "C" void VISE_CALL perpetuity_vise_shutdown(const vise_host_api_v1*)
     if (g_vise && vise_handle_valid(g_language_pick))
         g_vise.unsubscribe_event(g_language_pick);
     g_language_pick = {};
+    if (g_vise && vise_handle_valid(g_wall_watch))
+        g_vise.unsubscribe_event(g_wall_watch);
+    g_wall_watch = {};
+    g_mouse_until.store(0);
     if (g_vise && vise_handle_valid(g_tick))
         g_vise.unregister_tick(g_tick);
     if (g_vise && vise_handle_valid(g_followed))
@@ -202,6 +334,17 @@ extern "C" void VISE_CALL perpetuity_vise_shutdown(const vise_host_api_v1*)
     g_followed = {};
     g_tick = {};
     g_vise = {};
+}
+
+// PengVIn's input thread. The movement is only read, never taken from the game.
+extern "C" void perpetuity_mouse(int dx, int dy, int wheel)
+{
+    if (g_mouse_until.load() == 0)
+        return;
+    g_mouse_x.fetch_add(dx);
+    g_mouse_y.fetch_add(dy);
+    // Small values are whole notches, larger ones count 120 per notch.
+    g_mouse_wheel.fetch_add(wheel > -60 && wheel < 60 ? wheel * 120 : wheel);
 }
 
 extern "C" void perpetuity_on_language(bool (*store)(unsigned))

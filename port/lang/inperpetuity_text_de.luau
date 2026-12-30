@@ -3196,4 +3196,517 @@ Gang-Krieg
 1 Minute
 {1} PM morgen
 {1} AM morgen
+{1} vom Standort
+Zuletzt gesehen {1}
+Verteidiger {1} {2} m
+nahe der Mitte
+NO
+SO
+O
+=
+=
+=
+oben
+unten
+drinnen
+Tür {1}
+{1} nicht verfügbar. Diesmal gibt es die Standardausrüstung.
+Aussehen nicht geladen. Ruf noch einmal an.
+Letzte Ereignisse
+Meldung
+Person ansehen
+Es fehlen ${1}. Füll die Reserven unter Geld auf.
+Es fehlen {1}. Füll die Reserven unter Geld auf.
+Es fehlen {1}
+${1} von ${2} Reserven ausgeben für {3}?
+Schon voll ausgebaut.
+Schon enthalten. Wähle Crew-Ausrüstung.
+Speichern fehlgeschlagen. Nichts geändert.
+Crew-Größe   /   {1} Leute.
+Mindest-Treffsicherheit   /   {1} für Kämpfer im Einsatz.
+Crew-Ausrüstung   /   {1}   /   {2}% weniger Schaden für Kämpfer im Einsatz.
+Deine Crew hat das schon: {1}. Wähle dafür Crew-Ausrüstung.
+Ausbauen
+Crew-Ausrüstung
+Enthalten
+Marken löschen
+Links / Rechts   Aktion wählen
+Wähle, welche Perpetuity-Funktionen in dieser Kampagne aktiv sind.
+Keine bekannten Standorte
+Erkunde die Gegend, um Gang-Standorte zu finden.
+Früher   /   Offizier unbekannt
+Nicht mehr nach diesem Offizier fragen.
+Frag Leute dieser Familie nach dem Offizier an diesem Standort.
+Markierung dieses Standorts entfernen.
+Diesen Standort auf der Spielkarte markiert lassen.
+{1} in die Reserven legen?
+{1} zum einbehaltenen Verdienst legen?
+{1} für {2} aus den Crew-Reserven kaufen?
+{1} neu / {2} Leute
+Markieren ({1})
+{1} halten für Live-Ansicht
+{1} bekannter Standort
+{1} bekannte Standorte
+Noch keine Standorte entdeckt
+Kein bekannter Standort hat den Besitzer gewechselt
+Gezählt werden nur entdeckte Standorte.
+Besuche einen Gang-Standort, um ihn auf der Karte zu sehen.
+Unten Buchstaben wählen
+Aus Einbehaltenem
+Zum Einbehaltenen
+Verdienst
+In Perpetuity einbehalten
+Über BuckMe auszahlen
+Einbehaltener Verdienst
+Verdienst wieder über BuckMe auszahlen?
+Verdienst in Perpetuity behalten und BuckMe-Auszahlungen anhalten?
+Leg einbehaltenen Verdienst für deine Crew zurück.
+Entnommenes Geld bleibt in Perpetuity, bis du BuckMe-Auszahlungen fortsetzt.
+Stil
+Ausbau
+Weiter
+Voll ausgebaut
+Preis
+Fehlt noch
+Nach dem Kauf
+Käufe
+Kosten
+Nur fehlende Waffen kosten Geld. Gelagerte Ausrüstung bleibt unter Mitglieder.
+Nur fehlende Waffen kosten Geld. Gelagerte Ausrüstung bleibt unter Mitglieder.
+Deine Crew-Namen erscheinen in dieser Farbe.
+Zuhause und Leibwachen behalten ihr eigenes Symbol.
+Neue Wachen und Verstärkung tragen diesen Look. Andere wechseln beim nächsten Besuch.
+Persönliche Wahl unter Mitglieder hat Vorrang. Ein anderes Modell kann das Gesicht ändern.
+Nur Vorschau. Zum Speichern anwenden.
+Klassisch
+Experimentell
+Zu Experimentell wechseln
+Klassisch nutzen
+{1}   Klassisch nutzen
+Pfeile
+Markieren
+Auf Sicht erkannt
+Aus den News
+Speichern fehlgeschlagen. Versuch es noch einmal.
+Taste drücken
+Esc zum Abbrechen
+Hat dich benutzt, um an die Macht zu kommen{1}. Bündnis beendet
+Hat den Standort verteidigt{1}
+Gab einen Hinweis
+Du hast mitgehört, wie der Name des Offiziers fiel
+Mittlere Maustaste
+Maus 4
+Maus 5
+Druck
+Einfg
+Entf
+Ende
+Rechtsklick
+Linksklick
+Abgefangen
+{1} bereit für {2} Leute.
+{1} bereit als Leibwache.
+{1} für den nächsten Anruf gewählt.
+Minze
+Koralle
+Himmelblau
+Violett
+=
+Rosa
+Limette
+Perle
+Wimpel
+Blitz
+Anker
+Auge
+Stern
+Gemischt
+Nachtleben
+Elegant
+Sportlich
+Crew-Look
+Farbe
+=
+Leute
+Eigene Looks behalten
+Crew-Look übernehmen
+Standardausrüstung
+Heuere erst jemanden an.
+Schick erst deine Leibwache weg, bevor du alle ausrüstest.
+Zu wenig Crew-Reserven.
+Wähle eine Ausrüstung.
+Mitglieder oder Reserven haben sich geändert. Prüf die Summe noch einmal.
+Crew-Ausrüstung
+Speichern fehlgeschlagen. Keine Ausrüstung geändert.
+Wähle eine Einstellung.
+Wähle jemanden aus der Reserve, der frei hat.
+Gib erst einen Namen ein
+Wachhund
+{1} Leute    /    {2} neue Käufe
+{1} pro 10 Min.
+Vertrauen {1} von 5
+Offene Gebühren    {1}
+Gesamtkosten
+Deine Farben erscheinen auf Crew-Namen.
+Ändert die Modelle neuer Wachen und Verstärkung. Andere wechseln beim nächsten Besuch.
+Persönliche Wahl unter Mitglieder hat Vorrang. Ein neues Modell kann Gesicht und Kleidung ändern.
+{1} Handgeld   /   {2} pro Zyklus
+Einnahmen  {1} > {2}     Verteidigung  {3} > {4}     Vertrauen  {5}
+{1}    {2}    Verteidigung {3}
+{1} für {2} kaufen?
+{1} Leute für zusammen {2} ausrüsten?
+{1} entlassen?
+Hat dich {1} Mal besiegt
+{1}   >   Leitung
+Netto pro Zyklus    {1}
+Verteidigung {1}
+{1} von {2} Leuten
+{1}    Siege {2}    Groll {3}     {4}
+Einsatz bei {1} für {2}?    {3} bleiben in Reserve.
+Reserven  {1}     Netto  {2}     Unterhalt  {3}     {4} {5}
+Nächster Zyklus  {1}    /    Offenes Handgeld  {2}
+{1}      Vertrauen {2} / 5     Treffsicherheit {3}     Gesundheit {4}x
+{1} in Reserve     /     +{2} Stärke bei fernen Überfällen
+{1} / {2}% Panzerung
+Mindest-Treffsicherheit {1}
++{1} feste Plätze
+{1} bleiben in Reserve
+{1} kaufen   {2}
+Leibwachen-Ausrüstung   /   {1}
+{1} gewählt    /    Weiter  {2}
+{1} Mitglieder    {2} Vorräte     Druck {3}/10     {4} Siege     {5} Niederlagen
+Besetz den freien Posten.
+Die bisherige Leitung macht Platz.
+Kampagne noch nicht gespeichert. Prüf den Speicher.
+Wand
+Vertretung
+Erfahrener Truppführer
+Truppführer
+Altes Mitglied
+Zuweisung bestätigen
+Abzug bestätigen
+Triff Leute aus der Gegend, um sie anzuheuern.
+Keine bekannten Standorte
+BuckMe-Auszahlungen fortsetzen? Offener Verdienst geht mit der nächsten Überweisung auf dein Konto im Spiel.
+Verdienst in Perpetuity behalten? Zahlungen bleiben offen. Du kannst sie hier in Crew-Reserven legen oder BuckMe jederzeit fortsetzen.
+Grenze
+Leibwache schon im Dienst
+Entlassung bestätigen
+Crew-Ausbau
+Alle Plätze freigeschaltet
+Gemeistert
+Gilt dauerhaft für deine Crew. Neue Ausrüstung wirkt ab dem nächsten Einsatz.
+Anheuern bestätigen
+In die Reserve anheuern
+Leeren
+Rechter Stick
+Mausrad
+Linker Stick
+Rechter Stick
+Stick / Steuerkreuz
+Steuerkreuz
+Steuerkreuz links
+Steuerkreuz rechts
+Steuerkreuz runter
+Steuerkreuz hoch
+Bereitschaft
+Ein Versuch pro Begegnung
+Keine Überfall-Infos
+Keine freien Posten
+Kein Boss
+Abgelehnt
+Erkannt
+Vorgehen wählen
+Prüfen
+Eintrag nicht verfügbar
+Bestätigen halten für Live-Ansicht
+Enter halten für Live-Ansicht
+Kontakt
+Angeworben von
+Spuren
+Durch die Optik
+Verlauf
+Keine weiteren Begegnungen.
+Wird mit dieser Kampagne gespeichert.
+Spielkonto / BuckMe
+{1} Standorte    /    {2} Mitglieder    /    {3} Vorräte
+Verfügbar    {1}
+Dieser Verdienst ist für BuckMe vorgemerkt. Schau nach dem Zahltag wieder rein.
+Verdien erst Geld mit einem Standort.
+Speichern fehlgeschlagen. Auszahlungen unverändert.
+BuckMe-Auszahlungen laufen wieder.
+Verdienst bleibt in Perpetuity.
+{1} zum einbehaltenen Verdienst gelegt.
+BuckMe fortsetzen
+Verdienst behalten
+In Perpetuity behalten
+Automatische BuckMe-Auszahlung
+{1} aus offenem Verdienst in die Crew-Reserven legen?
+{1} aus den Crew-Reserven zum einbehaltenen Verdienst legen?
+Bereit in {1} Sek.
+Kauf bestätigen   /   {1}   /   {2} übrig
+Kauf bestätigen
+Deutscher Schäferhund
+Spind am Standort
+Standortleitung
+Schlafen
+Kaffee
+=
+Ein Revierkampf steht an.
+Erledige erst deinen Auftrag, bevor du schläfst.
+Bring erst die Begegnung zu Ende.
+Die Uhr ist gerade nicht verfügbar.
+Steh erst auf.
+Geh näher ans Bett.
+Aktivität nicht verfügbar.
+Wachen
+Wachposten
+Der Standort hat sich geändert. Öffne den Spind neu.
+Die neue Schicht beginnt bei deinem nächsten Besuch.
+Höchstens 18 Zeichen
+Wähle die Zahl der Wachen mit links oder rechts.
+Wähle erst einen Wachhund.
+Wachen beginnen beim nächsten Besuch. Die Leitung zählt extra.
+Wähle eine Rasse. Der neue Hund ersetzt den jetzigen an diesem Standort.
+Gib deinem Wachhund einen Namen. Umbenennen ist kostenlos.
+Ruh dich hier aus: Die Zeit vergeht, Gesundheit und Ausdauer erholen sich.
+Füllt die Ausdauer auf. Der Kaffee geht auf die Crew.
+Stellt bis zu 15% deiner Gesundheit her.
+Kein Wachhund
+Geht aufs Haus
+Name für den Wachhund
+Wachen im Dienst
+Nächste Schicht
+Dienstfrei
+Schlafen bestätigen
+Jetziger Hund
+Ersetzen durch
+Ersetzen
+Rasse
+Geh zum letzten bekannten Ort des Ziels zurück.
+Verdient    {1}
+GESUCHT
+Darstellung nur für diese Sitzung geändert.
+Menü ließ sich nicht zeichnen. Diese Sitzung nutzt die andere Darstellung.
+Filter
+Sortieren nach
+Sortieren
+Kategorien
+Zuletzt gesehen
+Ausgerüstet
+Waffe
+kommt in {1} Sek.
+{1} von {2} nach {3}
+Vorhut
+Dein Wegpunkt ließ sich nicht prüfen.
+GPS belegt. Dein Wegpunkt bleibt, wie er ist.
+Alle Spielstände / {1}
+Alle Spielstände
+Verknüpft / {1}
+Pro Spielstand
+Verfolgte Standorte und Kämpfe bleiben immer auf der Spielkarte.
+Halte eine Person kurz mittig in Fernglas, Kamera oder Zielfernrohr, dann kommt sie zu Leute. Aus blendet Namen aus und stoppt neue Sichtungen.
+Gilt nach dem Absetzen der Optik. Erkannt wird ab 150 m, mit Zoom bis 300 m. Beides braucht freie Sicht.
+Größe der schwebenden Namen und Details, auch in der Optik. Standard ist 90%, 100% ist die ursprüngliche Größe.
+Sprache für Menüs, Meldungen, Gespräche, News und die Briefe von John Dog. Die Wahl gehört zu deiner Kampagne.
+Menü-Darstellung
+Wechselt zwischen den klassischen Reitern und der experimentellen Graffiti-Wand. Spielablauf und Fortschritt bleiben gleich.
+Hör bei Treffen zu oder frag einen Verbündeten aus dieser Gang.
+Grundlohn
+{1} von 2 Boni
+=
+Annehmen
+Ablehnen
+Abschließen
+Bereitschaft   {1} > {2}   ({3})
++{1} Angst
++{1} Mitarbeit
+Die gleiche Nummer wie beim letzten Mal? Ich weiß noch, wie das lief.
+Ich hab dir letztes Mal alles gesagt. Was ist jetzt anders?
+Das hast du schon mal versucht. Frag mich direkt.
+Erkannt   -8 Bereitschaft
+Darüber rede ich nicht mehr.
+Du hast meine Antwort. Frag was anderes.
+Da musst du mir schon einen Grund geben.
+Bluff-Risiko
+Aktiv: {1}. Wähle eine eigene Kampagne, verknüpfe diesen Spielstand mit einem anderen oder teile eine für alle. BuckMe bleibt je Spielstand. Gilt ab dem nächsten Laden.
+{1} / {2} Aufträge.
+BuckMe bleibt je Spielstand. Gilt ab dem nächsten Laden.
+{1} bestätigen? {2}
+Gespeichert. Noch aktiv: {1}. Lade einen Spielstand, um zu wechseln. Eigene Kampagnen und BuckMe-Daten bleiben erhalten.
+Kampagne speichern
+Teilen beenden. Dieser Spielstand beginnt beim nächsten Laden eine eigene Kampagne. Andere Verknüpfungen bleiben.
+Quelle nicht verfügbar. Nichts geändert.
+Alle Spielstände, auch neue Spiele, nutzen dann diese Kampagne.
+Teilen für alle beenden. Nur diesen Spielstand verknüpfen. Seine eigene Kampagne bleibt getrennt erhalten.
+Verknüpfe nur Spielstände aus einem Durchgang. Die eigene Kampagne dieses Spielstands bleibt getrennt erhalten.
+Teilen für alle beenden. Andere Verknüpfungen bleiben. Dieser Spielstand bekommt seine eigene Kampagne zurück.
+Dieser Spielstand bekommt seine eigene Kampagne zurück. Andere behalten ihre Wahl.
+Warte, bis Zahlungen und Speichern fertig sind, und versuch es dann noch einmal.
+Kampagne, Sicherung oder Verknüpfung ließen sich nicht prüfen. Sieh in vise.log nach. Nichts gewechselt.
+Straßenmeldungen stumm
+Posen und Schussbahnen
+Neuer Brief
+Neue Antwort
+Öffne Perpetuity, um zu lesen.
+Gang-News
+Überfall steht bevor
+Ein Angreifer weniger bei {1}
+{1} sind unterwegs zu {2}
+Schaltet alltägliche Straßen- und Streifenmeldungen stumm.
+Speichert Posen und Schussbahnen unter Leute. Aus behält nur die Verletzungen.
+Perpetuity-Einstellungen nicht gespeichert.
+Perpetuity-Menü zurückgesetzt. {1} öffnet es wieder.
+Perpetuity hat die Steuerung freigegeben und wartet auf die Anzeige. Noch einmal mit {1}.
+Perpetuity  ${1} einbehalten   /   Crew > Geld
+Ziele am Standort erledigen ({1})
+Geh {1} m weiter weg
+Speichern von {1} fehlgeschlagen. Vor dem Wechsel wird es erneut versucht. Sieh in vise.log nach.
+Kampagnen-News nicht lesbar. Prüf deine Sicherung von InPerpetuity.json.
+Verknüpfungen nicht lesbar. Prüf deine Sicherung von InPerpetuity.json.
+Bleib 3 Sekunden zu Fuß in Sicht, höchstens 8 m weg, für einen Hinweis.
+Zahlungen angehalten. Neuer Versuch in 5 Sek. Prüf Speicherplatz und vise.log.
+Zahlungen angehalten. Wird erneut versucht. Prüf Speicherplatz und vise.log.
+Speichern fehlgeschlagen. Wird erneut versucht. Sieh vor dem Verlassen in vise.log nach.
+Verlauf wird später gespeichert
+Keine Frist. Ablehnen verschiebt es um zwei Spielstunden.
+Nutze Fokus, Fernglas, Kamera oder Zielfernrohr.
+Eintrag
+{1} ist mit deiner Hilfe aufgestiegen bei {2}. Kaum war der Posten sicher, warst du abgeschrieben.
+{1} leitet {2}.
+{1} hat {2} erwähnt.
+{1}   /   Siege über dich {2}
+{1} trifft einen Kontakt. Hör 3 Sekunden zu Fuß zu, höchstens 12 m weg.
+Noch {1} m bis raus
+{1} außer Sicht
+{1} verletzt / kämpft weiter
+Neue Leitung in {1}
+Deine Crew  {1}
+Angreifer  {1}
+Verteidiger  {1}
+Angreifer
+Verteidiger
+Leitung im Konvoi
+Ziele erledigen
+Keine Leitung. Geringere Chance auf Übernahme.
+Erledige die GTA-Ziele vor der Übergabe
+Schalte Verteidiger aus, um deine Chance zu erhöhen
+Verlass das Gebiet, um die 24-Std.-Übergabe zu starten
+Übernahme geschafft
+GTA stellt den Ort neu auf. Komm später wieder
+Erledige die GTA-Ziele, um die Übergabe zu starten
+Keine Leitung in Sicht
+Du greifst an
+Du verteidigst
+Zugang blockiert. Neuer Versuch
+Wehr die Angreifer ab
+Verteidiger kommt
+Schalte die Verteidiger aus
+Verteidiger außer Sicht
+Beide Seiten werden geprüft
+Deine Crew rückt an
+Halte den Standort
+Komm wieder, wenn der Konvoi da ist
+Verteidiger ausschalten
+Übernahmen ausgeschaltet
+Leitung nicht vor Ort
+Komm nach der Begegnung wieder
+Leitung wird geladen
+Warte, bis die Leitung da ist
+Kontakt verloren
+Kein freier Posten
+Laden fehlgeschlagen
+Verlass das Gebiet und komm zurück
+Posten werden geprüft
+Gib den Leuten Zeit, anzukommen
+Noch kein Anspruch. Komm später wieder
+Die Leitung lebt noch
+Ein anderer Standort hat diese Crew gewarnt
+Deine Leitung am Boden
+Deine Leitung kämpft
+Deine Leitung verletzt
+Deine Leitung nicht zu sehen
+Dein Posten unbesetzt
+Ihre Leitung am Boden
+Ihre Leitung kämpft
+Ihre Leitung verletzt
+Ihre Leitung nicht zu sehen
+Ihr Posten unbesetzt
+Ältester Brief
+Älteste Meldung
+Zeigen
+Briefe
+Gehaltene Standorte
+Bewegen
+Zweig
+=
+Vergrößern
+Verkleinern
+Verschieben
+Wand wählen
+Karte öffnen
+Keine Standorte
+Hoch    Wand        Runter    Ergebnisse
+{1} Leute mit {2} für zusammen ${3} ausrüsten?
+Links / Rechts    {1}
+Links / Rechts zum Ändern
+Kaufen ${1}
+{1} kaufen
+Anheuern {1}
+Leibwachen-Ausrüstung
+Wähle bis zu 22 Zeichen mit den Tasten auf dem Bildschirm. Speichern ändert den Namen auf der Karte.
+Aussehen
+Waffe der Leibwache
+Links / Rechts zum Wählen. Crew-Look folgt dem Stil. Original stellt das gespeicherte Aussehen beim nächsten Anruf oder Einsatz wieder her.
+Look wählen
+Links / Rechts zum Wählen einer Waffe. Bezahlt wird aus Crew-Reserven. Die Waffe bleibt bei dieser Person.
+Ausrüsten
+Unter Verwalten kannst du einen Standort zuweisen, Look oder Waffe ändern oder als Leibwache rufen.
+Die haben einen von uns erwischt. Fahr zurück zu {1} und prüf die Türen.
+Treffpunkt {1}, vor {2}. Wir rücken aus.
+Letzter Halt, {1}. Melde dich bei {2}, wenn du da bist.
+Crew-Größe auf {1} erhöht.
+{1} bereit für den nächsten Einsatz.
+Ausrüstung
+Wachdienst
+Militär
+=
+Ungeübt
+Schießstand
+Gute Schützen
+Scharfschützen
+Anwerbung
+12 Leute
+20 Leute
+30 Leute
+40 Leute
+Warte, bis die Kampagne speichern kann.
+Prüf den Preis noch einmal.
+Füll erst die Reserven unter Geld auf.
+Gekauft.
+Speichern fehlgeschlagen. Nichts ausgegeben.
+Stufe oder Reserven haben sich geändert. Prüf es noch einmal.
+Anzeige
+=
+Meldungen
+Meldungen & Aufträge
+Zurück
+Gebiet räumen
+Revierkampf   /   Läuft
+Crew kommt binnen
+Crew kommt
+Anheuern
+{1} bleiben in Reserve.
+Waffenruhe vereinbart. Keine Zahlung.
+Offener Verdienst
+Keine Genesung bestätigt für {1}
+{1} hat keine Leitung.
+Verloren
+=
+Updates für diese Version kommen über die Mod-Liste von PengVIn. Von hier aus wird nichts geprüft.
+Sprache für Menüs, Meldungen, Gespräche, News und die Briefe von John Dog. Es ist dieselbe Einstellung wie in den Mod-Einstellungen von PengVIn.
+von
+{1} Leute
+{1} Person
+Dreieck
 ]==]

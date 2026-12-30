@@ -1,5 +1,8 @@
 local cliModule=require
-local Figure=(if type(vise)=="table" then require("inperpetuity_crew")else cliModule("./inperpetuity_crew")).figure
+local CrewLib=if type(vise)=="table" then require("inperpetuity_crew")else cliModule("./inperpetuity_crew")
+local Figure,SiteView=CrewLib.figure,CrewLib.siteView
+local gameplay=CrewLib.modules.gameplay
+local Upgrades,Funds,Orders=gameplay.upgrades,gameplay.funds,gameplay.orders
 
 local Features=(function()
 local F={}
@@ -82,27 +85,26 @@ end)()
 
 local Options=(function()
 local M={}
-local installed="0.5.16"
+local installed="0.6.1"
 local checkRow=17
+local languageRow=checkRow+1
+local languages={"en","de","fr","es","pt"}
+local titles={en="English",de="Deutsch",fr="Français",es="Español",pt="Português (Brasil)"}
+local choices={[3]={"Off","During Focus","Constant"},[4]={"Everyone nearby","Gang members","Nearby leaders","Contract targets"},
+[18]={titles.en,titles.de,titles.fr,titles.es,titles.pt}}
+local fields={[3]="names",[4]="who",[5]="opacity",[6]="nameRange",[7]="nameSize",[8]="nameHeight",[18]="language"}
+local opacity={20,30,40,50,60,70,80,90,100}
+local function range(C,k)
+return if k==5 then opacity elseif k>=6 and k<=8 then C[fields[k].."s"]else nil
+end
+local shortcuts={1,9,13,languageRow}
+local sections={[1]="Gameplay and display",[9]="Alerts and contracts",[13]="System",[languageRow]="Campaign"}
 
-local names={"English","Deutsch","Français","Español","Português (Brasil)"}
-function M.updates(vise)
-local u={now=1}
-function u.set(n)
-if names[n]and n~=u.now then u.now=n u.changed=true end
+function M.updates()
+local function none()end
+return{state="PengVIn",hint="Updates for this version come through PengVIn's mod list. Nothing is checked from here.",check=none,refresh=none}
 end
-function u.pick(d)
-local n=(u.now-1+d)%#names+1
-local ok,sent=pcall(vise.events.emit,"inperpetuity.language",{pick=n})
-if ok and sent~=false then u.now=n end
-end
-function u.refresh()
-local changed=u.changed
-u.changed=nil
-return changed
-end
-return u
-end
+M.languages=languages
 function M.load(w,padInput,C)
 local o=if type(w.options)=="table" then w.options else{}
 local prev=tonumber(o.names)or 2
@@ -119,27 +121,32 @@ w.options.easy=o.easy==true
 w.options.near=o.near==true
 w.options.diagnostics=o.diagnostics==true
 w.options.sounds=o.sounds~=false
+w.options.language=languages[C.tongue or 0]or(if titles[o.language]then o.language else "en")
 w.options.menuKey=padInput.bind(o.menuKey)
 end
-function M.view(v,w,S,cfg,ui,slot,operations,padInput)
+function M.view(v,w,S,cfg,ui,slot,operations,padInput,C)
 if ui.features then Features.view(v,ui,w)return end
 local o=ui.setting or w.options
 v.editing=ui.setting~=nil
+v.settingSections=sections
 v.title="Options"
 v.slot=slot
+v.campaignSlot=ui.progress.owner
 v.installed=installed
 local u=ui.updates
-v.hotkeys,v.activeKey=padInput.hotkeys,padInput.keyName
+v.activeKey=padInput.keyName
+v.binding=ui.binding~=nil
+v.bindError=ui.bindError
 local seen=0
 for _,i in ipairs(operations)do if S.discovered(w,i)then seen+=1 end end
 v.settings={
-{"Gameplay","Open","Choose Contracts only or switch features on and off individually for this campaign."},
+{},-- Gameplay is the first inline category.
 {"Operation icons",if o.near then "Nearby or tracked" elseif o.sites then "All locations" else "Tracked only","Nearby or tracked keeps icons over 150 m away off the minimap, except attacks on your own bases. The pause map keeps them all."},
-{"Floating names",({"Off","During Focus","Constant"})[o.names],"Hold binoculars steady to record a person in People. Their name stays visible within your normal range. Off hides labels and stops new sightings."},
-{"Show names for",({"Everyone nearby","Gang members","Nearby leaders","Contract targets"})[o.who],"Choose whose names you see. Gang members includes your crew. Everyone nearby also includes civilians and animals you interact with."},
+{"Floating names",choices[3][o.names],"Center one person in binoculars, a DSLR or a rifle scope for a moment to add them to People. Off hides labels and stops new sightings."},
+{"Show names for",choices[4][o.who],"Choose whose names you see. Gang members includes your crew. Everyone nearby also includes civilians and animals you interact with."},
 {"Label opacity",o.opacity.."%","Adjust names, roles and disposition together. Lower values make the text more transparent."},
-{"Name distance",o.nameRange.." m","Applies after lowering binoculars. Binocular range starts at 150 m and increases with zoom up to 300 m. Both require a clear view."},
-{"Label size",o.nameSize.."%","Resize floating names and details, including through binoculars. The default is 90%. Choose 100% for the original size."},
+{"Name distance",o.nameRange.." m","Applies after lowering optics. Identification range starts at 150 m and increases with zoom up to 300 m. Both require a clear view."},
+{"Label size",o.nameSize.."%","Resize floating names and details, including through optics. The default is 90%. Choose 100% for the original size."},
 {"Label height",if o.nameHeight==0 then "0" else string.format("%+d",o.nameHeight),"Raise or lower the whole label above each head. Positive values move it up. Zero restores the usual position."},
 {"Brief alerts",if o.alerts then "On" else "Off","Show jobs, disputes and takeovers. At hostile sites, see the owner and remaining defenders."},
 {"Last credit",if o.receipts then "On" else "Off","Show the latest confirmed BuckMe deposit in the corner of Contracts."},
@@ -148,12 +155,19 @@ if cfg.hunts then{"Search reminders",if o.searchTips==false then "Off" else "On"
 {"Site diagnostics",if o.diagnostics then "On" else "Off","Show nearby ownership, GTA objectives, regrouping and guard counts in the lower right."},
 {"Menu and event sounds",if o.sounds~=false then "On" else "Off","Play a short sound when you open the menu, receive a contract or hear major news."},
 {"Map Key","Open","See which gang owns each crest and how to recognize raids, encounters and contract markers."},
-{"Menu hotkey",o.menuKey,"Choose the key that opens and closes Perpetuity in this save slot. The controller shortcut stays the same."},
-{"Language",names[u.now],"Changes menus, messages, news and letters at once. Your campaign stays as it is. Map labels stay English."},
+{"Menu hotkey",if ui.binding then "Press a key" else o.menuKey,"Choose the key that opens and closes Perpetuity in this save slot. The controller shortcut stays the same."},
+{"Check for updates",u.state,u.hint},
+{"Language",titles[o.language]or "English","Choose the language for menus, alerts, conversations, news and John Dog's letters. It is the same setting as in PengVIn's mod settings."},
+ui.progress.row(if ui.option==checkRow+2 then ui.setting else nil),
 {"Restart mod",if ui.restartConfirm then "Confirm restart" else "Perpetuity",
 ui.restartError or(if ui.restartConfirm then "Restart now? Your campaign will be saved. Nearby characters may return in new positions. Go back to cancel."
 else "Save and restart Perpetuity without leaving GTA. Contracts, territory and earnings carry over. Nearby encounters can restart."),true},
 }
+local restart=table.remove(v.settings)
+if ui.radio then ui.radio.rows(v.settings,20)end
+v.settings[22]=restart
+v.settings[23]={"Menu layout",if ui.classic then "Classic" else "Experimental",
+"Switch between Classic tabs and the Experimental graffiti wall. Gameplay and progress stay the same."}
 if not Features.on(w,"sites")then
 v.settings[2][3]="Operations are paused. Your choice takes effect when you turn them back on in Gameplay."
 v.settings[13][3]=v.settings[2][3]
@@ -163,657 +177,122 @@ v.settings[4][3]="Contracts only limits labels to targets. Turn it off in Gamepl
 end
 v.selected=ui.option
 v.nav="Setting"
-v.primary=if ui.option==#v.settings then(if ui.restartConfirm then "Confirm" else "Restart")elseif ui.option==1 or ui.option==15 then "Open" elseif ui.option>=3 and ui.option<=8 or ui.option==16 then "Choose" else "Toggle"
+v.primary=if ui.option==22 then(if ui.restartConfirm then "Confirm" else "Restart")elseif ui.option==1 or ui.option==15 then "Open" elseif ui.option>=3 and ui.option<=8 or ui.option==16 then "Choose" else "Toggle"
 if ui.option==checkRow then
-v.languages=names
-v.primary="Choose"
+v.primary=nil
 end
-if ui.setting then v.nav="Value" v.primary="Apply" v.back="Cancel" end
+if ui.option==languageRow or ui.option==checkRow+2 then v.primary="Choose" end
+local k=ui.option
+v.choices=choices[k]
+v.range=C and range(C,k)
+if v.choices then v.index=if k==languageRow then table.find(languages,o.language)else o[fields[k]]
+elseif v.range then v.index=table.find(v.range,o[fields[k]])
+elseif k==19 and ui.setting then
+v.index=o.cursor v.choices={}
+for i,m in ipairs(o.choices)do
+v.choices[i]=if m.all then "All saves / "..m.to elseif m.to then "Link / "..m.to else "Per save"
+end
+v.confirm=o.confirm v.problem=o.problem
+end
+v.optionError=ui.optionError
+if ui.setting then
+v.nav="Value" v.primary=if ui.setting.confirm then "Confirm" elseif v.range then "Done" else "Choose"
+v.back=if v.range then "Back" else "Cancel"
+end
 if ui.restartConfirm then v.back="Cancel" end
 end
 function M.apply(ui,w,S,cfg,map,save,padInput,rt)
-local o=w.options
-if ui.option==2 then o.near,o.sites=o.sites and not o.near,not o.near map.resetSites(w.job and w.job.active and w.job.site)
-elseif ui.option>=3 and ui.option<=8 or ui.option==16 then
-if not ui.setting then ui.setting=table.clone(o)return end
-w.options=ui.setting
-if ui.option==16 then
-if not save()then w.options=o return end
-padInput.bind(w.options.menuKey,rt.notices)
-ui.setting=nil
+local k=ui.option
+local old,offer=w.options,w.offerAt
+ui.optionError=nil
+if k==23 then
+ui.switchLayout=true
+return
+elseif k==20 or k==21 then
+ui.radioError=not ui.radio.toggle(k-19,rt)or nil
+return
+elseif k==19 then
+if not ui.setting then
+ui.setting=table.clone(old)
+ui.progress.choose(ui.setting)
+elseif ui.progress.commit(ui.setting,save,rt.awaiting)then ui.setting=nil end
+return
+elseif fields[k]or k==16 then
+if not ui.setting then
+ui.setting=table.clone(old)
+if k==16 then ui.binding=padInput.arm()ui.bindError=nil end
 return
 end
-ui.setting=nil
-elseif ui.option==9 then o.alerts=not o.alerts rt.notices=nil
-elseif ui.option==10 then o.receipts=not o.receipts
-elseif ui.option==11 then
+local candidate=ui.setting
+ui.binding=nil ui.setting=nil
+local field=fields[k]or "menuKey"
+if candidate[field]==old[field]then return end
+w.options=table.clone(old)
+w.options[field]=candidate[field]
+else
+local o=table.clone(old)
+w.options=o
+if k==2 then o.near,o.sites=o.sites and not o.near,not o.near
+elseif k==9 then o.alerts=not o.alerts
+elseif k==10 then o.receipts=not o.receipts
+elseif k==11 then
 if cfg.hunts then o.searchTips=o.searchTips==false else S.filterOffers(w,not o.discovered)end
-elseif ui.option==12 then o.easy=not o.easy
-elseif ui.option==13 then o.diagnostics=not o.diagnostics
-elseif ui.option==14 then o.sounds=not o.sounds
-else return end
-save()
+elseif k==12 then o.easy=not o.easy
+elseif k==13 then o.diagnostics=not o.diagnostics
+elseif k==14 then o.sounds=not o.sounds
+else w.options=old return end
+end
+if not save()then
+w.options,w.offerAt=old,offer
+if k==16 then ui.bindError=true else ui.optionError=true end
+return
+end
+if k==2 then map.resetSites(w.job and w.job.active and w.job.site)
+elseif k==9 then rt.notices=nil
+elseif k==16 then padInput.bind(w.options.menuKey,rt.notices)
+elseif k==languageRow and ui.localize then ui.localize(w.options.language)if ui.tell then ui.tell(table.find(languages,w.options.language))end end
 end
 function M.input(ui,dy,dx,enter,padInput,C,action)
-if dy~=0 then ui.restartConfirm=nil ui.restartError=nil end
+if dy~=0 or dx~=0 then ui.restartConfirm=nil ui.restartError=nil end
+local k=ui.option
+local direct=ui.direct
+ui.direct=nil
+if direct and not ui.setting then action(true)end
 if ui.setting then
 local temp=ui.setting
-if enter then action(true)
-elseif dx~=0 then
-if ui.option==3 then temp.names=(temp.names-1+dx)%3+1
-elseif ui.option==4 then temp.who=(temp.who-1+dx)%4+1
-elseif ui.option==5 then temp.opacity=20+(temp.opacity-20+dx*10)%90
-elseif ui.option==16 then
-local keys=padInput.hotkeys
-temp.menuKey=keys[(table.find(keys,temp.menuKey)-1+dx)%#keys+1]
-else
-local field=({"nameRange","nameSize","nameHeight"})[ui.option-5]
-local values=C[field.."s"]
-temp[field]=values[(table.find(values,temp[field])-1+dx)%#values+1]
-end
-end
-elseif dy<0 and ui.option==1 then ui.tabs=true
-elseif dy~=0 then ui.option=math.clamp(ui.option+dy,1,checkRow+1)
-elseif ui.option==1 then
-if enter then ui.features=1 padInput.gate()end
+local values=range(C,k)
+if values and(direct or dx~=0)then
+local f=fields[k]
+local index=if direct then math.round(direct.fraction*(#values-1))+1
+else math.clamp((table.find(values,temp[f])or 1)+dx,1,#values)
+temp[f]=values[index]
+if direct and direct.drag then return end
+action(true)
+if not direct and not ui.optionError then ui.setting=temp end
+elseif k==19 then
+if direct and direct.index then
+ui.progress.select(temp,direct.index-temp.cursor)
+if not direct.browse then action(true)end
+elseif enter then action(true)
+elseif dx~=0 then ui.progress.select(temp,dx)end
+elseif choices[k]and(direct or dx~=0)then
+local f=fields[k]
+local old=if k==languageRow then table.find(languages,temp.language)else temp[f]
+local index=if direct then direct.index else((old or 1)-1+dx)%#choices[k]+1
+temp[f]=if k==languageRow then languages[index]else index
+if direct then action(true)end
+elseif enter and k~=16 then action(true)end
 elseif ui.option==15 then
 if enter then ui.legend=true padInput.gate()end
 elseif ui.option==checkRow then
-if enter or dx~=0 then ui.updates.pick(if dx~=0 then dx else 1)end
-elseif ui.option==checkRow+1 then
+if enter then ui.updates.check()end
+elseif ui.option==22 then
 if enter then
 ui.restartError=nil
 if ui.restartConfirm then ui.restartConfirm=nil ui.restart=true
 else ui.restartConfirm=true end
 end
 elseif enter then action(true)end
-end
-return M
-end)()
-
-local SiteView=(function()
-local M={}
-local shore,landColor={.52,.64,.61},{.19,.27,.255}
-local coastline={
-{145,9,154,10,162,18,176,21,191,20,202,27,217,48,222,60,221,73,228,81,239,86,
-245,96,249,115,259,131,253,140,243,139,240,153,233,166,237,174,247,177,241,184,
-244,199,237,211,240,221,235,228,219,234,216,248,206,256,197,258,192,266,197,282,
-190,288,178,289,174,301,164,310,151,311,144,305,131,307,126,301,129,289,115,282,
-106,275,105,267,113,259,102,245,107,226,98,217,85,216,64,206,65,196,78,182,67,172,
-48,169,41,157,49,147,68,139,76,132,74,117,63,106,62,96,78,85,95,81,99,65,108,49,
-128,41,136,30,137,16,145,9},
-{261,145,270,146,279,161,283,186,280,207,272,219,263,207,253,194,252,170,261,145},
-{185,313,193,322,188,334,168,350,154,359,138,362,130,356,151,351,166,341,172,325,185,313},
-{97,336,97,348,79,366,66,361,80,349,87,336,97,336},
-{159,54,170,44,187,46,190,52,181,61,164,60,159,54}
-}
-local landBands={}
-do
-local cuts={}
-for y=1.5,369,3 do
-table.clear(cuts)
-for _,p in ipairs(coastline)do
-for k=3,#p,2 do
-local lo,hi=p[k-1],p[k+1]
-if(lo<=y)~=(hi<=y)then
-table.insert(cuts,p[k-2]+(p[k]-p[k-2])*(y-lo)/(hi-lo))
-end
-end
-end
-table.sort(cuts)
-for j=2,#cuts,2 do
-table.insert(landBands,{cuts[j-1],y-1.5,cuts[j]-cuts[j-1]})
-end
-end
-end
-M.coastline,M.bands,M.shore,M.land=coastline,landBands,shore,landColor
-
-function M.locator(rect,line,label,face,muted,x,y,w,h,z)
-local ox,oy=x+w*.5-152*z,y+h*.5-190*z
-rect(x,y,w,h,{.078,.12,.134},15)
-for _,b in ipairs(landBands)do rect(ox+z*b[1],oy+z*b[2],z*b[3],3*z+.46,landColor)end
-for u=x+20,x+w-10,44 do rect(u,y+12,1,h-24,shore,0,.09)end
-for t=y+24,y+h-10,44 do rect(x+12,t,w-24,1,shore,0,.09)end
-for _,p in ipairs(coastline)do
-for j=3,#p,2 do line(ox+z*p[j-2],oy+z*p[j-1],ox+z*p[j],oy+z*p[j+1],shore,1.5*z)end
-end
-local u,t=x+w-32,y+46
-label("N",u-21,t-26,42,muted,face(18,true),.5)
-line(u,t,u,t+20,muted,2)
-line(u-6,t+9,u,t,muted,2)
-line(u+6,t+9,u,t,muted,2)
-u,t=x+w-22,y+h-25
-label("2 km",u-22*z-31,t-27,62,muted,face(18),.5)
-line(u-44*z,t,u,t,muted,2)
-line(u-44*z,t-5,u-44*z,t+1,muted,2)
-line(u,t-5,u,t+1,muted,2)
-return function(s)return ox+z*(231+s.x*.022),oy+z*(204-s.y*.022)end
-end
-
-function M.operation(w,C,S,map,rt,i,dist,timeLeft)
-local p,b=C.sites[i],w.bases[i]
-local kind=map.kind(w,i,rt.pin)
-local status=if kind=="War" then "Turf war" elseif kind=="Planned" then "Raid tip" elseif kind=="Intel" then "Officer located" elseif kind=="Operation" then "" else kind
-return{id=i,owned=b.owner==C.player,site=p.label,store=p.storefront,owner=b.owner,
-label=if b.vacantUntil then "Secured" else C.groups[b.owner].label,kind=kind,timing=map.timing(w,i,kind),
-leader=if kind=="Objectives" then "Finish GTA objectives ("..(b.tasks or w.claim.tasks)..") before the 24h handoff."
-elseif b.vacantUntil then timeLeft(b.vacantUntil)elseif b.head.due then "Vacant   /   "..timeLeft(b.head.due)
-elseif S.located(w,i)then S.rank(w,i).."   /   "..S.displayName(b.head)else "Officer unidentified",
-rate=S.crew.rate(w,i),distance=dist(i),status=if w.hq==i and status=="" then "Home" else status}
-end
-
-local cached
-function M.pins(C,land)
-if cached and cached.world==C and#land==#cached.land then
-local same=true
-for k,i in ipairs(land)do
-if i~=cached.land[k]then same=false break end
-end
-if same then return cached.pins end
-end
-local pins={}
-for _,i in ipairs(land)do
-local site=C.sites[i]
-table.insert(pins,{id=i,x=site.x,y=site.y,dx=0,dy=0})
-end
-local spacing=if#pins>8 then 14 else 21
-for pass=1,16 do
-local moved=false
-for k,p in ipairs(pins)do
-for j=1,k-1 do
-local q=pins[j]
-local x=(p.x-q.x)*.022+p.dx-q.dx
-local y=(q.y-p.y)*.022+p.dy-q.dy
-local d=x*x+y*y
-if d>=spacing*spacing then continue end
-if d==0 then x=1 d=1 end
-d=math.sqrt(d)
-local push=(spacing+.1-d)*.5/d
-p.dx+=x*push p.dy+=y*push
-q.dx-=x*push q.dy-=y*push
-moved=true
-end
-end
-if not moved then break end
-end
-table.sort(pins,function(p,q)
-local a,b=p.y*.022-p.dy,q.y*.022-q.dy
-return if a==b then p.x<q.x else a>b
-end)
-cached={world=C,land=land,pins=pins}
-return pins
-end
-local function findPin(pins,id)
-for k,p in ipairs(pins)do if p.id==id then return k end end
-end
-function M.familyInput(ui,w,S,C,rt,dx,dy,enter,action,leave)
-if dx==0 and dy==0 and not enter then return end
-ui.routeWarning=nil
-if dx<0 then
-if ui.treeFocus then ui.treeFocus=false else leave()end
-return
-end
-local id=S.teams[ui.fam]
-local land=S.command(w,id)
-if#land==0 then return end
-if dx>0 then
-ui.treeFocus=true
-elseif ui.treeFocus then
-if enter then action(true)
-else ui.branch=land[math.clamp((table.find(land,ui.branch)or 1)+dy,1,#land)]end
-else
-local pins=M.pins(C,land)
-local k=findPin(pins,ui.familySite)
-if not k then return end -- never route a confirmation to a different site
-if enter then rt.gpsSite={id=ui.familySite,owner=id}
-else ui.familySite=pins[(k-1+dy)%#pins+1].id end
-end
-end
-function M.familySites(v,ui,w,S,C,rt,map,land,dist,timeLeft)
-local pins=M.pins(C,land)
-local k=findPin(pins,ui.familySite)
-if not k then
-ui.routeWarning=nil
-ui.familySite=pins[1]and pins[1].id
-k=1
-end
-v.tree.pins=pins
-if not ui.familySite then return end
-local info=M.operation(w,C,S,map,rt,ui.familySite,dist,timeLeft)
-v.tree.operation=info
-if not ui.treeFocus and ui.lastFamilySite~=info.id and S.located(w,info.id)then
-ui.branch=info.id
-v.tree.selected=table.find(land,ui.branch)
-v.tree.pinned=rt.pin==ui.branch
-end
-ui.lastFamilySite=info.id
-info.index=k
-local original=C.sites[info.id].owner
-if original~=info.owner then info.origin="Originally held by "..C.groups[original].label end
-info.warning=ui.routeWarning
-if not ui.treeFocus then
-v.nav="Site "..k.." / "..#pins
-v.primary="Set GPS"
-end
-end
-function M.requestedSite(request,ui,w,S,operations)
-if not request or not ui.open or ui.tab~=4 or ui.tabs then return end
-if type(request)=="number" then
-if not ui.fam and operations[ui.ops]==request then return request end
-elseif ui.fam and not ui.treeFocus and S.teams[ui.fam]==request.owner and ui.familySite==request.id then
-if w.bases[request.id].owner==request.owner then return request.id end
-end
-end
-
-function M.raidCounts(war,s,actors)
-local attackers,defenders=0,0
-for _,p in ipairs(actors)do
-if p.down or p.prone or p.killed then continue end
-if p.role=="raider" then
-if p.owner==war.attacker then attackers+=1 end
-elseif p.owner==s.owner then defenders+=1 end
-end
-local due=math.max(0,war.wave-(s.priorLosses or war.defeated or 0)-(s.raiders or 0))
-return attackers,defenders,due
-end
-
-function M.pace(cfg,w,r)
-if r then
-cfg.warGap=({2400,1200,600})[r.raids]or 1200
-local k=({2,1,.5})[r.street]or 1
-cfg.eventGap,cfg.eventJitter,cfg.clashGap=200*k,70*k,360*k
-cfg.timer=r.timer==true
-end
-if not w then return end
-w.warAt=math.min(w.warAt,w.t+cfg.warGap*1.1)
-w.encounterAt=math.min(w.encounterAt,w.t+cfg.eventGap+cfg.eventJitter)
-if type(w.nextClash)=="number" then w.nextClash=math.min(w.nextClash,w.t+cfg.clashGap)end
-end
-function M.timer(w,cfg,S,C,clock)
-local a=w.war or w.plan
-if a then
-local crew=w.bases[a.site].owner==C.player
-local left=if not w.war then S.raidWait(w,true)elseif w.t>=a.ends then "Live" else clock(a.ends-w.t)
-return(if crew then "Raid on your crew" else "Gang war").."   /   "..C.sites[a.site].label..(if left=="" then "" else "   /   "..left)
-end
-if cfg.wars and S.enabled(w,"wars")then return "Next gang war   /   "..clock(w.warAt-w.t)end
-return nil
-end
-local fullCard
-function M.card(w,rt,C,S,cfg,d)
-local info=fullCard(w,rt,C,S,cfg,d)
-local s=rt.scene
-if not info or not cfg.fade or info.attackers or(w.claim and w.claim.site==s.i)then return info end
-local key=tostring(info.action)..tostring(info.status)..tostring(info.remaining)
-if s.cardKey~=key then s.cardKey=key s.cardTill=w.t+8 end
-return if w.t<s.cardTill then info else nil
-end
-function fullCard(w,rt,C,S,cfg,d)
-local s=rt.scene
-local i=s.i
-local b=w.bases[i]
-local claim=w.claim and w.claim.site==i and w.claim
-local war=w.war and w.war.site==i and w.war
-if b.owner~=s.owner or b.vacantUntil or b.owner=="Vacant" or s.handoff then return end
-if s.owner==C.player and not war then return end
-local range=if claim then cfg.exitRange elseif war then cfg.spawnRange else cfg.radius
-if d>range+(if s.hudInside and not claim then 18 else 0)then s.hudInside=nil return end
-s.hudInside=true
-local info={title=s.center.label,id=s.owner,owner=C.groups[s.owner].label}
-if claim then
-local odds,n,total=S.odds(claim)
-s.closed=true
-info.remaining=total-n+(if s.others then s.others()else 0)
-info.action=if claim.tasks then "Objectives "..claim.tasks else "Takeover "..odds.."%"
-info.status=if claim.tasks then "Finish the objectives" else "Leave to claim"
-return info
-elseif b.tasks then
-info.action="Objectives "..b.tasks
-info.status="Claim pending"
-info.pending=true
-return info
-end
-
-local standing,guards,leader=0,{},nil
-for _,p in ipairs(rt.actors)do
-if p.owner~=s.owner or p.role=="raider" then continue end
-local uid=if p.role=="head" then s.uid elseif p.identity then p.identity.uid else nil
-if not uid or guards[uid]then continue end
-if p.role=="head" then leader=if p.killed then "down" elseif p.down then nil elseif war and p.prone then "wounded" else "active" end
-if p.down or p.killed or(p.prone and p.role~="head" and cfg.countIncapacitated)then continue end
-guards[uid]=true
-standing+=1
-end
-standing+=if s.others then s.others()else 0
-if war and war.leaderDown then leader="down" end
-if leader or standing>0 or b.head.due then info.remaining=standing end
-info.status=if leader=="down" then "Leader down" elseif b.head.due then "Leader post vacant"
-elseif leader=="wounded" then "Leader wounded" elseif leader then "Leader active" else "Leader unconfirmed"
-if war then
-info.action="Turf war"
-if war.wave and s.battle==war.attacker then
-info.attackers,info.remaining,info.incoming=M.raidCounts(war,s,rt.actors)
-end
-elseif s.alert then info.action="Alerted" end
-return info
-end
-
-function M.draw(info,face,width,rect,dot,line,label,emblems,colors,night,white,body,mint,red,gold)
-local tone=colors[info.id]or body
-local small=face(18)
-rect(0,0,378,if info.attackers then 145 else 119,night,16,.91)
-emblems.draw(info.id,28,24,11,tone,rect,dot,line)
-label(info.owner,47,12,175,tone,face(20,true))
-label(info.action,223,13,139,if info.action=="Alerted" then red else gold,face(18,true),1)
-label(info.title,17,41,344,white,if width(info.title,face(24,true))>344 then face(20,true)else face(24,true))
-line(17,76,361,76,{.25,.27,.32})
-if info.attackers then
-local left=info.attackers..(if info.attackers==1 then " raider standing" else " raiders standing")
-local right=info.remaining..(if info.remaining==1 then " defender standing" else " defenders standing")
-label(left,17,86,160,white,if width(left,small)>160 then face(16)else small)
-label(right,180,86,181,white,if width(right,small)>181 then face(16)else small,1)
-label(info.status,17,114,181,body,small)
-if info.incoming>0 then label(info.incoming.." incoming",201,114,160,gold,small,1)end
-return
-end
-label(info.status,17,88,184,body,small)
-local n=info.remaining
-local count=if n then n..(if n==1 then " defender left" else " defenders left")elseif info.pending then "Handoff on hold" else "Assessing"
-label(count,199,87,162,if n==0 then mint else white,face(18,true),1)
-end
-return M
-end)()
-
-local Funds=(function()
-local M={}
-local presets={25,50,100,250,500,1000,2500,5000,10000,15000,20000}
-local function money(n)
-local digits=tostring(math.abs(n)):reverse():gsub("(%d%d%d)","%1,"):reverse():gsub("^,","")
-return(if n<0 then "-$" else "$")..digits
-end
-local function limits(w,S,C,rt)
-local f=w.families[C.player]
-if rt.noSave then return 0,0,"Transfers paused until the campaign can save." end
-if w.transfer or rt.awaiting then return 0,0,"Wait for the current BuckMe payment to clear." end
-local available=w.pending
-for _,c in ipairs(w.johnCredits or{})do available-=c.amount end
-return math.max(0,math.floor(math.min(available,S.bank.cap-f.funds))),math.floor(f.funds)
-end
-local function quote(w,S,C,rt,add)
-local incoming,outgoing,why=limits(w,S,C,rt)
-if why then return 0,why end
-if add then
-if outgoing>=S.bank.cap then return 0,"Crew reserves are full." end
-if incoming<1 then return 0,"Earn money from a contract or operation before adding funds." end
-return incoming
-end
-if outgoing<1 then return 0,"There is no money in crew reserves." end
-return outgoing
-end
-function M.back(t)
-local q=t.funds
-if not q then return false end
-if q.confirm then q.confirm=nil else t.funds=nil end
-return true
-end
-local function receipt(t,w,msg,ok)
-t.funds=nil
-t.cashReceipt={text=msg,ok=ok,untilTime=w.t+7}
-end
-function M.input(t,w,S,C,rt,dy,enter,save)
-if not enter and dy==0 then return end
-t.cashReceipt=nil
-local q=t.funds
-if not q then
-if dy<0 and t.at==1 then t.cursor=5 return end
-t.at=math.clamp(t.at+dy,1,2)
-if not enter then return end
-local add=t.at==1
-local limit,why=quote(w,S,C,rt,add)
-if why then return end
-local amounts={}
-for _,n in ipairs(presets)do
-if n>=limit then break end
-table.insert(amounts,n)
-end
-table.insert(amounts,limit)
-t.funds={add=add,amounts=amounts,index=math.min(3,#amounts)}
-return
-end
-if dy~=0 then
-q.confirm=nil
-q.index=math.clamp(q.index+dy,1,#q.amounts)
-return
-end
-local amount=q.amounts[q.index]
-local limit,why=quote(w,S,C,rt,q.add)
-if why or not amount or amount<=0 or amount>limit or amount%1~=0 or(t.at==1)~=q.add then
-receipt(t,w,why or "The balance changed. Choose a new amount.",false)
-return
-end
-local f=w.families[C.player]
-if not q.confirm then
-q.confirm={amount=amount,balance=f.funds,pending=w.pending}
-return
-end
-local approved=q.confirm
-if approved.amount~=amount or approved.balance~=f.funds or approved.pending~=w.pending then
-receipt(t,w,"The balance changed. Review the new totals.",false)
-return
-end
-local delta=if q.add then amount else -amount
-local change,reason=f.change,f.reason
-S.bank.post(f,delta,if q.add then "Added from BuckMe" else "Moved to BuckMe")
-w.pending-=delta
-if not save(true)then
-w.pending=approved.pending
-f.funds,f.change,f.reason=approved.balance,change,reason
-receipt(t,w,"Could not save. No money moved.",false)
-return
-end
-receipt(t,w,money(amount)..(if q.add then " added to crew reserves." else " added to your next BuckMe payout."),true)
-end
-
-function M.view(v,t,w,S,C,rt)
-local a=v.team
-local pick=t.preview or t
-local q=pick.funds
-local f=w.families[C.player]
-local incoming,outgoing=limits(w,S,C,rt)
-local add=pick.at==1
-if q then add=q.add end
-local limit,why=quote(w,S,C,rt,add)
-local amount=q and q.amounts[q.index]
-local msg=pick.cashReceipt
-if msg and w.t>=msg.untilTime then msg=nil end
-if amount and amount>limit and not why then why="The balance changed. Choose a smaller amount." end
-local cash={
-incoming=incoming,outgoing=outgoing,cap=S.bank.cap,pending=w.pending,reserves=f.funds,
-reason=f.reason,change=f.change,pay=if rt.noClock then "Waiting for clock" else S.payTime(w),
-add=add,picking=q~=nil,confirm=q and q.confirm~=nil,amounts=q and q.amounts,index=q and q.index,
-delta=if amount and not why then(if add then amount else -amount)else 0,
-message=if msg then msg.text else why,success=msg and msg.ok,limit=limit
-}
-a.cash=cash
-if t.cursor or v.tabs then return end
-if q then v.back=if q.confirm then "Amount" else "Cancel" end
-v.primary=if why then nil elseif cash.confirm then "Confirm" elseif q then "Review" else "Choose amount"
-end
-
-local blue,fill,amber={.086,.427,.859},{.105,.111,.14},{1,.77,.32}
-function M.draw(a,rect,dot,line,label,paragraph,face,heading,colors,night,rule,white,muted,pink,mint,lilac,rail,listRow,width,atTabs)
-local c=a.cash
-local small,bold=face(20),face(22,true)
-local focused=not a.cursor and not atTabs
-label("Transfer",60,219,350,muted,small)
-label("Available",424,219,202,muted,small,1)
-local function action(y,add,title,detail,amount)
-local active=c.add==add
-local focus=active and focused and not c.picking
-local color=if focus then white elseif add then mint else pink
-if active then rect(40,y,610,88,if focus then blue else rule,15)end
-dot(82,y+44,20,color)
-local sign=if focus then blue else night
-line(73,y+44,91,y+44,sign,3)
-if add then line(82,y+35,82,y+53,sign,3)end
-label(title,122,y+13,346,white,face(24,true))
-label(detail,122,y+48,350,if focus then white else lilac,small)
-label(money(amount),472,y+30,154,color,bold,1)
-end
-action(259,true,"Add to reserves","From pending BuckMe earnings",c.incoming)
-action(357,false,"Withdraw","To your next BuckMe payout",c.outgoing)
-if c.picking then
-label(if c.confirm then "Selected amount" else "Amount",60,476,362,muted,small)
-label(c.index.." / "..#c.amounts,442,476,183,muted,small,1)
-local first=math.clamp(c.index-2,1,math.max(1,#c.amounts-4))
-for i=first,math.min(first+4,#c.amounts)do
-local y=514+(i-first)*49
-local selected=i==c.index
-if selected then rect(40,y,610,46,if c.confirm then rule else blue,12)end
-label(money(c.amounts[i]),64,y+10,352,if selected then white else lilac,bold)
-if c.amounts[i]==c.limit then label("Max",464,y+11,160,if selected then white else muted,small,1)end
-end
-rail(663,514,242,5,first,#c.amounts)
-else
-line(60,483,626,483,rule)
-label("Last reserve transaction",60,510,557,muted,small)
-if c.reason and c.change then
-label(c.reason,60,548,370,white,bold)
-label((if c.change>0 then "+" else "")..money(c.change),438,548,188,if c.change>0 then mint else lilac,bold,1)
-else
-label("No transactions yet",60,548,551,lilac,small)
-end
-end
-
-label(a.name,722,132,665,mint,bold)
-label(if c.confirm then "Review transfer" else "Crew funds",721,167,662,white,face(37,true))
-local projected=c.reserves+c.delta
-label("Reserves",723,239,320,muted,small)
-label("Limit "..money(c.cap),1043,239,350,muted,small,1)
-label(money(c.reserves),722,267,345,white,face(32,true))
-if c.delta~=0 then
-label((if c.delta>0 then "+" else "")..money(c.delta),1060,272,333,if c.add then mint else amber,face(28,true),1)
-end
-local filled=670*math.min(projected,c.reserves)/c.cap
-local change=670*math.abs(c.delta)/c.cap
-rect(723,321,670,11,rule,5)
-if filled>0 then rect(723,321,filled,11,mint,5)end
-if change>0 then rect(723+filled,321,change,11,if c.add then pink else amber,3)end
-rect(720,368,676,184,fill,18)
-local function row(y,key,now,after)
-label(key,743,y,248,lilac,small)
-if c.picking then label(money(now),1000,y,159,muted,small,1)end
-local value=money(after)
-label(value,1164,y-2,207,if after>now then mint else white,if width(value,bold)>207 then small else bold,1)
-end
-if c.picking then label("Now",1000,387,159,muted,small,1)end
-label(if c.picking then "After transfer" else "Balance",1164,387,207,muted,small,1)
-row(439,"Crew reserves",c.reserves,projected)
-line(743,481,1370,481,rule)
-row(502,"Pending BuckMe",c.pending,c.pending-c.delta)
-label("Next payout",723,584,234,muted,small)
-label(c.pay,962,582,429,white,bold,1)
-if c.message then
-paragraph(c.message,723,640,665,if c.success then mint else amber,bold,28,3)
-elseif c.confirm then
-paragraph((if c.add then "Move " else "Withdraw ")..money(math.abs(c.delta))..
-(if c.add then " from pending BuckMe earnings to crew reserves?" else " from crew reserves for your next BuckMe payout?"),
-723,640,665,white,bold,28,3)
-else
-paragraph(if c.add then "Set aside unpaid earnings for raids. Only money still waiting for a BuckMe payout can go into reserves."
-else "Withdrawals join your next BuckMe payout. Taking money out leaves less for raids.",
-723,640,665,lilac,face(22),29,4)
-end
-end
-return M
-end)()
-
-local Orders=(function()
-local M={}
-local window=360
-local function dollars(n)
-local m=tostring(math.abs(n)):reverse():gsub("(%d%d%d)","%1,"):reverse():gsub("^,","")
-return(if n<0 then "-$" else "$")..m
-end
-function M.quote(w,S,C,i)
-local b=w.bases[i]
-if not b or not C.sites[i]or C.sites[i].retired or b.owner==C.player or b.owner=="Vacant" then return end
-return{i=i,owner=b.owner,uid=b.head.uid,price=S.bank.raidCost(w.families[C.player])}
-end
-local function blocked(q,w,S,C,rt)
-local site=C.sites[q.i]
-local b=w.bases[q.i]
-local f=w.families[C.player]
-if not site or site.retired or not b or b.owner~=q.owner or b.head.uid~=q.uid or b.owner=="Vacant" or b.owner==C.player then
-return "The site changed hands or leadership. Select a site again."
-end
-if not S.enabled(w,"wars")then return "Enable Gang wars in Options > Gameplay to order a raid." end
-if rt.noSave or rt.blocked then return "Crew funds are locked until your campaign can save." end
-if w.war or w.plan then return "A turf war is underway or planned. Wait for it to end." end
-if w.claim then return "Finish your current takeover first." end
-if b.head.due or b.tasks or b.vacantUntil then return "Wait for this operation to reopen." end
-if w.job and w.job.site==q.i then return "This operation is tied to a contract. Finish or pass it first." end
-if w.event and w.event.site==q.i then return "Finish the encounter at this site first." end
-local source=false
-for k,own in ipairs(w.bases)do
-if own.owner==C.player and not C.sites[k].retired and not own.head.due and not own.tasks and not own.vacantUntil then
-source=true break
-end
-end
-if not source then return "Take an operation before sending a raid." end
-if f.funds<q.price then return "Short by "..dollars(q.price-f.funds)..". Add money in Crew > Funds." end
-if q.price~=S.bank.raidCost(f)then return "The deployment cost changed. Reopen the order to review it." end
-end
-function M.view(v,q,w,S,C,rt,dist)
-local b=blocked(q,w,S,C,rt)
-local funds=w.families[C.player].funds
-v.order={site=C.sites[q.i],distance=dist(q.i),owner=q.owner,label=C.groups[q.owner].label,
-funds=funds,price=q.price,message=b or q.error}
-v.back="Cancel"
-if not b then v.primary="Send raid" end
-end
-function M.commit(ui,w,S,C,rt,save)
-local q=ui.raidOrder
-if not q or blocked(q,w,S,C,rt)then return false end
-local f=w.families[C.player]
-local funds,change,reason=f.funds,f.change,f.reason
-w.war={site=q.i,uid=q.uid,attacker=C.player,ends=w.t+window,defeated=0,lost=0}
-S.bank.launch(w)
-if funds-f.funds~=q.price or not save()then
-w.war=nil
-f.funds,f.change,f.reason=funds,change,reason
-q.error="Could not save this raid. Your balance is unchanged."
-return false
-end
-ui.raidOrder=nil ui.siteAction=nil ui.routeWarning=nil
-S.say(w,"Raid underway",C.groups[C.player].label.." moving on "..C.sites[q.i].label..".",q.i,nil,"War")
-return true
-end
-function M.draw(q,rect,line,dot,label,paragraph,face,fit,colors,locator,ink,white,muted,body,rule,mint,gold,red)
-local accent=colors[q.owner]or gold
-local project=locator(43,146,593,607,1.46)
-local x,y=project(q.site)
-dot(x,y,20,ink)dot(x,y,18,white)dot(x,y,14,ink)dot(x,y,10,accent)
-local function row(y,title,value,color)
-label(title,731,y,307,muted,face(22))
-label(value,1040,y-3,346,color,face(26,true),1)
-end
-label("Order raid",731,150,380,body,face(23,true))
-label(q.distance,1170,150,216,muted,face(22),1)
-fit(q.site.label,730,193,660,white,39)
-dot(740,270,7,accent)
-label(q.label,759,255,620,accent,face(24,true))
-line(730,316,1386,316,rule)
-row(353,"Crew reserves",dollars(q.funds),white)
-row(412,"Deployment",dollars(-q.price),gold)
-line(730,472,1386,472,rule)
-row(505,"After deployment",dollars(q.funds-q.price),if q.funds<q.price then red else mint)
-if q.message then
-paragraph(q.message,731,597,651,gold,face(24),32,4)
-else
-paragraph("Your crew attacks immediately. Join them within six minutes or let them fight on their own.",731,592,650,body,face(23),32,3)
-paragraph("The deployment cost applies even if the raid fails.",731,708,650,muted,face(20),26,2)
-end
 end
 return M
 end)()
@@ -986,7 +465,11 @@ if call("WEAPON::GET_PED_LAST_WEAPON_IMPACT_COORD","h,buf->b",rt.me,impact)==tru
 from[5]={buffer.readf32(impact,0),buffer.readf32(impact,4),buffer.readf32(impact,8)}
 end
 end
-local pose=Figure.capture(call,h,animal,from,bx,by,bz,tag and bone)
+local pose
+if not rt.lightReports and(rt.poseTick~=w.t or rt.poseActor==h)then
+rt.poseTick,rt.poseActor=w.t,h
+pose=Figure.capture(call,h,animal,from,bx,by,bz,tag and bone)
+end
 if tag or pose then
 local severity
 if tag then
@@ -1593,12 +1076,21 @@ r.harm=math.min(3,(r.harm or 0)+1)
 if r.peace and p.tier then change(p,r,"broken")end
 S.resent(p,true)
 end
-function S.resent(p,personal)
+function S.resent(p,personal,post)
 local r=index[p.uid]
-if not r or not r.peace then return end
-note(p,if r.ally then "Alliance broken" else "Truce broken",4)
+if not r or not(r.peace or r.ally)then return end
+r.allyAt=nil
+local pawn=post and r.ally
+note(p,if pawn then "Used you to take command"..place(post)..". Alliance ended" elseif r.ally then "Alliance broken" else "Truce broken",if pawn then 6 else 4)
 if personal then r.crossed=true end
 r.ally=nil r.peace=nil r.owes=nil
+return pawn
+end
+for i,b in ipairs(w.bases or{})do
+local p=b.head
+local r=p and index[p.uid]
+if r and r.ally and not r.dead and r.allyAt~=i and b.owner~=C.player and b.owner~="Vacant"
+and not(p.due or p.fallen or b.vacantUntil or b.tasks)then S.resent(p,false,i)end
 end
 local function bereaved(id)
 for i,b in ipairs(w.bases)do
@@ -1665,7 +1157,7 @@ local r=note(p,"Joined your crew"..was,6)
 if p.nickname then r.nickname=p.nickname end
 if C.groups[p.originCrew]then r.priorCrew=p.originCrew end
 M.clearDeparture(r)
-r.peace=nil r.ally=nil r.owes=nil r.fought=nil r.harm=0 r.slights=nil r.settled=r.blames
+r.peace=nil r.ally=nil r.allyAt=nil r.owes=nil r.fought=nil r.harm=0 r.slights=nil r.settled=r.blames
 r.warningOnly=nil
 r.spared=nil r.hunted=nil r.crossed=nil r.tactic=nil r.lossAt=nil
 end
@@ -1721,7 +1213,14 @@ function M.backed(p,q)
 note(p,q.name.." came to their side")
 note(q,"Stood by "..p.name)
 end
-function M.peace(p)
+function M.defended(p,site)
+local r=index[p.uid]
+if not(r and r.dead)then note(p,"Defended the site"..place(site),2)end
+end
+function M.lead(p,site,ally)
+note(p,(if ally then "Shared a lead" else "You overheard them name the officer")..place(site))
+end
+function M.peace(p,sharedLead)
 local r=index[p.uid]
 if r and r.dead then return end
 p.grudge=math.max(0,p.grudge-1)
@@ -1731,13 +1230,17 @@ r.fought=nil r.harm=0 r.slights=nil r.warningOnly=nil
 r.hunted=nil r.crossed=nil r.lossAt=nil
 r.peace=(r.peace or 0)+1
 if not r.ally and p.grudge==0 and r.peace>=2 then
-r.ally=true r.owes=true
+r.ally=true r.owes=true r.allyAt=nil
+for i,b in ipairs(w.bases or{})do
+if b.head and b.head.uid==p.uid and b.owner~=C.player then r.allyAt=i break end
+end
 if p.trait=="Hotheaded" or p.tier then
 change(p,r,"peace")
 note(p,"Became a loyal ally after a second chance",4)
 else note(p,"Became an ally after a second chance",4)end
 return true
-elseif r.ally then note(p,"Passed you without trouble")
+elseif r.ally then
+if not sharedLead then note(p,"Passed you without trouble")end
 else note(p,"You let each other walk away",3)end
 end
 function S.contractChoice(p,i,choice)
@@ -2508,30 +2011,38 @@ r.cue=if now<(r.cueUntil or 0)then r.reason elseif scared then "Intimidated"
 elseif fleeing then "Fleeing" else nil
 return r
 end
+function R.terms(t,choice)
+local rival=t.actor.identity and t.actor.identity.tier
+if rival and t.remembered==choice then return "repeat",-8 end
+if choice==1 then
+return "fear",if rival and t.trait=="Hotheaded" then 3 elseif t.trait=="Bold" then 5 else 13
+elseif choice==2 then
+return "appeal",if t.trait=="Cautious" then 18 elseif t.trait=="Loyal" then 6 else 11
+end
+return "bluff",if rival and t.trait=="Resourceful" then 80 elseif t.trait=="Loyal" or t.trait=="Bold" then 65 else 35
+end
 function R.press(t)
 local a,choice=t.actor,t.sub
 t.sub=nil
 if choice==4 then return end
 if a.pressed then t.prompt=R.line("done")return end
 a.pressed=true
-local rival=a.identity and a.identity.tier
-if rival and t.remembered==choice then
-a.cooperation=-8
+local kind,value=R.terms(t,choice)
+if kind=="repeat" then
+a.cooperation=value
 t.prompt=if choice==1 then "You yelled the same thing last time. I'm still here."
 elseif choice==2 then "You offered me that deal before. Pick a new one."
 else "Last time you said somebody talked. You still don't have a name."
 return
 end
 if choice==1 then
-a.pressure=if rival and t.trait=="Hotheaded" then 3 elseif t.trait=="Bold" then 5 else 13
+a.pressure=value
 t.prompt=R.line("demand")
 elseif choice==2 then
-a.cooperation=if t.trait=="Cautious" then 18 elseif t.trait=="Loyal" then 6 else 11
+a.cooperation=value
 t.prompt=R.line("appeal")
 else
-local chance=if rival and t.trait=="Resourceful" then 80
-elseif t.trait=="Loyal" or t.trait=="Bold" then 65 else 35
-local caught=(t.uid*37+11)%100<chance
+local caught=(t.uid*37+11)%100<value
 a.cooperation=if caught then -10 else 21
 t.prompt=R.line(if caught then "callBluff" else "bluff")
 end
@@ -2563,6 +2074,132 @@ end
 end)()
 
 local Names=(function()
+local story={}
+for id,name in([[
+F9B2513AFA3DB54C Abel
+E51C07D47574E857 Ali
+04531AD4B3DB3B07 Alicia
+D37303220D88BA9F Alvan West
+E9648A99E2870F62 Andrea
+8A7A70E96C6F56A8 Andrés de León
+F2E14BD4FCEBB54F Andy
+0870A89DFBAA8DE1 Annabelle
+EA6FAF33F6C82D0C Benedict Halifax
+2B7C732FAAC1D224 Bert
+E80FCCC0D913FF5F Bianca Celestino
+0FEB4E18559AAB0E Big Mike
+D6883F2119D3CF93 Billy
+40BE76D2B3922BDB Bledar
+80A5A1F395CFDB51 Bones
+1AC332332A7E7C3F Boobie Ike
+DA412F9F920173BC Bret Vogel
+B6912A80ED6C91A8 Brian Heder
+6A5A1E6A82D9B48C Briana
+1F43AFCF42AF58B2 Burim
+93953B7A07999C07 Bush
+78B26FDE46360CD8 Cal Hampton
+9848B1FDD0FE7391 Cameron
+7D475B7131A025B2 Cerise
+E5871D63E02803C6 César Navarro
+0273B6861BEE4F7B Chester
+C2102A73EA3491B8 Cullen
+FF4643A0DDD8FA46 Dante Fresh
+F86525C8B70A3672 Dardan
+E0DC02F70672B1B0 Debora
+23A7832683914DDC DJ Pretzel
+2B0C04BE04A78598 Dodo Steve
+9FC8A0398122A316 Donatello Lambrini
+83F67AB793458094 Donnie
+C2BDC94330BA6E27 Dook
+3294430CA07D09DF Dorean
+E9DE170957DE53D4 Doug
+89A8C70FDD1586B4 Dr. Bill
+ED445A06288453DE Dr. Merle
+7BECE0542858499B Dre'Quan Priest
+9778D5251724F0BC Dunk
+D2BE373AECA72031 DWNPLY
+4FE4325A8E0EE0A4 Elonzo
+76EA8FAE9274D7CB Emelda
+8D5DAF70F32CAC46 Erjon
+A7832C67CBFB22DE Ernesto
+0F449C920C32C876 Evelyn Andrews
+B530F1D8BEA1BB96 Felipe
+21E1B093672CB59C Felix the Ten
+0A6895FE9887E668 Frankie Delight
+3C19DC56336CA738 Freddie
+FA11175EA847539D Gil Reynolds
+FC9A08357559795F Giorgio Gallo
+89A812A4B73AF802 Gustavo Herrera
+9011E026190E714D Hank
+40E0E49A387FCABB Jacki
+FCF77EDD716046EB Jalen Wang
+925D0FE954ABF111 Janice
+C8AD120985B78ED9 Jasir
+4B7141805EFB05E7 Jaylah
+1B40CBE9B70A631B Jerry Turner
+CEB6A4F38C4B2053 Joey
+D52B14AB471F5EB6 Kai
+7FCE5ACD0EA927B3 Kamal
+F04E30C86AED4EDB Karim
+73DAF6954737F08F KD
+B42A05C22F1BC892 Kent Andrews
+A27C3730945B0C1C Kenton Rees
+C9AAE11315F59002 Kevin Kueh
+0E60896E7DE02D39 Kordell Grant
+5D695AD7FA3BD255 Lavaughn
+3982C0C6DD7E540C Leif Åland
+A7424D94DA17BA53 Levi
+EF81C48F4BD40ADD Lexy Campbell
+DA3D607F0CD55424 Linda
+4CB45E275795D02A Liz Jackson
+FA190CF18324A6F2 Lorena Caminos
+02DF496E0482EB58 Lori Heder
+1624E1A96E07BB8E Maleek Rivers
+95460BFDB3907738 Mandy
+F1E441649D940C24 Manny Muscles
+9E284887CDD94A13 Marcel
+0A231E3CF60FEC44 Marco
+74501E287A8C33DA Marissa Tercio
+16B8C33402F3DDC5 Maryam Ansari
+E344F3E3EDE0DC42 Mattia Tauro
+AC322D97811B1901 Mia Caminos
+76C91BA0F5379A32 Moses Watkins
+83B2F7D66155D398 Bae-Luxe
+607D06DA3E308A2C Roxy Rashad
+51BB15FE764813B4 Nate Bozer
+2D01873C887F0976 Nicole Park
+81379303F4ECADD1 Omar Dawoud
+8F452476FE52D30E Papa Audacity
+643CBE8ADDDC9C02 Percy
+068490B0DFF2CD9C Petra Navarro
+B1F37F6DA0F3B21D Pilot Pete
+95FDE9269319160E Raina Koleva
+021677E295606662 Randy Kozlov
+0520920FDF951443 Raul Bautista
+802A4242F58999E5 Raymond
+8E62D2355B0825DD Rhonda
+8C3490CCB950FAAF Rocky Chavez
+53F68F5128B70123 Rolo Cristóbal
+FC8B0D7F53E843CD Roscoe
+6B9599B1BFD25C45 Sam the Bookie
+8F229052DC6956C0 Santino
+E4D48E328CA57B92 Shanese
+F46EB42F183DD48B Shirley Baker
+CCC9F72EB8F17FBE Sparky
+4568010501D960A9 Terro
+62052CE2A2E08B1C Tyrone Russo
+93C2CF3838498DD7 Valentina
+63073D1EE4A0783A Vicki
+D3993191EAB01790 Vinny Capsik
+18CFE8DEEB846F47 Viper
+A3747638CB2DB98B Vypertec-100
+91C022B6A00AAF95 Wax
+76596606902DA9B0 Wyman
+62F4988DC9E3215F Yago Jiménez
+473B27CB891444AC Yasmani Cabrera
+10998CCAD8ECAA4C Yolanda
+E83F85303D56C1D2 Zeek
+]]):gmatch("(%x+) ([^\r\n]+)")do story["0X"..id]=name end
 return function(call,factionLabels)
 local out,kind=buffer.create(256),buffer.create(8)
 local faction
@@ -2589,7 +2226,7 @@ if not number(key)then return end
 local n=call("VISE::_GET_TEXT_LABEL","u32,buf,i32->i32",key,out,256)
 if type(n)=="number" and n>0 and n<=48 then return clean(buffer.readstring(out,0,n))end
 end
-return function(h)
+return function(h,model)
 faction=false
 local pc=call("PERSCHAR::_GET_PERSCHAR_INDEX_FROM_PED_INDEX","h->h",h)
 local info
@@ -2606,7 +2243,7 @@ name=name or clean(call("PLAYER::_GET_DISCOVERABLE_NAME_STRING_FOR_ENTITY","h,b-
 if not name and(info or number(key))then
 name=label(call("ENTITY::_GET_ENTITY_LABEL_HASH","h->u32",h))
 end
-return name,info,info~=nil or number(key),faction
+return name or story[model],info,info~=nil or number(key),faction
 end
 end
 end)()
@@ -3119,6 +2756,7 @@ P.memory=memory
 local recent={}
 local sitePoseAt
 local function rememberPose(h,a,site)
+if rt.lightReports then return end
 local uid=a.identity.uid
 if P.poses[uid]or journal:detail(uid)then return end
 if site then
@@ -3133,33 +2771,40 @@ if#recent>96 then P.poses[table.remove(recent,1)]=nil end
 end
 local transient={}
 local identified,observing={},false
-P.identified=identified
+P.identified=identified P.transient=transient P.campaign=w
 local faces={}
 if type(w.metLooks)=="string" then
-for uid,hex in w.metLooks:gmatch("(%d+):(%x+)")do
+for uid,hex,sex,preset in w.metLooks:gmatch("(%d+):(%x+)%.?([mf]?)%.?(%x*)")do
 local id="0X"..hex
 if Ambient[id]then
-table.insert(faces,{uid=tonumber(uid),model=id})
+table.insert(faces,{uid=tonumber(uid),model=id,sex=sex,outfit=tonumber(preset,16)})
 if#faces==36 then break end
 end
 end
 end
-local function metLook(uid,id)
+local function outfit(h)
+local n=call("PED::_GET_EQUIPPED_OUTFIT_FOR_PED","h->u32",h)
+if type(n)=="number" and n>0 and n<0xffffffff and n%1==0 then return n end
+end
+local function metLook(uid,id,h)
 for n,row in ipairs(faces)do
 if row.uid==uid then table.remove(faces,n)break end
 end
 if id then
-table.insert(faces,1,{uid=uid,model=id})
+local male=call("PED::IS_PED_MALE","h->b",h)
+table.insert(faces,1,{uid=uid,model=id,sex=if male==false then "f" elseif male then "m" else "",outfit=outfit(h)})
 if#faces>36 then table.remove(faces)end
 end
 local fields={}
-for n,row in ipairs(faces)do fields[n]=row.uid..":"..row.model:sub(3)end
+for n,row in ipairs(faces)do
+fields[n]=row.uid..":"..row.model:sub(3).."."..row.sex.."."..(if row.outfit then string.format("%X",row.outfit)else "")
+end
 w.metLooks=if#fields>0 then table.concat(fields,",")else nil
 end
 journal.personalName=S.personalName
 local nativeName=Names(call,S.factionLabels)
 local function encounter(h,owner,model)
-local name,info,identified,faction=nativeName(h)
+local name,info,identified,faction=nativeName(h,model)
 if owner=="Civilian" and faction and not name and call("PED::_IS_PED_A_COP","h->b",h)~=true then owner=faction end
 local male,x,y
 if not name and owner~="Animal" then
@@ -3196,7 +2841,7 @@ if not name and a and a.nativeName and a.model==model then name=a.identity.name 
 return name~=nil and Figure.species(name)~="Dog"
 end
 if a and a.nativeName then return true end
-local name,persistent,_,label=nativeName(h)
+local name,persistent,_,label=nativeName(h,model or norm(call("ENTITY::GET_ENTITY_MODEL","h->u64",h)))
 return name~=nil or persistent~=nil,label
 end
 local pending={}
@@ -3227,6 +2872,8 @@ end
 P.downed=reports.downed
 S.stillHere=function(id)
 if S.guard and S.guard.active()==id then return true end
+local a=w.war
+if a and a.bossUid==id and S.away and S.away(w,a.origin)then return true end
 if pending[id]then return true end
 if rt.scene then
 if rt.scene.uid==id then return true end
@@ -3248,6 +2895,9 @@ if not a.identity.look and exists(a.h)then
 local model=norm(call("ENTITY::GET_ENTITY_MODEL","h->u64",a.h))
 local spec=modelRole[model]
 if spec and spec.owner==a.owner then a.identity.look=model end
+end
+if a.identity.look and exists(a.h)and norm(a.identity.look)==norm(call("ENTITY::GET_ENTITY_MODEL","h->u64",a.h))then
+a.identity.guardOutfit=outfit(a.h)
 end
 journal:record({uid=a.identity.uid,name=a.identity.name,owner=a.owner,role=a.post or "Member",
 site=0,status="Met",t=math.floor(w.t),reunion=true})
@@ -3295,9 +2945,14 @@ end
 end
 S.onCrew=function(p,i,status)
 local released=status=="Released"
-if status=="Joined" and not p.guardModel then
+if status=="Joined" and p.originCrew=="Civilian" then
 for _,a in ipairs(faces)do
-if a.uid==p.uid then p.guardModel=a.model metLook(p.uid)break end
+if a.uid==p.uid then
+p.guardModel,p.guardOutfit=a.model,a.outfit
+if a.sex~="" then p.female=a.sex=="f" or nil end
+metLook(p.uid)
+break
+end
 end
 end
 if released then
@@ -3551,6 +3206,10 @@ return person
 end
 function P.site(s,p,killed,mine)
 local seen=transient[p.h]
+if p.station and p.staff and seen and not p.identity and seen.model==p.model and not seen.nativeName
+and not seen.crewSite and seen.lastState~="Dead" and seen.owner==s.center.owner then
+p.identity=seen.identity p.post="Member" p.unnamed=true
+end
 if s.battle and seen and not p.identity and p.role=="guard" and seen.owner==p.owner
 and seen.model==norm(call("ENTITY::GET_ENTITY_MODEL","h->u64",p.h))then
 p.identity=seen.identity
@@ -3561,6 +3220,7 @@ local b=w.bases[i]
 if p.staff then
 if not p.identity then
 p.identity=fresh(p.h,p.owner)
+p.unnamed=true
 p.post="Member"
 end
 if not mine and not p.lastState and not hit(rt.me,p.h)and not(p.h==tracked and negative(p.h))
@@ -3581,6 +3241,7 @@ local index
 for k=first,#s.line do
 if C.isWoman(s.line[k])~=male then index=k break end
 end
+p.unnamed=index==nil or nil
 p.identity=if index then table.remove(s.line,index)else fresh(p.h,p.owner,male,woman)
 end
 end
@@ -3639,7 +3300,8 @@ if a.awaiting and not gone and not hurt and not hit(rt.me,a.h)and a.h~=locked
 and identified[a.h]~=a.identity.uid then return end
 observe(a,if lead then e.site else 0,role,gone,hurt)
 if hurt and gone==false then watch(a,if a.owner==b.owner then e.site else nil)end
-if not lead and a.owner==b.owner and a.lastState then
+local recruit=lead and a.identity==e.member and e.kind~="Defection" and not gone and#(b.vets or{})<8
+if(not lead or recruit)and a.owner==b.owner and a.lastState then
 if gone then
 if not a.removed then S.replace(w,e.site,a.identity.uid)a.removed=true end
 elseif not a.known then
@@ -3650,9 +3312,20 @@ end
 end
 
 local target=buffer.create(16)
+local function passenger(h)
+local v=rt.scouts
+local p=v and v.boss
+if p and(not h or p.h==h)and v.attack==w.war and w.bases[p.branch].head==p.identity
+and w.bases[p.branch].owner==p.owner then return p end
+end
+local function boarding(h)
+return rt.scouts and rt.scouts.reserved and rt.scouts.reserved.h==h
+end
 local function managed(h)
+if passenger(h)or boarding(h)then return true end
 if rt.guard and rt.guard.h==h then return true end
-if rt.scene and rt.scene.roster[h]then return true end
+if rt.scene and(rt.scene.roster[h]or(rt.scene.hold and rt.scene.hold[h])
+or(rt.scene.dogs and rt.scene.dogs[h]and rt.scene.dogs[h].purchased))then return true end
 if rt.enc and(rt.enc.h==h or rt.enc.peer==h)then return true end
 if rt.visit then for _,a in ipairs(rt.visit.actors)do if a.h==h then return true end end end
 return false
@@ -3667,9 +3340,18 @@ function P.raidOwner(h,id)
 if managed(h)then return end
 local a=affiliation(h,id)
 if a and(a.nativeName or a.crewSite)then return end
-local name,persistent,_,label=nativeName(h)
+local name,persistent,_,label=nativeName(h,id)
 if name or persistent then return end
 return if a and a.owner~="Civilian" then a.owner else label
+end
+function P.streetMember(h)
+if not P.subject(h)or dead(h)~=false then return end
+local x,y,z=pos(h)
+if not z or(x-rt.x)^2+(y-rt.y)^2+(z-rt.z)^2>32^2 then return end
+local id=norm(call("ENTITY::GET_ENTITY_MODEL","h->u64",h))
+if id=="" then return end
+local group=P.raidOwner(h,id)
+if group and group~=C.player and w.families[group]then return group end
 end
 local protectAt,turn,offset=0,0,0
 local zero=string.rep("\0",16)
@@ -3779,6 +3461,19 @@ witness=witness or r.h
 watch(r,r.h)
 end
 end
+local staff=s and s.owner==C.player and not s.handoff and s.hold
+local function worker(h)
+local r=staff and staff[h]
+return r and r.h==h and r.site==s.i and r.staff and r.station and r.resident and r.homePost
+and r.group and liveCrew(r)and call("PED::GET_PED_RELATIONSHIP_GROUP_HASH","h->u32",h)==r.group
+end
+local post
+if staff then
+local h=s.watchStaff
+h=(h and staff[h]and next(staff,h))or next(staff)
+s.watchStaff=h
+if h and worker(h)then post=h watch(staff[h],h)end
+end
 offer(suspect)suspect=nil
 offer(visitor)offer(tracked)
 if battle then
@@ -3799,7 +3494,7 @@ local angle=turn*2.399963
 offer(closest(x+17*math.cos(angle),y+17*math.sin(angle),z,11))
 end
 local function friend(v)
-return v and(v==rt.me or v==rt.car or(team[v]and liveCrew(team[v])))
+return v and(v==rt.me or v==rt.car or(team[v]and liveCrew(team[v]))or worker(v))
 end
 local function victim(h)
 if fresh[h]then return fresh[h]end
@@ -3814,6 +3509,7 @@ end
 if attacking(h,rt.me)then return rt.me end
 if attacking(h,body)then return body end
 if attacking(h,witness)then return witness end
+if attacking(h,post)then return post end
 end
 local function respond(h,v,u,b,q,guardOnly)
 for _,r in ipairs(members)do
@@ -3865,7 +3561,7 @@ or(not ownActor and call("ENTITY::IS_ENTITY_A_MISSION_ENTITY","h->b",h)~=false)
 or call("PED::IS_PED_A_PLAYER","h->b",h)~=false or call("PED::_IS_PED_A_COP","h->b",h)~=false
 or call("PED::IS_PED_INCAPACITATED","h->b",h)~=false
 or call("PED::GET_PED_RELATIONSHIP_GROUP_HASH","h->u32",h)==0x4FC29B0A then continue end
-local name,persistent,_,label=nativeName(h)
+local name,persistent,_,label=nativeName(h,id)
 if name or persistent then continue end
 local owner=if a and w.families[a.owner]then a.owner else label
 local rival=owner and owner~=C.player and w.families[owner]and S.relation(w,C.player,owner)<0
@@ -3909,7 +3605,7 @@ if s.bind and s.bind(h,id,x,y,z)then return end
 if dead(h)~=false or call("ENTITY::IS_ENTITY_A_MISSION_ENTITY","h->b",h)~=false
 or call("PED::IS_PED_A_PLAYER","h->b",h)~=false or call("PED::_IS_PED_A_COP","h->b",h)~=false
 or call("PED::IS_PED_HUMAN","h->b",h)~=true or call("PED::IS_PED_INCAPACITATED","h->b",h)~=false then return end
-local name,persistent,_,label=nativeName(h)
+local name,persistent,_,label=nativeName(h,id)
 local owner=if a then a.owner else label
 if name or persistent or not owner or owner==s.owner or not w.families[owner]or S.relation(w,s.owner,owner)>=0 then return end
 for _,r in ipairs(rt.actors)do
@@ -3968,7 +3664,7 @@ if a.owner=="Civilian" and call("PED::_IS_PED_A_COP","h->b",h)==true then
 a.post="Police officer"
 end
 elseif a.nameAt and w.t>=a.nameAt then
-local name=nativeName(h)
+local name=nativeName(h,id)
 if name then
 a.identity.name=name a.nativeName=true a.nameAt=nil
 if a.lastState then record(a.identity,a.owner,a.post or(if a.owner=="Civilian" then "Local" else "Member"),0,a.lastState)end
@@ -3997,8 +3693,8 @@ end
 local status=if killed then "Dead" elseif hurt or a.injured then "Wounded" elseif a.owner=="Civilian" and hostile then "Seen" elseif met then "Met" else a.lastState or "Seen"
 if status~=a.lastState and a.lastState~="Dead" then
 a.lastState=status
-if a.owner=="Civilian" and not a.nativeName and not a.post and Ambient[id]then
-if status=="Met" then metLook(a.identity.uid,id)
+if a.owner=="Civilian" and not a.post and Ambient[id]then
+if status=="Met" then metLook(a.identity.uid,id,h)
 elseif status=="Dead" and#faces>0 then metLook(a.identity.uid)end
 end
 if status=="Met" or status=="Seen" then rememberPose(h,a)end
@@ -4017,6 +3713,7 @@ local model=norm(call("ENTITY::GET_ENTITY_MODEL","h->u64",h))
 if model=="" then return end
 local s=rt.scene
 local a=s and s.roster[h]
+if s and s.hold and s.hold[h]then return end
 local scene=a and s.i
 if a and not a.identity then P.site(s,a,false,false)end
 if not a and rt.visit then
@@ -4026,7 +3723,8 @@ if not a and rt.enc then
 a=if rt.enc.h==h then rt.enc elseif rt.enc.peer==h then rt.enc.contact else nil
 end
 local job=if a and not scene then w.event else nil
-a=a or transient[h]
+if boarding(h)then return end
+a=a or passenger(h)or transient[h]
 if not a then
 local spec=rt.outside and rt.outside[h]
 if not spec or spec.model~=model then spec=modelRole[model]end
@@ -4072,6 +3770,7 @@ reports.observe(h,a,dead(h),true)
 react(h,a)
 end
 if rt.guard and rt.guard.h==h then observeTarget(rt.guard)return end
+if rt.scene and rt.scene.hold and rt.scene.hold[h]then observeTarget(rt.scene.hold[h])return end
 for _,a in ipairs(rt.actors)do if a.h==h then observeTarget(a)return end end
 if rt.visit then for _,a in ipairs(rt.visit.actors)do if a.h==h then observeTarget(a)return end end end
 if rt.enc then observeTarget(if rt.enc.h==h then rt.enc else rt.enc.contact)end
@@ -4198,8 +3897,7 @@ t.lookup=if why=="told" then "Officer location" elseif i then "Where is "..w.bas
 end
 row.odds,row.reason=odds,why
 row.seconds=if why=="wait" then value else nil
-row.required=if(why=="fear" or why=="repeatAsk")and value<=100 and value-cooperation<=100
-then value-cooperation else nil
+row.required=if(why=="fear" or why=="repeatAsk")and value<=100 then value else nil
 end
 t.press=t.actor.pressed==true
 end
@@ -4281,6 +3979,8 @@ found={h=h,actor=a,model=model,owner=spec.owner,down=down,sample=sample}
 best=score
 end
 for _,a in ipairs(rt.actors)do consider(a.h,a)end
+local boss=passenger()
+if boss then consider(boss.h,boss)end
 if rt.visit then for _,a in ipairs(rt.visit.actors)do consider(a.h,a)end end
 if rt.enc then
 consider(rt.enc.h,rt.enc)
@@ -4316,6 +4016,17 @@ hintAt=w.t+.2
 end
 return hint
 end
+local function nextTopic(t)
+local closest,need
+for i,item in ipairs(t.items)do
+local ch=item.topic and t.chances[i]
+if ch and ch.odds>0 then t.row=i return end
+if ch and ch.required and(not need or ch.required<need)then
+closest,need=i,ch.required
+end
+end
+if closest then t.row=closest end
+end
 function P.question(retry)
 local found,reason,waiting=candidate(retry)
 if not found then return nil,reason or "No downed rival nearby.",waiting end
@@ -4346,15 +4057,18 @@ rank=if role=="Officer" then S.rank(w,i)else role}
 reports.observe(h,source,false,hit(h,rt.me),found.down)
 if not journal.index[t.uid]then record(person,owner,t.rank,i,"Wounded")end
 P.refresh(t)
+nextTopic(t)
 t.prompt=reactions.line(if t.fear>=55 then "greeting" else "guarded",owner)
 local remembered=memory.tactic(person)
 if type(remembered)=="number" and remembered<=3 and approaches[remembered]and not source.pressed then
 t.remembered=remembered
-t.approaches=table.clone(approaches)
-t.approaches[remembered]={approaches[remembered][1].."   /   Recognized (-8 willingness)"}
+t.prompt=if remembered==1 then "Same routine as last time? I remember how that went."
+elseif remembered==2 then "I told you what I knew last time. What changed?"
+else "You already tried that on me. Ask me straight."
 end
 local read=S.rivalRead(t.uid)
 if read then
+t.motive=read.tag
 t.prompt=if read.tag=="Betrayed" then "You promised me a way out last time."
 elseif read.tag=="Revenge" then "Leave my friend's name out of this."
 elseif read.tag=="Survived a hit" then "Same client as last time?"
@@ -4372,10 +4086,37 @@ local item=t.items[t.row]
 if item.press then
 if t.sub then
 if not a.pressed and t.sub<=3 then memory.tactic(a.identity,t.sub)end
+local before=t.resolve
+local back=t.sub==4
 reactions.press(t)
-elseif a.pressed then t.prompt=reactions.line("done")
-else t.sub=1 end
+if not back then
+fear(t)
+if not(t.pointer and t.pointer.free)then nextTopic(t)end
+local d=t.resolve-before
+t.result="Willingness   "..before.." > "..t.resolve.."   ("..(if d>0 then "+" else "")..d..")"
+t.revealed=nil
+return
+end
+elseif a.pressed then t.prompt=reactions.line("done")t.revealed=nil
+else
+t.sub=1
+t.preview={}
+for i=1,3 do
+local kind,n=reactions.terms(t,i)
+t.preview[i]=if kind=="repeat" then "Recognized   -8 willingness" elseif kind=="bluff" then n.."% bluff risk"
+elseif kind=="fear" then "+"..n.." fear" else "+"..n.." cooperation"
+end
+end
 elseif item.topic then
+t.result=nil
+local row=t.chances[t.row]
+if row and(row.reason=="fear" or row.reason=="repeatAsk")then
+t.revealed=nil
+t.prompt=if not row.required then "I'm done talking about that."
+elseif t.press then "You've got my answer. Ask me something else."
+else "You're going to have to give me a reason."
+return
+end
 local r=journal:detail(t.uid,true)
 if not t.asked then
 t.asked=true
@@ -4397,6 +4138,12 @@ end
 local relations={[0]="No relation","Respects you","Likes you","Ignores you","Dislikes you","Hates you"}
 function P.disposition(h,uid,rival)
 local bond=memory.status(uid)
+local s=rt.scene
+local a=s and s.roster and s.roster[h]
+if bond and a and a.identity and a.identity.uid==uid and a.owner~=C.player and not a.down
+and((s.battle==C.player and a.owner==s.owner and a.role~="raider")
+or(s.owner==C.player and s.battle==a.owner and a.role=="raider")
+or call("PED::IS_PED_IN_COMBAT","h,h->b",h,rt.me)==true)then return "Hostile" end
 if bond then return bond end
 if rival then return "Rival" end
 local native=relations[call("PED::GET_RELATIONSHIP_BETWEEN_PEDS","h,h->u32",h,rt.me)]
@@ -4419,14 +4166,16 @@ and call("PED::IS_PED_A_PLAYER","h->b",h)==false
 and call("PED::IS_PED_HUMAN","h->b",h)==true
 end
 function P.sight(h,x,y,z)
-if not P.subject(h)then return end
+if boarding(h)or not P.subject(h)then return end
 local model=norm(call("ENTITY::GET_ENTITY_MODEL","h->u64",h))
 if model=="" then return end
 local a,site=nil,0
+local boss=passenger(h)
+if boss then a=boss site=boss.branch end
 if rt.guard and rt.guard.h==h then a=rt.guard end
 if not a and rt.scene then
 local s=rt.scene
-a=s.roster[h]or(s.bind and s.bind(h,model,x,y,z))
+a=s.roster[h]or(s.hold and s.hold[h])or(s.bind and s.bind(h,model,x,y,z))
 if a then
 site=s.i
 if not a.identity and a.staff then P.site(s,a,false,false)end
@@ -4460,6 +4209,7 @@ if rt.officer and rt.officer.h==h and rt.officer.i>0 then site=rt.officer.i role
 if site==0 and a.crewSite then site=a.crewSite end
 if prior then
 prior.t=math.floor(w.t)prior.reunion=true
+if a.station and a.staff then prior.owner=a.owner end
 if prior.status=="Seen" and site~=0 then prior.site=site prior.role=role end
 journal:record(prior)
 else
@@ -4494,6 +4244,8 @@ function P.contact()
 local h=locked
 if not h or h==rt.me then return end
 local a=if not w.features or S.enabled(w,"ambient")then transient[h]else nil
+a=passenger(h)or a
+if rt.scene and rt.scene.hold then a=rt.scene.hold[h]or a end
 if rt.guard and rt.guard.h==h then a=rt.guard end
 for _,p in ipairs(rt.actors)do if p.h==h then a=p break end end
 if rt.visit then for _,p in ipairs(rt.visit.actors)do if p.h==h then a=p break end end end
@@ -4510,7 +4262,7 @@ function P.project(game,t,fresh)
 local h=t.h
 if not fresh and not exists(h)then t.x=nil return end
 local x,y,z=t.wx,t.wy,t.wz
-local animal=t.owner=="Animal"
+local animal=t.owner=="Animal" or t.dog
 if not fresh then x,y,z=pos(h)end
 if not P.closeEnough(x,y,z,h)then t.x=nil return end
 if animal then z+=.7 else
@@ -4564,6 +4316,10 @@ if transient[h]==a then a.t=w.t end
 local group=C.groups[a.owner]
 local info=if group then group.label.." / "..(a.post or "Member")elseif a.owner=="Animal" then "Wildlife" else a.post or "Civilian"
 if dog and C.groups[dog.owner]then info=C.groups[dog.owner].label.." / Guard dog" end
+if dog and dog.purchased then
+table.insert(tags,{h=h,uid=uid,wx=x,wy=y,wz=z,name=dog.identity.name,owner=dog.owner,info=info,dog=true})
+return
+end
 local note=journal:detail(uid)
 local state=P.injury(uid)
 if a==rt.guard and a.needsAid then info..=if a.usedAid then " / Down" else " / Needs aid"
@@ -4572,11 +4328,18 @@ elseif note and note.outcome=="Incapacitated" then info..=" / Incapacitated"
 elseif note and note.personal then info..=" / Remembers you"
 elseif a.lastState=="Wounded" then info..=" / Wounded"
 elseif a.lastState=="Met" and not group then info..=" / Met" end
-table.insert(tags,{h=h,uid=uid,wx=x,wy=y,wz=z,name=S.displayName(a.identity),owner=if dog then dog.owner else a.owner,
+table.insert(tags,{h=h,uid=uid,wx=x,wy=y,wz=z,name=S.displayName(a.identity),owner=if dog then dog.owner else a.owner,dog=dog~=nil,
 info=info,disposition=if a.owner~="Animal" then P.disposition(h,uid,a.identity.tier)else nil})
 end
 if rt.guard then add(rt.guard.h,rt.guard)end
+local pet=rt.scene and rt.scene.kennel and rt.scene.kennel.pet
+if pet then add(pet.h,pet)end
+local boss=passenger()
+if boss then add(boss.h,boss)end
 for _,a in ipairs(rt.actors)do add(a.h,a)end
+if rt.scene and rt.scene.hold then
+for h,a in pairs(rt.scene.hold)do add(h,a)end
+end
 if rt.visit then for _,a in ipairs(rt.visit.actors)do add(a.h,a)end end
 if rt.enc then
 add(rt.enc.h,rt.enc)
@@ -4792,6 +4555,133 @@ return{
 ["0XE3A6DDD7804AD39D"]=offsets("<,>+;E;)><;E"),
 },
 }
+end)()
+
+local Deployment=(function()
+local source=require
+local authored=Residents or source("./residents")
+local function new(rt,walkable,call,exists)
+local plans={}
+local D={}
+function D.plan(s)
+if plans[s.i]then return plans[s.i]end
+local site=s.center
+local x,y,n,spread=0,0,0,0
+for _,offsets in pairs(authored[s.i]or{})do
+for k=1,#offsets,3 do
+local a,b=offsets[k],offsets[k+1]
+x+=a y+=b n+=1 spread+=a*a+b*b
+end
+end
+local axis=if x~=0 or y~=0 then math.atan2(y,x)else math.atan2(site.y,site.x)
+local size=math.clamp(math.sqrt(spread/math.max(1,n))*.1,8,30)
+local layout={}
+for _,home in ipairs({true,false})do
+local side={next=1}
+layout[home]=side
+local radius=if home then 11+size*.23 else 26+size*.28
+for i,turn in ipairs({0,-1.04,1.04})do
+local angle=axis+turn+(if home then 0 else math.pi)
+side[i]={x=site.x+radius*math.cos(angle),y=site.y+radius*math.sin(angle),z=site.z,angle=angle}
+end
+end
+plans[s.i]=layout
+return layout
+end
+local function gap(a,b)
+return(a.x-b.x)^2+(a.y-b.y)^2
+end
+local function safe(rows,point,home)
+for _,q in ipairs(rows)do
+if gap(q,point)<(if home==q.home then 3.5^2 else 10^2)then return false end
+end
+return true
+end
+function D.accept(s,p,h)
+if not p or not p.lane or p.accepted then return end
+p.accepted=true
+local side=D.plan(s)[p.home]
+side.next=p.lane%3+1
+side.last={x=p.x,y=p.y}
+s.positions=s.positions or{}
+table.insert(s.positions,{x=p.x,y=p.y,z=p.z,home=p.home,h=h})
+if s.blocked then s.blocked[p.home]=nil end
+end
+function D.retry(s,p)
+if not p or not p.lane then return end
+s.blocked=s.blocked or{}
+s.blocked[p.home]={x=p.x,y=p.y}
+end
+function D.pick(s,home,kind,lead)
+local site=s.center
+local wave=kind==nil or kind=="kennel"
+local exterior=kind=="officer" and s.exterior
+local side=D.plan(s)[home]
+local occupied={}
+local post
+for _,actor in ipairs(rt.actors or{})do
+if actor.down or actor.killed or actor.unknown or not exists(actor.h)then continue end
+local x,y,z=call("ENTITY::GET_ENTITY_COORDS","h,b->v3",actor.h,true)
+if type(z)~="number" then continue end
+local q={x=x,y=y,z=z,home=actor.role~="raider"}
+table.insert(occupied,q)
+if not post and q.home and not actor.prone and gap(q,site)<=38^2 then post=q end
+end
+local previous=s.positions or{}
+local attempt=s.blocked and s.blocked[home]
+local other=s.blocked and s.blocked[not home]
+local turn=s.searchLanes or 0
+local function probe(k,u,v,z,mode)
+local p=walkable(u,v,z,site,mode)
+if not p or type(p.z)~="number" or math.abs(p.z-z)>2.5
+or(p.x-u)^2+(p.y-v)^2>4^2 or gap(site,p)>52^2 then return end
+if wave then
+if p.interior or(rt.x and rt.y and gap(p,rt)<12^2)then return end
+elseif lead then
+if gap(p,lead)<4^2 or gap(p,lead)>14^2 or(p.interior~=lead.interior and not lead.relax)then return end
+elseif gap(site,p)>32^2 and(not exterior or p.interior or not rt.x or not rt.y or gap(p,rt)<12^2)then return end
+if side.last and gap(p,side.last)<3.5^2 or attempt and gap(p,attempt)<3.5^2
+or other and gap(p,other)<10^2 then return end
+if not safe(previous,p,home)or not safe(occupied,p,home)then return end
+p.home=home p.lane=k
+return p
+end
+local origin=lead or site
+for j=0,2 do
+local k=(side.next+j-1)%3+1
+local a=side[k]
+local x=if lead then lead.x+6*math.cos(a.angle)else a.x
+local y=if lead then lead.y+6*math.sin(a.angle)else a.y
+local p=probe(k,x,y,origin.z,nil)
+if p then return p end
+end
+if wave and not home and post then
+for j=0,5 do
+local k=(side.next+j-1)%3+1
+local angle=side[k].angle+turn*.47+(if j<3 then 0 else .48)
+local r=if j<3 then 14 else 11
+local p=probe(k,post.x+r*math.cos(angle),post.y+r*math.sin(angle),post.z,
+if j<2 then nil elseif j<4 then "terrain" else "mesh")
+if p and gap(post,p)<=19^2 then return p end
+end
+end
+for j=0,(if lead then 8 else 14)do
+local k=(side.next+j-1)%3+1
+local ring=math.floor(j/3)
+local a=side[k].angle+(turn%7-3)*.08+(if ring%2==0 then .29 else -.33)
+local radius=if lead then 5+ring*3 elseif(wave or exterior)and ring>=2 then 37+5*(ring-2)
+elseif home then 7+ring*5 else 21+ring*8
+local p=probe(k,origin.x+radius*math.cos(a),origin.y+radius*math.sin(a),origin.z,
+if ring==0 then "mesh" elseif ring==1 or ring==3 then "auto" elseif ring==2 then nil else "terrain")
+if p then return p end
+end
+if kind=="officer" then s.exterior=not exterior end
+s.searchLanes=turn+1
+if s.blocked then s.blocked[home]=nil end
+end
+return D
+end
+return new
 end)()
 
 local Workers=(function()
@@ -5058,6 +4948,10 @@ local group=C.groups[owner]
 local models=group and group.models
 if not models then return end
 local selected=slot~=1 and C.pickWoman(owner,math.floor(x*10)*65537+math.floor(y*10))
+if owner==C.player and group.outfits then
+local match=group.outfits[if selected then 2 else 1]
+if loaded[match]then return match end
+end
 if owner==C.player and slot~=1 and#models>2 then
 local count=#models-1
 for _,p in ipairs(wardrobe)do
@@ -5215,9 +5109,9 @@ if not a.uniform and not a.down and(a.fitAttempts or 0)<2 then waiting=true brea
 end
 if not waiting then return end
 local donor,gender,donorModel
-local models=C.groups[s.owner].models
+local models=C.groups[s.owner].outfits or C.groups[s.owner].models
 local borrowed={}
-if s.owner==C.player then
+if s.owner==C.player and not C.groups[s.owner].outfits then
 for _,a in ipairs(wear)do
 if a.dressedAs then borrowed[a.dressedAs]=true end
 end
@@ -5276,10 +5170,10 @@ a.postBlock=nil
 end
 end
 function L.ready(a)
-if not a.station and not a.raidOrders and a.postBlock and same(a.h,a)then unblock(a)end
+if(not a.station or a.dog)and not a.raidOrders and a.postBlock and same(a.h,a)then unblock(a)end
 end
 local function protectFriends(a)
-if not a.homePost then return end
+if not a.homePost and not a.station then return end
 local enabled=call("PED::GET_PED_CONFIG_FLAG","h,i32->b",a.h,33)
 if a.attackFriends==nil then a.attackFriends=enabled end
 if enabled==true then call("PED::SET_PED_CONFIG_FLAG","h,i32,b->",a.h,33,false)end
@@ -5320,16 +5214,20 @@ end
 log(if owned then "Private site group ready" else "Private group unavailable / independent staff only")
 end
 if owned and(linked~=rt.me or L.playerGroup~=player)then
-call("PED::SET_RELATIONSHIP_BETWEEN_GROUPS","i32,u32,u32->",3,postId,player)
+call("PED::SET_RELATIONSHIP_BETWEEN_GROUPS","i32,u32,u32->",1,postId,player)
 end
 linked=rt.me L.playerGroup=player
 if rt.staffCandidates then return end
 L.independent=true rt.independent=true
-rt.staffCandidates=function(model)
-local before,invalid=nil,false
+rt.staffCandidates=function(model,animal)
+local before,invalid,new=nil,false,nil
 return function(x,y,z,r)
 if invalid then return{}end
 local rows=rt.candidates(x,y,z,r+1)
+if rows then
+local nearest=closest(x,y,z,r,true)
+if nearest and not table.find(rows,nearest)then table.insert(rows,nearest)end
+end
 if not before then
 if not rows then invalid=true return{}end
 before={}
@@ -5339,16 +5237,22 @@ end
 local found
 for _,h in ipairs(rows or{})do
 if before[h]or h==rt.me or(rt.guard and h==rt.guard.h)
-or(rt.scene and rt.scene.roster[h])or(rt.outside and rt.outside[h])
+or(rt.scene and(rt.scene.roster[h]or(rt.scene.hold and rt.scene.hold[h])))or(rt.outside and rt.outside[h])
 or not exists(h)or dead(h)~=false
 or norm(call("ENTITY::GET_ENTITY_MODEL","h->u64",h))~=norm(model)then continue end
 local u,v,k=pos(h)
 if not k or(x-u)^2+(y-v)^2+(z-k)^2>r*r then continue end
-if found or(call("ENTITY::IS_ENTITY_A_MISSION_ENTITY","h->b",h)~=false
-and call("ENTITY::IS_ENTITY_VISIBLE","h->b",h)~=false)
-or call("PED::IS_PED_A_PLAYER","h->b",h)~=false
-or call("PED::_IS_PED_A_COP","h->b",h)~=false
-or(rt.namedResident and rt.namedResident(h))then invalid=true return{}end
+if new and new~=h then invalid=true return{}end
+new=h
+local mission=call("ENTITY::IS_ENTITY_A_MISSION_ENTITY","h->b",h)
+if mission==true and call("ENTITY::IS_ENTITY_VISIBLE","h->b",h)==false then mission=false end
+local player=call("PED::IS_PED_A_PLAYER","h->b",h)
+local cop=if animal then false else call("PED::_IS_PED_A_COP","h->b",h)
+if mission==true or player==true or cop==true or(rt.namedResident and rt.namedResident(h,if animal then norm(model)else nil))
+or(animal and rt.scene and rt.scene.dogs and rt.scene.dogs[h])then
+invalid=true return{}
+end
+if mission~=false or player~=false or cop~=false or call("PED::IS_PED_HUMAN","h->b",h)~=(not animal)then continue end
 found=h
 end
 return if found then{found}else{}
@@ -5378,22 +5282,65 @@ if call("PED::_GET_BLOCKING_OF_NON_TEMPORARY_EVENTS","h->b",h)~=true then
 call(eventBlock,"h,b->",h,true)a.postBlock=true
 end
 return call(current,"h->u32",h)==id and(not owned
-or call("PED::GET_RELATIONSHIP_BETWEEN_PEDS","h,h->i32",h,me)==3)
+or call("PED::GET_RELATIONSHIP_BETWEEN_PEDS","h,h->i32",h,me)==1)
 end
 function L.standby(s,h,me)
 if not s.hold then s.hold={}end
-if s.hold[h]then return end
-local row={h=h,model=norm(call("ENTITY::GET_ENTITY_MODEL","h->u64",h)),homePost=true}
+if s.hold[h]or(s.heldCount or 0)>=32 then return end
+local row={h=h,model=norm(call("ENTITY::GET_ENTITY_MODEL","h->u64",h)),homePost=true,
+owner=C.player,site=s.i,staff=true,resident=true,station=true,role="guard"}
+if row.model=="" then return end
 s.hold[h]=row
+s.heldCount=(s.heldCount or 0)+1
 isolate(row,me)
+return row
+end
+local function friendlyAim(h,me,body)
+local key="PED::_IS_PED_TARGETTING_ENTITY"
+if call(key,"h,h,b->b",h,me,false)==true then return me end
+if body and body.owner==C.player and body.identity and body.h~=h and not body.down and not body.killed
+and body.model and body.model~="" and same(body.h,body)and dead(body.h)==false
+and call(key,"h,h,b->b",h,body.h,false)==true then return body.h end
+end
+function L.guardCount(w,rt)
+local s=rt.scene
+if not s or not rt.deployment then return 0,0,0 end
+local normal,target=rt.deployment.staffing(s,w)
+local active=0
+for _,a in ipairs(rt.actors)do
+if a.owner==C.player and a.role=="guard" and s.roster[a.h]==a and not a.resident
+and not(a.down or a.prone or a.killed or a.unknown)then active+=1 end
+end
+return normal,active,target
+end
+function L.checkPost(s,a,me,t,body)
+local h=a.h
+if t<(a.checkAt or 0)then return end
+a.checkAt=t+.4
+local match=same(h,a)
+local killed=match and dead(h)
+if not match or killed or s.roster[h]or s.owner~=C.player or s.handoff then
+if match then restore(h,a)end
+s.hold[h]=nil s.heldCount-=1
+return
+end
+if killed~=false then return end
+isolate(a,me)
+local target=friendlyAim(h,me,body)
+if target then call("PED::_REMOVE_TARGET","h,h->",h,target)end
+return true
 end
 function L.allow(a,me,scene,target)
 if not a.station then return true end
-if not scene or scene.owner~=C.player or scene.i~=a.site or a.dog or a.resident or a.down or a.prone or a.killed
+if not scene or scene.i~=a.site or a.dog or a.resident or a.down or a.prone or a.killed
 or scene.roster[a.h]~=a or(scene.hold and scene.hold[target])then return false end
 if not exists(target)or dead(target)~=false or call("PED::IS_PED_A_PLAYER","h->b",target)~=false then return false end
 local enemy=scene.roster[target]
-if enemy and(enemy.owner~=scene.battle or enemy.role~="raider" or enemy.down or enemy.prone or enemy.killed
+if a.role=="raider" then
+if scene.battle~=C.player or scene.owner==C.player or not enemy or enemy.owner~=scene.owner
+or enemy.role=="raider" then return false end
+elseif scene.owner~=C.player or(enemy and(enemy.owner~=scene.battle or enemy.role~="raider"))then return false end
+if enemy and(enemy.down or enemy.prone or enemy.killed
 or(enemy.raidModel and norm(call("ENTITY::GET_ENTITY_MODEL","h->u64",target))~=norm(enemy.raidModel)))then return false end
 local ok=isolate(a,me)
 if not ok and not a.reportedHold then
@@ -5403,7 +5350,7 @@ end
 return ok
 end
 local function recognizePlayer(a,me)
-if not a.homePost then return end
+if not a.homePost or a.station then return end
 local id=call(current,"h->u32",me)
 if valid(id)and id~=crewId then
 a.group=id
@@ -5411,8 +5358,9 @@ end
 end
 function L.affinity(a,h,me,site,managed,recruit)
 a.site=site
-if a.homePost and L.independent then
+if L.independent and(a.homePost or(managed and a.owner==C.player and a.role=="raider"))then
 a.station=true
+if a.dog then a.origin=C.sites[site].owner end
 a.model=norm(call("ENTITY::GET_ENTITY_MODEL","h->u64",h))
 isolate(a,me)
 return
@@ -5446,6 +5394,80 @@ end
 call(setGroup,"h,u32->",h,a.group)
 end
 local emptyTarget=string.rep("\0",16)
+local function greeting(h,me,friendly)
+local req=buffer.create(0x48)
+buffer.writeu32(req,0x10,if friendly then 0x9123729A else 0x9C023ECA)
+buffer.writei32(req,0x18,-1)
+buffer.writeu32(req,0x1C,0xA7D938A5)
+buffer.writeu32(req,0x24,4)
+buffer.writeu32(req,0x28,2)
+buffer.writestring(req,0x2C,me,16)
+buffer.writeu32(req,0x40,2)
+buffer.writeu32(req,0x44,0x00010101)
+return call("AUDIO::PLAY_PED_AMBIENT_SPEECH_NATIVE","h,buf->b",h,req)
+end
+local function atEase(h)
+return call("PED::IS_PED_IN_COMBAT","h,h->b",h,emptyTarget)==false
+and call("PED::IS_PED_SHOOTING","h->b",h)==false
+and call("PED::IS_PED_IN_MELEE_COMBAT","h->b",h)==false
+and call("PED::IS_PED_IN_ANY_VEHICLE","h,b,b,b->b",h,true,false,false)==false
+and call("PED::IS_PED_INCAPACITATED","h->b",h)==false
+and call("PED::IS_PED_RAGDOLL","h->b",h)==false
+and call("AUDIO::IS_ANY_SPEECH_PLAYING","h->b",h)==false
+end
+local welcomeAt,turn,visits=0,0,{}
+function L.welcome(w,rt)
+local t,s,me=w.t,rt.scene,rt.me
+if t<welcomeAt or not rt.ready or rt.blocked or rt.stopped or not me or not rt.z or rt.car or rt.visit
+or w.claim or t<(rt.calmAt or 0)or not(s or rt.guard)then return end
+local place=if s then s.i else 0
+if t<(visits[place]or 0)or(s or rt.guard).welcomed then return end
+welcomeAt=t+.6
+if s then
+local b=w.bases[place]
+if s.owner~=C.player or s.handoff or s.alert or s.battle or not s.guest or not s.guest.peds
+or(w.war and w.war.site==place)or t<(s.combatUntil or 0)
+or not b or b.owner~=C.player or b.vacantUntil or b.head.due or b.head.uid~=s.uid then return end
+end
+local chosen,range=nil,6^2
+local function consider(a)
+if a.owner~=C.player or not a.identity or not a.identity.uid or a.identity.fallen or a.dog or a.resident
+or a.prone or a.down or a.unknown or a.killed or a.needsAid or a.ride or a.moving or a.guardFight
+or a.against or a.intruder or a.calm or t<(a.defenseUntil or 0)or a.h==me then return end
+if s then
+if not a.onDuty or not a.homePost or not a.group or a.site~=place or s.roster[a.h]~=a
+or(a.role~="guard" and not(a.role=="head" and a.h==rt.focus and a.identity.uid==s.uid))then return end
+elseif a.post~="Bodyguard" or a.crewSite~=0 then return end
+if not exists(a.h)then return end
+local x,y,z=pos(a.h)
+if not z or math.abs(rt.z-z)>2 then return end
+local d=(x-rt.x)^2+(y-rt.y)^2+(z-rt.z)^2
+if d<range then chosen=a range=d end
+end
+if s then for _,a in ipairs(rt.actors)do consider(a)end else consider(rt.guard)end
+if not chosen then return end
+local h=chosen.h
+if not chosen.model or chosen.model=="" or not same(h,chosen)or dead(h)~=false or dead(me)~=false
+or(s and(not table.find(s.guest:peds(),h)or call(current,"h->u32",h)~=chosen.group))
+or(rt.namedResident and rt.namedResident(h))or call("PED::IS_PED_HUMAN","h->b",h)~=true
+or call("PED::IS_PED_A_PLAYER","h->b",h)~=false or call("PED::_IS_PED_A_COP","h->b",h)~=false
+or call("PED::IS_PED_READY_TO_RENDER","h->b",h)~=true
+or call("CAMERA::IS_GAMEPLAY_CAM_RENDERING","->b")~=true
+or call("PLAYER::GET_PLAYER_WANTED_LEVEL","h->i32",me)~=0
+or call("AUDIO::_IS_ANY_SCRIPTED_CONVERSATION_ONGOING","b->b",false)~=false
+or call("AUDIO::_IS_ANY_SPEECH_OR_CONVERSATION_PLAYING","b->b",false)~=false
+or call("AUDIO::IS_AMBIENT_SPEECH_DISABLED","h->b",h)~=false
+or not atEase(me)or not atEase(h)
+or call("PED::IS_PED_FLEEING","h->b",h)~=false
+or call("PED::IS_PED_RESPONDING_TO_THREAT","h->b",h)~=false
+or call("ENTITY::HAS_ENTITY_CLEAR_LOS_TO_ENTITY","h,h,b,b->b",h,me,true,false)~=true then return end
+local host=s or rt.guard
+host.welcomed=true
+visits[place]=t+150
+welcomeAt=t+45
+turn+=1
+greeting(h,me,turn%2==1)
+end
 local function settle(a,me,t,NPC,hostile)
 local h=a.h
 local warning,suspicion=false,nil
@@ -5491,10 +5513,31 @@ function L.duty(a,me,t,NPC,roster,dogs,rt)
 local h=a.h
 local crewPost=a.owner==C.player
 if not h or h==me or(rt and rt.guard and rt.guard.h==h)then return end
-if a.station then
+if a.station and a.dog then
+if not dogs or dogs[h]~=a or t<(a.watchAt or 0)then return end
+a.watchAt=t+.125
+local scripted=call("ENTITY::IS_ENTITY_A_MISSION_ENTITY","h->b",h)
+if a.purchased then
+if scripted~=a.scripted or not rt.scene.kennel or rt.scene.kennel.pet~=a then return end
+elseif scripted~=true then return end
+elseif a.station then
 if t>=(a.stationCheck or 0)then
-a.stationCheck=t+1.5
+a.stationCheck=t+.75
 isolate(a,me)
+end
+if crewPost and(a.homePost or a.role=="raider")and not a.resident and not a.dog and not a.prone and not a.down
+and roster[h]==a and t>=(a.aimCheck or 0)then
+a.aimCheck=t+.25
+local target=same(h,a)and friendlyAim(h,me,rt and rt.guard)
+if target and call("PED::IS_PED_INCAPACITATED","h->b",h)==false then
+local interrupt=not a.against or call("PED::IS_PED_IN_COMBAT","h,h->b",h,target)==true
+call("PED::_REMOVE_TARGET","h,h->",h,target)
+isolate(a,me)
+if interrupt and t>=(a.calmUntil or 0)then
+NPC.clear_tasks(h,true)
+a.against=nil a.nextTask=nil a.calmUntil=t+1.5
+end
+end
 end
 return
 end
@@ -5512,11 +5555,14 @@ local target=call("PED::GET_CURRENT_TARGET_FOR_PED","h->h",h)
 if target==emptyTarget then target=nil end
 local car=rt and rt.car
 local body=rt and rt.guard and rt.guard.h
+local staff=a.dog and rt and rt.scene and rt.scene.hold
 if a.dog or(crewPost and target~=me and not a.against)then
 local melee=call("PED::GET_MELEE_TARGET_FOR_PED","h->h",h)
-if melee and melee~=emptyTarget and(not target or melee==me or melee==body or roster[melee])then target=melee end
+if melee and melee~=emptyTarget and(not target or melee==me or melee==body or roster[melee]or(staff and staff[melee]))then target=melee end
 end
 local ally=roster[target]or(dogs and dogs[target])or(rt and rt.outside and rt.outside[target])
+local worker=staff and staff[target]
+if worker and worker.staff and worker.site==a.site and worker.group==a.group and same(target,worker)then ally=worker end
 local direct=crewPost and target~=nil and(target==me or target==car or target==body)
 local own=crewPost and not direct and not ally and(not a.against or target~=a.against)
 local holding=crewPost and a.against and t<(a.defenseUntil or 0)
@@ -5623,6 +5669,140 @@ end
 a.calm=target
 end
 end
+local breeds={
+["0X3CD15BC7AE86F886"]=true,-- Rottweiler, vise-validate: model-hash
+["0X93E7B25792C942F7"]=true,-- American pit bull terrier, vise-validate: model-hash
+["0X72FA12A8666EFEF6"]=true,-- Doberman pinscher, vise-validate: model-hash
+["0X1CFE14F55D98CE23"]=true,-- German shepherd, vise-validate: model-hash
+["0X757D29DD008C9A10"]=true,-- Catahoula cur, vise-validate: model-hash
+}
+local function ours(s,rt,k,a)
+local h=a.h
+return h~=rt.me and not(rt.guard and h==rt.guard.h)and not s.roster[h]
+and table.find(k.dir:peds(),h)and same(h,a)
+and call("PED::IS_PED_HUMAN","h->b",h)==false
+and call("ENTITY::IS_ENTITY_A_MISSION_ENTITY","h->b",h)==a.scripted
+and not(rt.namedResident and rt.namedResident(h,a.model))
+end
+function L.endKennel(s,rt)
+local k=s.kennel
+if not k then return end
+s.kennel=nil
+local a=k.pet
+for _,h in ipairs(k.dir:peds())do
+if not a or a.h~=h or not ours(s,rt,k,a)
+or(a.group and dead(h)==false and call(current,"h->u32",h)~=a.group)then k.dir:untrack(h)end
+end
+if a and s.dogs and s.dogs[a.h]==a then s.dogs[a.h]=nil end
+rt.cleanupCast(k.dir)
+end
+local function patrol(a,NPC)
+NPC.set_ambient_wander(a.h,{x=a.postX,y=a.postY,z=a.postZ,radius=5,keep_blocking=true})
+a.patrolled=a.interruptedAt or a.warnedAt
+end
+local function watchGate(w,rt,s,a,NPC)
+local threat,range=nil,24^2
+if s.battle and w.war and w.war.site==s.i and w.war.attacker==s.battle and s.wave then
+local x,y,z=pos(a.h)
+if not z then return end
+local wave=s.wave:peds()
+for _,r in ipairs(rt.actors)do
+local h=r.h
+if r.role~="raider" or r.owner~=s.battle or r.owner==C.player or r.resident or r.down or r.prone
+or r.unknown or r.killed or h==rt.me or(rt.guard and h==rt.guard.h)
+or s.roster[h]~=r or not table.find(wave,h)or not r.postModel or r.postModel==""
+or not exists(h)or dead(h)~=false or norm(call("ENTITY::GET_ENTITY_MODEL","h->u64",h))~=r.postModel then continue end
+local u,v,q=pos(h)
+if not q or math.abs(q-z)>4 or(u-s.center.x)^2+(v-s.center.y)^2>60^2 then continue end
+local d=(u-x)^2+(v-y)^2+(q-z)^2
+if d<range and call("PED::IS_PED_HUMAN","h->b",h)==true
+and call("PED::IS_PED_INCAPACITATED","h->b",h)==false and call("PED::_IS_PED_A_COP","h->b",h)==false
+and call("PED::IS_PED_A_PLAYER","h->b",h)==false and call("ENTITY::HAS_ENTITY_CLEAR_LOS_TO_ENTITY","h,h,b,b->b",a.h,h,true,false)==true then
+threat=r range=d
+if r==a.threat then break end
+end
+end
+end
+if threat then a.defenseUntil=w.t+1 end
+if threat==a.threat then
+local settled=a.interruptedAt or a.warnedAt
+if not threat and not a.calm and settled and settled~=a.patrolled and w.t-settled>=1
+and call("PED::IS_PED_IN_COMBAT","h,h->b",a.h,emptyTarget)==false then patrol(a,NPC)end
+return
+end
+local old=a.threat
+if old and exists(old.h)and norm(call("ENTITY::GET_ENTITY_MODEL","h->u64",old.h))==old.postModel then
+call("PED::_REMOVE_TARGET","h,h->",a.h,old.h)
+end
+a.threat=threat
+if threat then
+L.ready(a)
+call("PED::REGISTER_TARGET","h,h,b->",a.h,threat.h,true)
+else
+patrol(a,NPC)
+end
+end
+function L.kennel(w,rt,NPC,dt)
+local s=rt.scene
+if not s then return end
+local b=w.bases[s.i]
+local k=s.kennel
+local model=b and b.watchDog and norm(b.watchDog)
+if k and(not b or k.model~=model or s.uid~=k.uid or s.owner~=C.player or b.owner~=C.player
+or b.head.uid~=s.uid or b.vacantUntil or s.handoff)then L.endKennel(s,rt)return end
+if not model or not breeds[model]or not L.independent or not rt.staffCandidates or not rt.ready
+or not b or b.owner~=C.player or s.owner~=C.player or b.head.uid~=s.uid or b.vacantUntil or s.handoff
+or not b.watchName or b.watchName=="" then return end
+if not k then
+k={model=model,uid=s.uid,dir=NPC.Director.new({auto_cleanup_on_unload=false})}
+s.kennel=k
+end
+if k.pet then
+local a=k.pet
+a.identity.name=b.watchName
+if w.t<(k.checkAt or 0)then return end
+k.checkAt=w.t+.5
+if not ours(s,rt,k,a)then
+k.dir:untrack(a.h)
+s.dogs[a.h]=nil k.pet=nil k.done=true
+return
+end
+local gone=dead(a.h)
+if gone then a.down=true end
+if gone==false and not a.down and call("PED::IS_PED_INCAPACITATED","h->b",a.h)==false then watchGate(w,rt,s,a,NPC)end
+return
+end
+if k.dir:pending_count()>0 then k.dir:tick(dt)return end
+if k.done or w.t<(k.retryAt or s.since+5)or s.pendingPost or s.leadLoading
+or(s.wave and s.wave:pending_count()>0)or(s.guest and s.guest:pending_count()>0)then return end
+k.retryAt=w.t+2
+local p=rt.deployment.pick(s,true,"kennel")
+if not p or not rt.candidates(p.x,p.y,p.z,4)then return end
+k.done=true
+k.dir:spawn_async({model=b.watchDog,x=p.x,y=p.y,z=p.z,snap_ground=false,behavior="none",
+timeout_ms=5000,search_radius=1.5,async_candidates=rt.staffCandidates(model,true)},function(h,err)
+if not h then
+if err=="model streaming timed out" then k.done=nil k.retryAt=w.t+12 end
+log("Guard dog deferred / "..s.center.label.." / "..tostring(err))
+return
+end
+local scripted=call("ENTITY::IS_ENTITY_A_MISSION_ENTITY","h->b",h)
+local a={h=h,model=model,site=s.i,owner=C.player,dog=true,purchased=true,scripted=scripted,
+homePost=true,transferred=true,postX=p.x,postY=p.y,postZ=p.z,
+identity={uid=-90000-s.i,name=b.watchName}}
+if rt.scene~=s or s.kennel~=k or w.bases[s.i]~=b or b.owner~=C.player or b.head.uid~=k.uid
+or norm(b.watchDog)~=model or type(scripted)~="boolean" or not ours(s,rt,k,a)
+or dead(h)~=false or(s.dogs and s.dogs[h])then k.dir:untrack(h)return end
+k.pet=a
+s.dogs=s.dogs or{}
+s.dogs[h]=a
+L.affinity(a,h,rt.me,s.i,true)
+rt.deployment.accept(s,p,h)
+patrol(a,NPC)
+end)
+k.dir:tick(dt)
+end
+
 local kennels={[4]=1,[6]=2,[11]=1,[12]=1,[16]=1,[19]=1,[21]=1,[23]=2,[29]=1,[33]=2}
 function L.posts(s,rt,roles,register,named)
 local layout=Residents[s.i]
@@ -5640,6 +5820,7 @@ end
 end
 local uniforms={}
 if s.owner==C.player then
+for _,model in ipairs(C.groups[C.player].outfits or{})do uniforms[norm(model)]=true end
 for _,model in ipairs(C.groups[C.player].models)do uniforms[norm(model)]=true end
 for _,model in ipairs(C.groups[C.player].legacy or{})do uniforms[norm(model)]=true end
 end
@@ -5711,6 +5892,9 @@ return live<32
 end
 function s.bind(h,model,x,y,z)
 if not z or model=="" or h==rt.me or(s.hold and s.hold[h])or s.roster[h]or(rt.guard and rt.guard.h==h)or assigned[h]then return end
+if rt.enc and(rt.enc.h==h or rt.enc.peer==h)then return end
+if rt.visit then for _,a in ipairs(rt.visit.actors or{})do if a.h==h then return end end end
+if rt.scouts and((rt.scouts.boss and rt.scouts.boss.h==h)or(rt.scouts.reserved and rt.scouts.reserved.h==h))then return end
 if dogs and Species[model]=="Dog" then
 if dogs==0 or(s.dogs and s.dogs[h])or s.battle==center.owner or not named
 or not nearPost(x,y,z,if s.owner==C.player then 10 else 5,1.25)
@@ -5746,6 +5930,16 @@ end
 return
 end
 if Species[model]or not room()then return end
+if L.independent and s.owner==C.player and s.battle==center.owner then
+if s.handoff or not center.compound or not named or(s.wave and s.wave:pending_count()>0)
+or not(authored(Residents,s.i,model,x,y,z,2.5,1)or authored(Workers,s.i,model,x,y,z,2,1))
+or not previous(h,false)or dead(h)~=false or call("PED::IS_PED_HUMAN","h->b",h)~=true
+or call("ENTITY::IS_ENTITY_A_MISSION_ENTITY","h->b",h)~=true
+or call("PED::IS_PED_A_PLAYER","h->b",h)~=false or call("PED::_IS_PED_A_COP","h->b",h)~=false
+or named(h)then return end
+register(s,h,s.owner,"guard",true,true)
+return s.hold and s.hold[h]
+end
 if original and not workers[model]then return end
 local spec=roles[model]
 if uniforms[model]and center.compound and(not s.battle or staffDuringRaid(h))then
@@ -5754,7 +5948,7 @@ or call("PED::IS_PED_A_PLAYER","h->b",h)~=false or call("PED::_IS_PED_A_COP","h-
 or not previous(h,false)
 or(named and named(h))then return end
 register(s,h,s.owner,"guard",true,true)
-return s.roster[h]
+return s.roster[h]or(s.hold and s.hold[h])
 end
 if not original and not layout[model]and not workers[model]and named and center.compound
 and(not spec or spec.owner==center.owner or spec.owner=="Independent")
@@ -5770,7 +5964,7 @@ and(belongs(id,center.owner)or id==0xB85C6736 or id==0xB94FC338)then
 local prior=call(default,"h->u32",h)
 for team,g in pairs(relation)do if team~=center.owner and prior==g then return end end
 register(s,h,s.owner,"guard",true,true)
-return s.roster[h]
+return s.roster[h]or(s.hold and s.hold[h])
 end
 end
 if spec and spec.owner~=center.owner then return end
@@ -5795,7 +5989,7 @@ if group==id and faction~=center.owner then return end
 end
 elseif not scripted and(scripted~=false or Ambient[model])then return end
 register(s,h,s.owner,"guard",true,true)
-local worker=s.roster[h]
+local worker=s.roster[h]or(s.hold and s.hold[h])
 if worker then worker.staff=true end
 if worker and not s.workerSeen then
 log("Site worker / "..center.label.." / "..model)
@@ -5820,6 +6014,7 @@ if dead(h)~=false or call("PED::IS_PED_A_PLAYER","h->b",h)==true or call("PED::_
 local scripted=call("ENTITY::IS_ENTITY_A_MISSION_ENTITY","h->b",h)
 if scripted==false then
 if not dist or pendingWave()or(dist>2.5^2 and not previous(h,true))then return end
+if L.independent and s.owner==C.player and not previous(h,true)then return end
 end
 if scripted~=false then
 if not scripted or not center.compound or not postGroup(center.owner)
@@ -5834,11 +6029,12 @@ row.oldPost=true
 s.oldPosts=s.oldPosts or{}
 table.insert(s.oldPosts,row)
 end
-if s.roster[h]and not reportedPost then
+local bound=row or(s.hold and s.hold[h])
+if bound and not reportedPost then
 reportedPost=true
 log("Resident confirmed / "..center.label.." / "..s.owner.." / authored post")
 end
-return s.roster[h]
+return bound
 end
 local bind,fighters=s.bind,{}
 function s.bind(h,model,x,y,z)
@@ -5863,6 +6059,7 @@ end
 function s.probePosts()
 if s.dogs then
 for h,row in pairs(s.dogs)do
+if row.purchased then continue end
 if not same(h,row)then s.dogs[h]=nil dogs+=1
 elseif dead(h)==true then
 restore(h,row)
@@ -5870,16 +6067,17 @@ s.dogs[h]=nil dogs+=1
 end
 end
 end
-local near=closest(rt.x,rt.y,rt.z,28,true)
-if near and not s.roster[near]and exists(near)then
+local home=L.independent and s.owner==C.player and not s.handoff
+local near=closest(rt.x,rt.y,rt.z,if home then 45 else 28,true)
+if near and not s.roster[near]and not(s.hold and s.hold[near])and exists(near)then
 s.bind(near,norm(call("ENTITY::GET_ENTITY_MODEL","h->u64",near)),pos(near))
 end
 local occluded
-for _=1,math.min(#points,if reportedPost then 3 else 5)do
+for _=1,math.min(#points,if home then 8 elseif reportedPost then 3 else 5)do
 cursor=cursor%#points+1
 local p=points[cursor]
 local h=closest(p.x,p.y,p.z,5,true)
-if h and not s.roster[h]and exists(h)then
+if h and not s.roster[h]and not(s.hold and s.hold[h])and exists(h)then
 s.bind(h,norm(call("ENTITY::GET_ENTITY_MODEL","h->u64",h)),pos(h))
 end
 if h and not occluded then occluded=p end
@@ -5905,7 +6103,7 @@ if not batch or#batch==0 then return end
 local budget=math.min(6,#batch)
 for k=1,budget do
 local h=batch[(offset+k-1)%#batch+1]
-if h==rt.me or s.roster[h]or(s.dogs and s.dogs[h])or
+if h==rt.me or s.roster[h]or(s.hold and s.hold[h])or(s.dogs and s.dogs[h])or
 (rt.guard and rt.guard.h==h)or not exists(h)then continue end
 local id=norm(call("ENTITY::GET_ENTITY_MODEL","h->u64",h))
 if layout[id]or uniforms[id]or(dogs and Species[id]=="Dog")
@@ -5940,7 +6138,7 @@ local s=rt.scene
 named=named or rt.namedResident or(s and s.named)
 local mission="ENTITY::IS_ENTITY_A_MISSION_ENTITY"
 local function reserved(h)
-if h==rt.me or(rt.guard and rt.guard.h==h)or(s and s.roster and s.roster[h])then return true end
+if h==rt.me or(rt.guard and rt.guard.h==h)or(s and((s.roster and s.roster[h])or(s.hold and s.hold[h])))then return true end
 for _,a in ipairs(rt.actors or{})do if a.h==h then return true end end
 return false
 end
@@ -6215,6 +6413,7 @@ return
 end
 end
 function L.clear()
+welcomeAt=0 turn=0 table.clear(visits)
 L.endDress()
 for h,row in pairs(assigned)do restore(h,row)end
 if owned then call("PED::REMOVE_RELATIONSHIP_GROUP","u32->",postId)end
@@ -6231,99 +6430,4 @@ end
 return localSpawns
 end)()
 
-local Neighborhoods=(function()
-local landmarks={
-{"Guardia",-1053,212},{"Guardia",-1298,443},{"Guardia",-1829,357},
-{"Guardia",-2750,918},{"Guardia",-2068,1145},
-{"S4S",-1134,1208},{"S4S",-629,1645},{"S4S",-622,1918},
-{"PTT",-1411,-1281},{"PTT",-1707,-1772},{"PTT",-1653,-2047},{"PTT",-1756,-2422},
-{"M7",-2966,-3442},{"M7",-2613,-3592},{"M7",-2574,-3051},{"M7",-2223,-3188}
-}
-local mix={"General","Guardia","S4S","PTT","M7","Polilla"}
-local function district(x,y)
-local best,key=625^2,nil
-if x and y then
-for _,p in ipairs(landmarks)do
-local d=(x-p[2])^2+(y-p[3])^2
-if d<best then best,key=d,p[1]end
-end
-end
-return key
-end
-local function combine(words,more)
-local seen,list={},{}
-for _,source in ipairs({string.split(words," "),more or{}})do
-for _,v in ipairs(source)do
-if v~="" and not seen[v]then
-table.insert(list,v)
-seen[v]=true
-end
-end
-end
-return list
-end
-return function(C,data)
-local pools={}
-for id,r in pairs(data)do
-local g=C.groups[id]or C.groups.Crew
-pools[id]={combine(r[1]),combine(r[2],g.first),combine(r[3],g.last)}
-end
-for id,g in pairs(C.groups)do
-if g.first and not pools[id]then
-pools[id]={pools.General[1],combine(data.General[2],g.first),combine(data.General[3],g.last)}
-end
-end
-return function(w,used,labels)
-local cache={}
-local function keep(p)
-if not p or not p.name then return end
-local key=p.name:lower()
-used[key]=true
-if p.uid and key~="" and not labels[key]and not cache[p.uid]then cache[p.uid]=p.name end
-end
-for _,b in ipairs(w.bases)do
-keep(b.head)keep(b.localMember)
-for _,p in ipairs(b.vets or{})do keep(p)end
-end
-for _,list in ipairs({w.crew or{},w.locals or{},w.displaced or{},w.links or{}})do
-for _,p in ipairs(list)do keep(p)end
-end
-keep(w.job)
-return function(id,owner,male,x,y)
-if cache[id]then return cache[id]end
-local n=(48271*id+43)%2147483647
-local function roll(limit)
-n=(n*48271)%2147483647
-return n%limit+1
-end
-local who=if male==false then 1 elseif male==true or owner~="Civilian" then 2 else roll(2)
-local family=pools[owner]
-local area=not family and district(x,y)
-local localPool=family or(area and roll(100)<=75 and pools[area])
-local function draw(pool)
-local given,last=pool[who],pool[3]
-local a,b=given[roll(#given)],last[roll(#last)]
-local name=a.." "..b
-local key=name:lower()
-if a==b or used[key]then return end
-used[key]=true
-cache[id]=name
-return name
-end
-for k=1,64 do
-local pool=if localPool and k<=16 then localPool
-elseif not area and not family and k<=8 and roll(2)==1 then pools.General
-else pools[mix[roll(#mix)]]
-local name=draw(pool)
-if name then return name end
-end
-local p=localPool or pools.General
-local name=p[who][roll(#p[who])].." "..p[3][roll(#p[3])].."-"..p[3][roll(#p[3])]
-cache[id]=name used[name:lower()]=true
-return name
-end,cache
-end
-end
-end)()
-
-return{features=Features,options=Options,neighborhoods=Neighborhoods,siteView=SiteView,funds=Funds,orders=Orders,injuries=Injuries,figure=Figure,people=People,ambient=Ambient,localSpawns=LocalSpawns}
+return{features=Features,options=Options,siteView=SiteView,funds=Funds,orders=Orders,injuries=Injuries,figure=Figure,people=People,ambient=Ambient,localSpawns=LocalSpawns,deployment=Deployment}

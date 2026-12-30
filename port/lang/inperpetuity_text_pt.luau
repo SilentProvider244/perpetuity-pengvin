@@ -3196,4 +3196,517 @@ em {1}h
 1 minuto
 {1} PM amanhã
 {1} AM amanhã
+{1} do local
+Visto {1}
+Defensor {1} {2} m
+perto do centro
+=
+=
+L
+O
+SO
+NO
+acima
+abaixo
+dentro
+porta {1}
+{1} indisponível. Usando o kit padrão nesta chamada.
+Aparência não carregada. Chame de novo.
+Atividade recente
+Boletim
+Ver pessoa
+Faltam ${1}. Reforce as reservas em Fundos.
+Faltam {1}. Reforce as reservas em Fundos.
+Faltam {1}
+Gastar ${1} de ${2} das reservas em {3}?
+Já está no máximo.
+Já incluído. Escolha Kit da equipe.
+Não foi possível salvar. Nada mudou.
+Capacidade   /   {1} contratados.
+Precisão mínima   /   {1} para combatentes em campo.
+Kit da equipe   /   {1}   /   {2}% menos dano para combatentes em campo.
+Sua equipe já fornece {1}. Escolha Kit da equipe para usar.
+Melhorar
+Kit da equipe
+Incluído
+Limpar marcas
+Esq. / Dir.   Escolher ação
+Escolha quais recursos do Perpetuity ficam ativos nesta campanha.
+Nenhum local conhecido
+Explore para descobrir locais de gangues.
+Anterior   /   Oficial não identificado
+Parar de perguntar sobre este oficial.
+Pergunte a membros desta família sobre o oficial deste local.
+Remover o marcador deste local.
+Manter este local marcado no mapa do jogo.
+Mover {1} para as reservas?
+Mover {1} para os ganhos retidos?
+Comprar {1} por {2} das reservas da equipe?
+{1} novos / {2} contratados
+Marcar ({1})
+Segure {1} para ver ao vivo
+{1} local conhecido
+{1} locais conhecidos
+Nenhum local descoberto
+Nenhum local conhecido mudou de dono
+Os totais incluem só locais descobertos.
+Visite um local de gangue para revelá-lo no mapa.
+Escolha as letras abaixo
+Dos ganhos retidos
+Para os ganhos retidos
+Ganhos
+Retido no Perpetuity
+Pagar pelo BuckMe
+Ganhos retidos
+Retomar os pagamentos pelo BuckMe?
+Manter os ganhos no Perpetuity e pausar os pagamentos do BuckMe?
+Separe ganhos retidos para apoiar sua equipe.
+Retiradas ficam no Perpetuity até você retomar o BuckMe.
+Estilo
+Melhorias
+Próximo
+No máximo
+Preço
+Ainda falta
+Após a compra
+Compras
+Custo
+Só armas que faltam custam dinheiro. Kits guardados continuam em Elenco.
+Só armas que faltam custam dinheiro. Kits guardados continuam em Elenco.
+Os nomes da sua equipe usam esta cor.
+Casa e guarda-costas mantêm seus símbolos.
+Novos guardas e reforços usam este visual. Os atuais mudam na próxima visita.
+Escolhas pessoais em Elenco têm prioridade. Trocar o modelo pode mudar o rosto.
+Só prévia. Aplique para salvar.
+Clássico
+=
+Mudar para Experimental
+Usar Clássico
+{1}   Usar Clássico
+Setas
+Marcar
+Identificação visual
+Das notícias
+Não foi possível salvar. Tente de novo.
+Pressione uma tecla
+Esc para cancelar
+Usou você para assumir o comando{1}. Aliança encerrada
+Defendeu o local{1}
+Deu uma pista
+Você ouviu o nome do oficial
+Botão do meio
+=
+=
+=
+=
+=
+=
+Botão direito
+Botão esquerdo
+Interceptação
+{1} pronto para {2} contratados.
+{1} pronto para a guarda pessoal.
+{1} escolhido para a próxima chamada.
+Menta
+=
+Azul-céu
+Violeta
+Dourado
+Rosa
+Lima
+Pérola
+Flâmula
+Raio
+Âncora
+Olho
+Estrela
+Misto
+Noturno
+=
+Esportivo
+Visual da equipe
+Cor
+Emblema
+Recrutas
+Manter visual original
+Seguir visual da equipe
+Kit padrão
+Contrate alguém primeiro.
+Dispense o guarda-costas antes de trocar todos os kits.
+Reservas da equipe insuficientes.
+Escolha um kit.
+Elenco ou reservas mudaram. Confira o total de novo.
+Kits da equipe
+Não foi possível salvar. Nenhum kit mudou.
+Escolha um ajuste.
+Escolha um reserva de folga.
+Digite um nome primeiro
+Cão de guarda
+{1} contratados    /    {2} compras novas
+{1} a cada 10 min
+Confiança {1} de 5
+Taxas a pagar    {1}
+Custo total
+Suas cores aparecem nos nomes da equipe.
+Muda os modelos de novos guardas e reforços. Os atuais mudam na próxima visita.
+Escolhas pessoais em Elenco têm prioridade. Um novo modelo pode mudar rosto e roupa.
+{1} de luvas   /   {2} por ciclo
+Renda  {1} > {2}     Defesa  {3} > {4}     Confiança  {5}
+{1}    {2}    Defesa {3}
+Comprar {1} por {2}?
+Equipar {1} contratados por {2} no total?
+Dispensar {1}?
+Venceu você {1} vezes
+{1}   >   Gerente
+Líquido por ciclo    {1}
+Defesa {1}
+{1} de {2} contratados
+{1}    Vitórias {2}    Rancor {3}     {4}
+Enviar para {1} por {2}?    Restam {3} nas reservas.
+Reservas  {1}     Líquido  {2}     Manutenção  {3}     {4} {5}
+Próximo ciclo  {1}    /    Luvas a pagar  {2}
+{1}      Confiança {2} / 5     Precisão {3}     Vida {4}x
+{1} nas reservas     /     +{2} de força em ataques remotos
+{1} / {2}% de blindagem
+Precisão mínima {1}
++{1} vagas permanentes
+Restam {1} nas reservas
+Comprar {1}   {2}
+Kits de guarda-costas   /   {1}
+{1} escolhidos    /    Próximo  {2}
+{1} membros    {2} suprimentos     Pressão {3}/10     {4} vitórias     {5} derrotas
+Preencha a vaga.
+O encarregado dá lugar.
+Campanha ainda não salva. Verifique o armazenamento.
+Muro
+Encarregado substituto
+Líder veterano
+Líder de esquadrão
+Membro sênior
+Confirmar posto
+Confirmar retorno
+Conheça moradores para recrutá-los.
+Nenhuma operação conhecida
+Retomar os pagamentos do BuckMe? Os ganhos pendentes entram na próxima transferência para sua conta no jogo.
+Reter os ganhos no Perpetuity? Os pagamentos ficam pendentes. Mova-os para as reservas aqui ou retome o BuckMe quando quiser.
+Limite
+Guarda-costas já em serviço
+Confirmar dispensa
+Melhorias da equipe
+Capacidade máxima
+Dominado
+Permanente para sua equipe. O novo equipamento vale no próximo envio.
+Confirmar contratação
+Contratar para a reserva
+Limpar
+Analógico dir.
+Roda
+Analógico esq.
+Analógico dir.
+Analógico / Direcional
+Direcional
+Direcional esq.
+Direcional dir.
+Direcional baixo
+Direcional cima
+Disposição
+Uma abordagem por encontro
+Sem informações de ataque
+Sem vagas
+Sem chefe
+Recusou
+Reconhecido
+Escolher abordagem
+Verificar
+Registro indisponível
+Segure confirmar para ver ao vivo
+Segure Enter para ver ao vivo
+Contato
+Recrutado por
+Evidências
+Pela mira
+Histórico
+Nenhum outro encontro registrado.
+Salvo com esta campanha.
+História / BuckMe
+{1} locais    /    {2} membros    /    {3} suprimentos
+Disponível    {1}
+Estes ganhos estão reservados para o BuckMe. Volte depois do pagamento.
+Ganhe dinheiro com uma operação antes de adicionar fundos.
+Não foi possível salvar. Pagamentos inalterados.
+Pagamentos do BuckMe retomados.
+Os ganhos ficam no Perpetuity.
+{1} somados aos ganhos retidos.
+Retomar BuckMe
+Reter ganhos
+Reter no Perpetuity
+Pagamentos automáticos do BuckMe
+Mover {1} dos ganhos pendentes para as reservas?
+Mover {1} das reservas para os ganhos retidos?
+Pronto em {1}s
+Confirmar compra   /   {1}   /   restam {2}
+Confirmar compra
+Pastor-alemão
+Armário do local
+Gerente do local
+Dormir
+Café
+Lanche
+Há uma guerra de território pendente.
+Termine seu contrato antes de dormir.
+Termine o encontro primeiro.
+O relógio não está disponível.
+Levante-se primeiro.
+Chegue mais perto da cama.
+Atividade indisponível.
+Guardas
+Postos de guarda
+O local mudou. Abra o armário de novo.
+O novo turno começa na sua próxima visita.
+Máximo de 18 caracteres
+Escolha o número de guardas com esquerda ou direita.
+Escolha um cão de guarda primeiro.
+Os guardas começam na próxima visita. O gerente conta à parte.
+Escolha uma raça. O novo cão substitui o atual neste local.
+Dê um nome ao cão. Renomear é grátis.
+Descanse aqui para passar o tempo e recuperar vida e fôlego.
+Recupera o fôlego. O café é por conta da equipe.
+Recupera até 15% da sua vida.
+Sem cão de guarda
+Por conta da casa
+Nomeie seu cão de guarda
+Guardas em serviço
+Próximo turno
+De folga
+Confirmar sono
+Cão atual
+Trocar por
+Trocar
+Raça
+Volte à última posição conhecida do alvo.
+Ganho    {1}
+PROCURADO
+Layout alterado só nesta sessão.
+Falha ao desenhar o menu. Usando o outro layout nesta sessão.
+Filtros
+Ordenar por
+Ordenar
+Categorias
+Visto por último
+Equipado
+Arma
+chega em {1}s
+{1} de {2} para {3}
+Vanguarda
+Não foi possível verificar seu destino.
+GPS ocupado. Seu destino atual não mudou.
+Todos os saves / {1}
+Todos os saves
+Vínculo / {1}
+Por save
+Locais seguidos e disputas sempre ficam no mapa do jogo.
+Centralize alguém no binóculo, câmera ou luneta por um momento para incluir em Pessoas. Desligado esconde nomes e para novos registros.
+Vale depois de baixar a mira. A identificação começa em 150 m e chega a 300 m com zoom. Ambos exigem visão livre.
+Tamanho dos nomes e detalhes, também na mira. O padrão é 90%. Use 100% para o tamanho original.
+Idioma dos menus, alertas, conversas, notícias e cartas de John Dog. A escolha acompanha sua campanha.
+Layout do menu
+Alterna entre as abas clássicas e o muro de grafite experimental. Jogo e progresso não mudam.
+Escute encontros ou pergunte a um aliado desta gangue.
+Taxa base
+{1} de 2 bônus
+Missão
+Aceitar
+Recusar
+Concluir
+Disposição   {1} > {2}   ({3})
++{1} medo
++{1} cooperação
+A mesma conversa da última vez? Eu lembro como foi.
+Eu te contei tudo da última vez. O que mudou?
+Você já tentou isso comigo. Pergunta direto.
+Reconhecido   -8 disposição
+Já falei tudo sobre isso.
+Você já tem minha resposta. Pergunta outra coisa.
+Você vai ter que me dar um motivo.
+risco de blefe
+Ativa: {1}. Escolha uma campanha separada, vincule este save a outro ou compartilhe uma entre todos. O BuckMe é por save. Vale no próximo carregamento.
+{1} / {2} trabalhos.
+O BuckMe é por save. Vale no próximo carregamento.
+Confirmar {1}? {2}
+Salvo. Ainda ativa: {1}. Carregue um save para trocar. Campanhas independentes e registros do BuckMe são mantidos.
+Salvamento da campanha
+Parar de compartilhar. Este save começa uma campanha própria no próximo carregamento. Outros vínculos continuam.
+Origem indisponível. Nada mudou.
+Todos os saves, inclusive jogos novos, usarão esta campanha.
+Parar de compartilhar com todos. Vincular só este save. A campanha original dele fica separada.
+Vincule só saves da mesma partida. A campanha original deste save fica separada.
+Parar de compartilhar com todos. Outros vínculos continuam. Este save recupera a própria campanha.
+Este save recupera a campanha independente. Os outros mantêm suas escolhas.
+Espere pagamentos e salvamento terminarem e tente de novo.
+Não foi possível verificar a campanha ou salvar cópia e vínculos. Veja vise.log. Nada mudou.
+Silenciar avisos de rua
+Poses e trajetórias de tiro
+Nova carta
+Nova resposta
+Abra o Perpetuity para ler.
+Notícias das gangues
+Ataque chegando
+Um atacante a menos em {1}
+{1} estão indo para {2}
+Silencia avisos comuns de rua e patrulha.
+Registra poses e trajetórias de tiro em Pessoas. Desligado guarda só os ferimentos.
+Não foi possível salvar as preferências do Perpetuity.
+Menu do Perpetuity reiniciado. Pressione {1} para reabrir.
+O Perpetuity liberou os controles e aguarda a sobreposição. Tente de novo com {1}.
+Perpetuity  ${1} retidos   /   Equipe > Fundos
+Conclua os objetivos do local ({1})
+Afaste-se mais {1} m
+Falha ao salvar {1}. Tentando de novo antes de trocar. Veja vise.log.
+Não foi possível ler as notícias da campanha. Verifique a cópia de InPerpetuity.json.
+Não foi possível ler os vínculos. Verifique a cópia de InPerpetuity.json.
+Fique à vista, a pé, a até 8 m por 3 segundos para uma pista.
+Pagamentos pausados. Nova tentativa em 5s. Verifique o disco e vise.log.
+Pagamentos pausados. Tentando de novo. Verifique o disco e vise.log.
+Falha ao salvar. Tentando de novo. Veja vise.log antes de sair.
+Histórico será salvo depois
+Sem prazo. Recusar adia por duas horas de jogo.
+Use Foco, binóculo, câmera ou luneta.
+Registro
+{1} usou sua aliança para subir na {2}. Com o posto garantido, descartou você.
+{1} comanda {2}.
+{1} mencionou {2}.
+{1}   /   Vitórias sobre você {2}
+{1} está encontrando um contato. Escute a pé, a até 12 m, por 3 segundos.
+Saída em {1} m
+{1} fora de vista
+{1} ferido / ainda defendendo
+Novo líder em {1}
+Sua equipe  {1}
+Atacantes  {1}
+Defensores  {1}
+Atacantes
+Defensores
+Líder no comboio
+Conclua os objetivos
+Sem líder. Chance de tomada menor.
+Conclua os objetivos do GTA antes da entrega
+Elimine defensores para aumentar suas chances
+Saia da área para iniciar a entrega de 24h
+Tomada vencida
+O GTA está reorganizando o local. Volte depois
+Conclua os objetivos do GTA para iniciar a entrega
+Nenhum líder à vista
+Você ataca
+Você defende
+Acesso bloqueado. Tentando de novo
+Repila os atacantes
+Defensor a caminho
+Elimine os defensores
+Defensores fora de vista
+Verificando os dois lados
+Sua equipe está chegando
+Mantenha o local
+Volte quando o comboio chegar
+Elimine os defensores
+Tomadas desativadas
+Líder fora do local
+Volte após o encontro
+Carregando líder
+Espere o líder chegar
+Contato perdido
+Nenhum posto livre
+Falha ao carregar
+Saia da área e volte para tentar de novo
+Verificando postos
+Dê tempo para o pessoal chegar
+Sem tomada ainda. Volte mais tarde
+O líder ainda está vivo
+Outro local avisou esta equipe
+Seu líder caiu
+Seu líder em ação
+Seu líder ferido
+Seu líder fora de vista
+Seu posto vago
+O líder deles caiu
+O líder deles em ação
+O líder deles ferido
+O líder deles fora de vista
+O posto deles vago
+Carta mais antiga
+Notícia mais antiga
+Localizar
+Cartas
+Locais mantidos
+Mover
+Ramo
+INÍCIO
+Ampliar
+Reduzir
+Deslocar
+Escolha um muro
+Abrir mapa
+Nenhum local
+Cima    Muro        Baixo    Resultados
+Equipar {1} contratados com {2} por ${3} no total?
+Esq. / Dir.    {1}
+Esq. / Dir. para mudar
+Comprar ${1}
+Comprar {1}
+Contratar {1}
+Kits de guarda-costas
+Escolha até 22 caracteres com as teclas na tela. Salvar atualiza o nome no mapa.
+Aparência
+Arma do guarda-costas
+Esq. / Dir. para escolher. Visual da equipe segue o Estilo. Original restaura a aparência salva na próxima chamada ou posto.
+Escolher visual
+Esq. / Dir. para escolher a arma. A compra usa as reservas da equipe e fica com este recruta.
+Equipar
+Em Gerenciar você define um local, muda visual ou arma ou chama como guarda-costas.
+Acertaram um dos nossos. Volte para {1} e confira as portas.
+Voltem para {1} antes de {2}. Estamos saindo.
+Última parada, {1}. Fale com {2} quando chegar.
+Capacidade da equipe aumentada para {1}.
+{1} pronto para o próximo envio.
+Equipamento
+Segurança
+Militar
+Treinamento
+Sem treino
+Treino de tiro
+Atiradores
+Atiradores de elite
+Recrutamento
+12 contratados
+20 contratados
+30 contratados
+40 contratados
+Espere até a campanha poder salvar.
+Confira o preço de novo.
+Reforce as reservas em Fundos primeiro.
+Comprado.
+Não foi possível salvar. Nada foi gasto.
+Nível ou reservas mudaram. Confira de novo.
+Exibição
+Sistema
+Alertas
+Alertas e trabalhos
+Anterior
+Limpar área
+Guerra de território   /   Ao vivo
+A equipe chega em até
+A equipe chega
+Contratar
+Restam {1} nas reservas.
+Trégua aceita. Sem pagamento.
+Ganhos não pagos
+Nenhuma recuperação confirmada para {1}
+{1} está sem líder.
+Perdeu
+Visual
+As atualizações desta versão vêm pela lista de mods do PengVIn. Nada é verificado daqui.
+Idioma dos menus, alertas, conversas, notícias e cartas de John Dog. É o mesmo ajuste das configurações de mods do PengVIn.
+de
+{1} contratados
+{1} contratado
+Triângulo
 ]==]

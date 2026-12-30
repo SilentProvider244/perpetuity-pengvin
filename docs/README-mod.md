@@ -2,7 +2,7 @@
 
 Perpetuity turns Story Mode into a running gang war: survivors remember you, rivals rise through the ranks, 38 bases change hands, and John Dog has 50 contracts for you.
 
-**Perpetuity is made by [wShimp](https://github.com/wShimp/Perpetuity).** This is a port of version 0.5.16 Alpha to PengVIn. The campaign scripts are the original ones with the few changes listed below; the Windows plugin and installer are replaced by a small native Linux library.
+**Perpetuity is made by [wShimp](https://github.com/wShimp/Perpetuity).** This is a port of version 0.6.1 Alpha, which its author calls experimental, to PengVIn. The campaign scripts are the original ones with the few changes listed below; the Windows plugin and installer are replaced by a small native Linux library.
 
 ## Requirements
 
@@ -23,13 +23,13 @@ A long campaign needs more script storage than VISE's 64 KiB. The mod takes care
 
 ## Settings
 
-**Language** switches menus, messages, news and letters to English, Deutsch, Français, Español or Português (Brasil). It is also in Perpetuity's own menu under **Options > Language**. It applies at once and leaves your campaign alone. Map labels stay English.
+**Language** switches menus, messages, news and letters to English, Deutsch, Français, Español or Português (Brasil). It is also in Perpetuity's own menu under **Options > Language**. It applies at once and leaves your campaign alone. English, Français and Español are the author's texts, Deutsch and Português (Brasil) belong to this port.
 
 **Pay earnings into BuckMe** pays what you earn into the character's bank account. Turn it off to keep the money inside the campaign.
 
 **Hide the base panel after 8 seconds** keeps the panel at a hostile base from staying on screen. It comes back when something changes.
 
-**Gang wars and raids** and **Street encounters** set how often they come: **Rare** (half as often), **Normal** (as in the original) or **Often** (twice as often). A gang war can hit any gang, so not each one is a raid on you.
+**Gang wars and raids** and **Street encounters** set how often they come: **Rare** (half as often), **Normal** (as in the original) or **Often** (twice as many gang wars, four times as many street encounters). A gang war can hit any gang, so not each one is a raid on you.
 
 **Raid timer** puts one line at the top of the screen: the countdown to the next gang war, or where one is announced or under way. It is off by default.
 
@@ -42,8 +42,9 @@ In the menu itself, **Options > Gameplay** has the original's switches for this 
 - The loaded save slot comes from PengVIn's saves API instead of VISE's log file.
 - Payments use VISE's own bank functions; the separate Windows payment plugin is not needed.
 - Controllers are read by PengVIn; the Windows DualSense fallback is not needed.
-- F1 instead of F3 as the default key.
-- **Options > Language** takes the place of the original's update check, which belongs to the Windows plugin. Updates come through PengVIn's mod list.
+- F1 instead of F3 as the default key, 0 and Y switch the menu layout instead of Tab and LB + RB.
+- **Options > Language** also has German and Portuguese. The update check belongs to the Windows plugin and is off: updates come through PengVIn's mod list.
+- The mouse on the graffiti wall is read through PengVIn.
 - The number of defenders left also includes fighters who hold no named place in the campaign. The takeover odds are unchanged.
 - If only the game's own workers are found at a base for 45 seconds, one of them leads it. Otherwise such a base has no leader and cannot be taken.
 - A fight for a base that is past its deadline and sees no casualty for 60 seconds is settled: the attackers take the base if none of its defenders is left standing, otherwise it is held.

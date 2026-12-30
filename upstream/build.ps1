@@ -1,0 +1,55 @@
+param([string]$ViseZip)
+$ErrorActionPreference='Stop'
+if($ViseZip){$ViseZip=(Resolve-Path -LiteralPath $ViseZip).Path}
+Push-Location $PSScriptRoot
+try {
+    node source/build.cjs --release
+    if ($LASTEXITCODE) { throw 'Luau packaging failed' }
+    & .\native\build.cmd
+    if ($LASTEXITCODE) { throw 'Native build or tests failed' }
+    $out='build\Files\Perpetuity'
+    New-Item -ItemType Directory -Force "$out\plugins","$out\scripts" | Out-Null
+    Copy-Item release\plugins\InPerpetuity.asi "$out\plugins" -Force
+    Copy-Item source\release\Perpetuity\scripts\* "$out\scripts" -Recurse -Force
+    Copy-Item source\art\InPerpetuityFonts "$out\scripts" -Recurse -Force
+    # Refresh only our files. The VISE entries stay pinned to official bytes.
+    $manifest = Get-Content -Raw installer\Payload.cs
+    if($ViseZip){
+        if((Get-FileHash -LiteralPath $ViseZip).Hash -ne '06f92c6684e45f3eb51930889db33a2e8033fbecb0dd18bd5c2ab4086c249cdd'){
+            throw 'Expected the official VISE 1.2.2 Windows runner bundle.'
+        }
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        $zip=[IO.Compression.ZipFile]::OpenRead($ViseZip)
+        try{
+            $files=[regex]::Matches($manifest,'@"Files\\VISE\\([^"]+)", "([a-f0-9]{64})"')
+            if($files.Count -ne 12){throw 'Unexpected VISE manifest.'}
+            foreach($file in $files){
+                $rel=$file.Groups[1].Value
+                $entry=$zip.GetEntry('VISE-Runner-Bundle-1.2.2-windows-x64/'+$rel.Replace('\','/'))
+                if(!$entry){throw "Missing VISE component $rel"}
+                $dest=Join-Path "$PSScriptRoot\build\Files\VISE" $rel
+                [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($dest))
+                [IO.Compression.ZipFileExtensions]::ExtractToFile($entry,$dest,$true)
+                if((Get-FileHash -LiteralPath $dest).Hash -ne $file.Groups[2].Value){throw "VISE mismatch at $rel"}
+            }
+        }finally{$zip.Dispose()}
+    }
+    foreach ($match in [regex]::Matches($manifest,'@"(Files\\Perpetuity\\[^"]+)", "([a-f0-9]{64})"')) {
+        $hash=(Get-FileHash -LiteralPath (Join-Path build $match.Groups[1].Value)).Hash.ToLowerInvariant()
+        $manifest=$manifest.Replace($match.Groups[2].Value,$hash)
+    }
+    Set-Content build\Payload.cs $manifest -Encoding UTF8
+    $csc="$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+    $setupArgs=@('/nologo','/optimize+','/platform:x64','/r:System.IO.Compression.dll',
+        '/r:System.Web.Extensions.dll','/r:System.Drawing.dll','/r:System.Windows.Forms.dll',
+        '/resource:installer\VISE-compatible.txt,VISE-compatible.txt',
+        'installer\Alpha.cs','installer\Update.cs','build\Payload.cs')
+    Copy-Item installer\VISE-compatible.txt build\VISE-compatible.txt -Force
+    & $csc /target:exe /main:Perpetuity.UpdateTests /out:build\UpdateTests.exe @setupArgs installer\UpdateTests.cs
+    if ($LASTEXITCODE) { throw 'Updater test build failed' }
+    & .\build\UpdateTests.exe
+    if ($LASTEXITCODE) { throw 'Updater tests failed' }
+    & $csc /target:winexe /win32icon:installer\P.ico /resource:assets\perpetuity.png,Title.png "/out:build\Install Perpetuity.exe" @setupArgs
+    if ($LASTEXITCODE) { throw 'Installer build failed' }
+} finally { Pop-Location }
+
