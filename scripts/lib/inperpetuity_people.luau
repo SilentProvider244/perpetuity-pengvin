@@ -85,7 +85,7 @@ end)()
 
 local Options=(function()
 local M={}
-local installed="0.6.1"
+local installed="0.6.1-3"
 local checkRow=17
 local languageRow=checkRow+1
 local languages={"en","de","fr","es","pt"}

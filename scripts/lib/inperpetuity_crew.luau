@@ -4316,11 +4316,26 @@ cfg.warGap=({2400,1200,600})[r.raids]or 1200
 local k=({2,1,.25})[r.street]or 1
 cfg.eventGap,cfg.eventJitter,cfg.clashGap=200*k,70*k,360*k
 cfg.timer=r.timer==true
+cfg.turf=r.turf==true
 end
 if not w then return end
 w.warAt=math.min(w.warAt,w.t+cfg.warGap*1.1)
 w.encounterAt=math.min(w.encounterAt,w.t+(cfg.eventGap+cfg.eventJitter)*(cfg.streetIntervalScale or 1))
 if type(w.nextClash)=="number" then w.nextClash=math.min(w.nextClash,w.t+cfg.clashGap)end
+end
+function M.turf(w,C,x,y,owner,far)
+local best,found,label=if far then math.huge else 500^2,nil,nil
+for i,p in ipairs(C.sites)do
+local b=w.bases[i]
+if not b or p.retired or b.vacantUntil or b.owner==C.player or b.owner=="Vacant" or(owner and b.owner~=owner)then continue end
+local d=(p.x-x)^2+(p.y-y)^2
+if d<=best then best,found,label=d,b.owner,p.label end
+end
+return found,label,found and math.sqrt(best)
+end
+function M.ground(w,C,x,y,owner)
+local who,label,d=M.turf(w,C,x,y,owner,true)
+return if who then string.format("%s / %s / %.0f m",who,label,d)else "no site"
 end
 function M.timer(w,cfg,S,C,clock)
 local a=w.war or w.plan

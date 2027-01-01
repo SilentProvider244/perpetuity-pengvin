@@ -441,11 +441,29 @@ function M.pace(cfg,w,r)
         local k=({2,1,.25})[r.street] or 1
         cfg.eventGap,cfg.eventJitter,cfg.clashGap=200*k,70*k,360*k
         cfg.timer=r.timer==true
+        cfg.turf=r.turf==true
     end
     if not w then return end
     w.warAt=math.min(w.warAt,w.t+cfg.warGap*1.1)
     w.encounterAt=math.min(w.encounterAt,w.t+(cfg.eventGap+cfg.eventJitter)*(cfg.streetIntervalScale or 1))
     if type(w.nextClash)=="number" then w.nextClash=math.min(w.nextClash,w.t+cfg.clashGap) end
+end
+-- "Street encounters near gang territory only": the gang that holds the nearest site within 500 m, or only that owner if one is given.
+-- Also the name of that site and the distance to it. With far the distance has no limit.
+function M.turf(w,C,x,y,owner,far)
+    local best,found,label=if far then math.huge else 500^2,nil,nil
+    for i,p in ipairs(C.sites) do
+        local b=w.bases[i]
+        if not b or p.retired or b.vacantUntil or b.owner==C.player or b.owner=="Vacant" or (owner and b.owner~=owner) then continue end
+        local d=(p.x-x)^2+(p.y-y)^2
+        if d<=best then best,found,label=d,b.owner,p.label end
+    end
+    return found,label,found and math.sqrt(best)
+end
+-- For the log: whose ground a place is, and how far its nearest site is away.
+function M.ground(w,C,x,y,owner)
+    local who,label,d=M.turf(w,C,x,y,owner,true)
+    return if who then string.format("%s / %s / %.0f m",who,label,d) else "no site"
 end
 -- One line for the top of the screen: the fight under way, the announced one, or the wait until the next.
 function M.timer(w,cfg,S,C,clock)
@@ -460,6 +478,41 @@ function M.timer(w,cfg,S,C,clock)
 end
 local fullCard
 '
+# Contract parties and funerals keep their places. A random scene then belongs to the gang whose site is near.
+replace runtime.luau '                and not w.claim and not (w.job and w.job.active and not w.job.hunt) and services.clearOfHunt(rt,q.x,q.y) then
+' '                and not w.claim and not (w.job and w.job.active and not w.job.hunt) and services.clearOfHunt(rt,q.x,q.y)
+                and (not cfg.turf or components.siteView.turf(w,C,q.x,q.y,spec.owner)) then
+'
+replace runtime.luau '        if nearSite and field then return end
+' '        if nearSite and field then return end
+        local turf=cfg.turf==true and not field and not service and components.siteView.turf(w,C,rt.x,rt.y)
+        if turf==nil then
+            if w.t>=w.encounterAt and w.tension>=w.fire and rt.heldAt~=w.encounterAt then
+                rt.heldAt=w.encounterAt
+                log("Encounter held / no gang territory within 500 m / nearest "..components.siteView.ground(w,C,rt.x,rt.y))
+            end
+            return
+        end
+'
+# The place itself counts too, not only where the player stands
+replace runtime.luau '        local from=spots[1]
+        if not from then return end
+' '        local from=spots[1]
+        if not from then return end
+        if turf then
+            turf=components.siteView.turf(w,C,from.x,from.y)
+            if not turf then return end
+        end
+'
+replace runtime.luau '%d people / %.1f, %.1f, %.1f",e.kind,e.owner,e.name,#v.actors,x,y,z))
+' '%d people / %.1f, %.1f, %.1f",e.kind,e.owner,e.name,#v.actors,x,y,z))
+                if not v.e.field then log("Encounter ground / "..(if e.memorial then "funeral / " else "")..components.siteView.ground(w,C,x,y,e.owner)) end
+'
+replace runtime.luau '            rt.enc={h=h,peer=peer,model=r.model}
+' '            rt.enc={h=h,peer=peer,model=r.model}
+            log("Encounter ground / "..components.siteView.ground(w,C,x,y,r.owner))
+'
+replace runtime.luau 'local owner=if service then nil else Incident.streetOwner(rt,people,closest)' 'local owner=if service then nil else turf or Incident.streetOwner(rt,people,closest)'
 replace runtime.luau '        w.encounterAt=math.min(w.encounterAt,w.t+S.streetDelay(cfg.eventJitter))
 ' '        components.siteView.pace(cfg,w)
 '
@@ -468,6 +521,10 @@ replace runtime.luau '        if type(w.nextClash)=="number" then w.nextClash=ma
 replace runtime.luau 'cfg.bank=r.bank cfg.fade=r.fade
 ' 'cfg.bank=r.bank cfg.fade=r.fade
                 components.siteView.pace(cfg,w,r)
+                if rt.turfTold~=cfg.turf then
+                    rt.turfTold=cfg.turf
+                    log("Street encounters near gang territory only / "..(if cfg.turf then "on" else "off"))
+                end
 '
 replace runtime.luau '            v.tags=rt.tags v.contact=rt.contact
             v.ask=rt.ask' '            v.tags=rt.tags v.contact=rt.contact
@@ -483,6 +540,9 @@ replace display.luau '        if v.tags then nameplates(v.tags) end
         return'
 # The game reads which kinds of blows count (1) and one blow by name (0: any); without them it hardly ever saw one
 replace reactions.luau '"PED::IS_PED_PERFORMING_MELEE_ACTION","h->b",rt.me)' '"PED::IS_PED_PERFORMING_MELEE_ACTION","h,i32,i32->b",rt.me,1,0)'
+# The port's own version in the menu and the log
+V=$(sed -n 's/^version = "\(.*\)"$/\1/p' "$W/mod.toml"); grep -q '^const buildVersion="0.6.1";' "$B/source/build.cjs"
+sed -i "s/^const buildVersion=.*/const buildVersion=\"$V\";/" "$B/source/build.cjs"
 node "$B/source/build.cjs" --release
 cp "$W/port/lang/"*.luau "$B/source/release/Perpetuity/scripts/lib/"
 cp "$W/port/lang/"*.luau "$B/source/lib/"

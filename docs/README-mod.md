@@ -32,6 +32,8 @@ A long campaign needs more script storage and memory than VISE gives by default 
 
 **Gang wars and raids** and **Street encounters** set how often they come: **Rare** (half as often), **Normal** (as in the original) or **Often** (twice as many gang wars, four times as many street encounters). A gang war can hit any gang, so not each one is a raid on you.
 
+**Street encounters near gang territory only** keeps the random encounters (white question marks) within about 500 m of a site held by a rival gang, and they belong to that gang. Contracts and funerals are not affected. It is off by default: the original lets them appear anywhere.
+
 **Raid timer** puts one line at the top of the screen: the countdown to the next gang war, or where one is announced or under way. It is off by default.
 
 In the menu itself, **Options > Gameplay** has the original's switches for this campaign: **Contracts only**, or gang wars, raids, takeovers, street encounters and more one by one.

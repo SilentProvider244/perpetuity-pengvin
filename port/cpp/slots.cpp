@@ -43,6 +43,7 @@ std::atomic<unsigned> g_language{1}; // 1 is English
 std::atomic<unsigned> g_raids{2}; // 1 rare, 2 normal, 3 often
 std::atomic<unsigned> g_street{2};
 std::atomic<bool> g_timer{false};
+std::atomic<bool> g_turf{false};
 std::atomic<bool> g_settings_due{true};
 // Mouse movement for the graffiti wall. The script renews its request every 0.4 s while the wall is open.
 std::atomic<std::uint64_t> g_mouse_until{0};
@@ -202,9 +203,9 @@ void VISE_CALL on_tick(void*, double) noexcept
     if (!g_settings_due.exchange(false))
         return;
     char json[160];
-    const int n = std::snprintf(json, sizeof(json), R"({"bank":%s,"fade":%s,"language":%u,"raids":%u,"street":%u,"timer":%s})", g_bank.load() ? "true" : "false",
+    const int n = std::snprintf(json, sizeof(json), R"({"bank":%s,"fade":%s,"language":%u,"raids":%u,"street":%u,"timer":%s,"turf":%s})", g_bank.load() ? "true" : "false",
                                 g_fade.load() ? "true" : "false", g_language.load(), g_raids.load(), g_street.load(),
-                                g_timer.load() ? "true" : "false");
+                                g_timer.load() ? "true" : "false", g_turf.load() ? "true" : "false");
     if (g_vise.emit_event(settings_event, {json, static_cast<std::size_t>(n)},
                           VISE_EVENT_EMIT_DEFERRED | VISE_EVENT_EMIT_EXCLUDE_SELF) != VISE_OK)
         g_settings_due.store(true);
@@ -290,7 +291,7 @@ extern "C" vise_status_t VISE_CALL perpetuity_vise_init(const vise_host_api_v1* 
         return rc;
     if (!api.has_events())
         return VISE_ERR_NOT_SUPPORTED;
-    if (const auto rc = vise::fill_info(info, "Perpetuity", "0.6.1", "wShimp"); rc != VISE_OK)
+    if (const auto rc = vise::fill_info(info, "Perpetuity", "0.6.1-3", "wShimp"); rc != VISE_OK)
         return rc;
     g_vise = api;
     auto rc = api.subscribe_event(query_event, on_query, nullptr, &g_query);
@@ -367,6 +368,12 @@ extern "C" void perpetuity_set_raids(unsigned n)
 extern "C" void perpetuity_set_street(unsigned n)
 {
     g_street.store(n);
+    g_settings_due.store(true);
+}
+
+extern "C" void perpetuity_set_turf(bool on)
+{
+    g_turf.store(on);
     g_settings_due.store(true);
 }
 

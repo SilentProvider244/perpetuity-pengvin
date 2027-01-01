@@ -19,6 +19,7 @@ unsafe extern "C" {
     fn perpetuity_set_raids(n: u32);
     fn perpetuity_set_street(n: u32);
     fn perpetuity_set_timer(on: bool);
+    fn perpetuity_set_turf(on: bool);
     fn perpetuity_mouse(dx: i32, dy: i32, wheel: i32);
     fn perpetuity_on_language(store: Option<extern "C" fn(u32) -> bool>);
     fn perpetuity_vise_init(host: *const c_void, info: *mut c_void) -> i32;
@@ -53,6 +54,11 @@ unsafe extern "C" fn on_street(_user: usize, _id: ConfigId, value: u32) {
 unsafe extern "C" fn on_timer(_user: usize, _id: ConfigId, value: bool) {
     // SAFETY: only stores two atomics.
     unsafe { perpetuity_set_timer(value) };
+}
+
+unsafe extern "C" fn on_turf(_user: usize, _id: ConfigId, value: bool) {
+    // SAFETY: only stores two atomics.
+    unsafe { perpetuity_set_turf(value) };
 }
 
 /// The setting behind Options > Language, once it is registered.
@@ -166,6 +172,17 @@ impl NativeMod for Perpetuity {
         ) {
             // SAFETY: as in `on_street`.
             unsafe { perpetuity_set_street(config.get_choice(id) + 1) };
+        }
+        if let Some(id) = config.register_bool(
+            "street_turf_only",
+            "Street encounters near gang territory only",
+            "Random street encounters (white question marks) only appear within about 500 m of a site held by a rival gang, and belong to that gang. Contracts and funerals are not affected.",
+            false,
+            Some(on_turf),
+            0,
+        ) {
+            // SAFETY: as in `on_turf`.
+            unsafe { perpetuity_set_turf(config.get_bool(id)) };
         }
         if let Some(id) = config.register_bool(
             "raid_timer",

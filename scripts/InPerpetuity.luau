@@ -1,4 +1,4 @@
--- Perpetuity 0.6.1 | GTA VI story mode | R3 + D-pad Down or F3 (default)
+-- Perpetuity 0.6.1-3 | GTA VI story mode | R3 + D-pad Down or F3 (default)
 
 local Settings=(function()
 -- Perpetuity | Offline Story Mode | GTA VI 1.0.2.1 + VISE 1.2.2
@@ -2515,6 +2515,10 @@ end)
 events.on("inperpetuity.settings",function(r)
 if type(r)=="table" and type(r.bank)=="boolean" then cfg.bank=r.bank cfg.fade=r.fade
 components.siteView.pace(cfg,w,r)
+if rt.turfTold~=cfg.turf then
+rt.turfTold=cfg.turf
+log("Street encounters near gang territory only / "..(if cfg.turf then "on" else "off"))
+end
 local tongue=components.options.languages[r.language]
 if tongue and C.tongue~=r.language then
 C.tongue=r.language
@@ -2827,7 +2831,8 @@ end
 local i=localSite(q.x,q.y,spec.owner)
 if not i then
 if cfg.encounters and enabled(w,"street")and not w.event and not rt.enc and not rt.street and w.t>=w.encounterAt and w.tension>=w.fire
-and not w.claim and not(w.job and w.job.active and not w.job.hunt)and services.clearOfHunt(rt,q.x,q.y)then
+and not w.claim and not(w.job and w.job.active and not w.job.hunt)and services.clearOfHunt(rt,q.x,q.y)
+and(not cfg.turf or components.siteView.turf(w,C,q.x,q.y,spec.owner))then
 local d=distance(rt.x,rt.y,rt.z,q)
 if d>25 and d<110 then
 rt.street={x=q.x,y=q.y,z=q.z,owner=spec.owner,model=original,untilTime=w.t+6}
@@ -3778,6 +3783,14 @@ service,place=S.memorial(w,nil,rt.x,rt.y)
 if service and not service.revealed and w.t<(rt.serviceAfter or 0)then service=nil end
 end
 if nearSite and field then return end
+local turf=cfg.turf==true and not field and not service and components.siteView.turf(w,C,rt.x,rt.y)
+if turf==nil then
+if w.t>=w.encounterAt and w.tension>=w.fire and rt.heldAt~=w.encounterAt then
+rt.heldAt=w.encounterAt
+log("Encounter held / no gang territory within 500 m / nearest "..components.siteView.ground(w,C,rt.x,rt.y))
+end
+return
+end
 if field then
 if w.t<(rt.tryStreet or 0)then return end
 rt.tryStreet=w.t+5
@@ -3807,6 +3820,10 @@ if service then spots=Incident.ground(place,walkable,clear)
 else spots,plan=services.streetSpots(rt,w,field,nearSite,walkable,clear,S.outing)end
 local from=spots[1]
 if not from then return end
+if turf then
+turf=components.siteView.turf(w,C,from.x,from.y)
+if not turf then return end
+end
 local function nearby(ref,lo,hi)
 for n=2,#spots do
 local p=spots[n]
@@ -3823,7 +3840,7 @@ if not to or excluded((from.x+to.x)/2,(from.y+to.y)/2)then return end
 local commit
 if field then S.sighting(w,from.x,from.y,from.z)
 else
-local owner=if service then nil else Incident.streetOwner(rt,people,closest)
+local owner=if service then nil else turf or Incident.streetOwner(rt,people,closest)
 commit=S.event(w,from.x,from.y,from.z,owner,nil,false,true,false,true,true,service)
 end
 local e=w.event
@@ -4205,6 +4222,7 @@ e.kind="Hangout" e.rival=nil v.contact=nil
 end
 v.commit(v.actors)v.commit=nil
 log(string.format("Encounter ready / %s / %s / %s / %d people / %.1f, %.1f, %.1f",e.kind,e.owner,e.name,#v.actors,x,y,z))
+if not v.e.field then log("Encounter ground / "..(if e.memorial then "funeral / " else "")..components.siteView.ground(w,C,x,y,e.owner))end
 end
 if e.kind=="Skirmish" and not e.field then
 v.phase="waiting"
@@ -4323,6 +4341,7 @@ end
 S.event(w,x,y,z,r.owner,r.model,peer~=nil,false,false,false,true)
 if w.event then
 rt.enc={h=h,peer=peer,model=r.model}
+log("Encounter ground / "..components.siteView.ground(w,C,x,y,r.owner))
 approach(w.event,h)
 end
 end
@@ -6404,7 +6423,7 @@ stop()
 if rt.propCleanup then Home.shutdown(context())end
 end
 end)
-log("Loading 0.6.1. Waiting for free roam.")
+log("Loading 0.6.1-3. Waiting for free roam.")
 end
 return launch
 end)()
