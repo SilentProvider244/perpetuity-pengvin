@@ -7,21 +7,21 @@
       "id": "perpetuity",
       "added": "2026-12-24T01:01:42Z",
       "name": "Perpetuity",
-      "version": "0.6.1",
+      "version": "0.6.1-3",
       "author": "wShimp (PengVIn port by SilentProvider244)",
-      "updated": "2026-12-30T20:48:21Z",
+      "updated": "2027-01-01T16:41:02Z",
       "category": "Gameplay",
       "summary": "A running gang war: rivals remember you, 38 bases change hands, 50 contracts.",
-      "description": "Survivors remember you and rise through the ranks, rivals raid your bases, and John Dog has contracts for you. Take over bases, recruit a crew and defend what you hold. The menu is a graffiti wall with maps, letters and a newspaper, or the classic tabs. The campaign follows your save, and Options > Gameplay switches wars, raids and encounters off one by one or leaves only the contracts. The mod settings set how often gang wars and street encounters come, and can show a raid timer.",
+      "description": "Survivors remember you and rise through the ranks, rivals raid your bases, and John Dog has contracts for you. Take over bases, recruit a crew and defend what you hold. The menu is a graffiti wall with maps, letters and a newspaper, or the classic tabs. The campaign follows your save, and Options > Gameplay switches wars, raids and encounters off one by one or leaves only the contracts. The mod settings set how often gang wars and street encounters come, can keep the encounters near gang territory, and can show a raid timer.",
       "library": "libperpetuity.so",
-      "source": "https://github.com/SilentProvider244/perpetuity-pengvin/tree/f3650c75c877bd0f129c5073b73cea6c3c58fe53",
+      "source": "https://github.com/SilentProvider244/perpetuity-pengvin/tree/a35a202c05bda886f3ba76e913171b9630f1dd21",
       "cxx": true,
       "prebuilt": {
         "repo": "SilentProvider244/perpetuity-pengvin",
-        "tag": "v0.6.1-2",
-        "asset": "Perpetuity-0.6.1-2.zip",
-        "sha256": "742ce256a453794df17eaf28e2fbbea865172056035db4f0f25df126057340c0",
-        "size": 22190877
+        "tag": "v0.6.1-3",
+        "asset": "Perpetuity-0.6.1-3.zip",
+        "sha256": "b94ef277e80e7fcc873eba28e016c5b2b66d67c4b96e8690c36247fa5d7904bd",
+        "size": 22191695
       },
       "requires": [
         "vise"
