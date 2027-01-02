@@ -1,3 +1,4 @@
+local Extended=if type(vise)=="table" then require("inperpetuity_extended")else require("./inperpetuity_extended")
 local cliModule=require
 local modules=if type(vise)=="table" then require("inperpetuity_world")else cliModule("./inperpetuity_world")
 local Figure=modules.figure
@@ -1040,6 +1041,8 @@ else leave(c,h,c.rt.me)end
 end
 end
 if not execution and p.warned then
+local contact=v.actors[2].identity
+if contact and c.people and c.people.memory.aid then c.people.memory.aid(contact,"shakedown",v.e.owner,v.e.site)end
 finish(c,v,"Extortion stopped","You broke up "..p.name.."'s shakedown before the victim paid.")
 return
 end
@@ -1051,7 +1054,7 @@ releaseWatch(c,v)
 finish(c,v,"Threat over","The confrontation with "..p.name.." ended with the civilian alive.")
 else
 local contact=v.actors[2].identity
-if contact then c.people.memory.aid(contact)end
+if contact then c.people.memory.aid(contact,"rescue",v.e.owner,v.e.site)end
 finish(c,v,"Rescue","You saved the captive from "..p.name..".")
 end
 return
@@ -1068,8 +1071,20 @@ gesture(c,h,"stand_armscrossed_gangvibe",12000)
 end
 if t-p.start>=15 then
 local paid=span<=4
-if paid and c.S and c.S.bank then c.S.bank.complete(c.w,v.e)end
+local refused
+if paid and c.S and c.S.bank then
+local pocket=if Extended then Extended.circumstances else require("./circumstances")
+if v.e.billed and not v.e.settled then refused=pocket.shakedown(c.w,v.actors[2].identity)end
+if refused then
 leave(c,b,h)
+releaseWatch(c,v)
+leave(c,h)
+finish(c,v,"Shakedown failed","Short on cash, the local risked running. "..p.name.." collected nothing.")
+return
+end
+c.S.bank.complete(c.w,v.e)
+end
+leave(c,b,if refused==false then nil else h)
 leave(c,h)
 releaseWatch(c,v)
 finish(c,v,"Extortion",if paid then p.name.." collected protection money from a local."
@@ -1095,7 +1110,7 @@ if not person or person.uid~=v.e.person or person.fallen then return true end
 local aid=p.kind=="Wounded"
 local memory=c.people.memory
 memory.peace(person)
-if aid then memory.aid(person)end
+if memory.aid then memory.aid(person,if aid then "aid" else "escape",v.e.owner,v.e.site)end
 person.metAt=c.w.t
 if not aid and c.S.displace and c.w.bases[v.e.site].head.uid~=person.uid then
 local ex=c.S.displace(c.w,v.e.site,person,v.e.owner)
@@ -1821,9 +1836,12 @@ local pose=if k=="Informant" then "stand_wait" elseif i==1 then "sit_ground_depr
 c.NPC.set_scenario(a.h,pose,{duration_ms=if k=="Funeral" then 360000 else 180000})
 end
 elseif k=="Ambush" then
-for _,a in ipairs(v.actors)do
-c.call("TASK::TASK_STAND_STILL","h,i32->",a.h,98000)
+for i,a in ipairs(v.actors)do
 if c.NPC.LOADOUTS and c.NPC.give_loadout then c.NPC.give_loadout(a.h,c.NPC.LOADOUTS.POLICE_OFFICER)end
+local gesture=if i==1 then "stand_cellphone_gangvibe" elseif i%2==0 then "stand_smoke" else "stand_guard_unarmed"
+if not c.NPC.set_scenario or not c.NPC.set_scenario(a.h,gesture,{duration_ms=98000,keep_blocking=true})then
+c.call("TASK::TASK_STAND_STILL","h,i32->",a.h,98000)
+end
 end
 end
 return true
@@ -1942,6 +1960,7 @@ return E
 end)()
 
 local Ownership=(function()
+local duty=(Extended and Extended.duty)or require("./duty")
 local loadModule=require
 local parking=(DriveBy or loadModule("./driveby")).parking
 local api={}
@@ -2057,7 +2076,7 @@ if a.owner~=s.owner or s.roster[h]~=a or not a.identity or(a.role~="head" and a.
 or(a.role=="head" and(r.focus~=h or a.identity.uid~=s.uid))
 or a.staff or a.transferred or a.reinforcement or a.down or a.killed or a.prone or a.calm
 or a.against or a.intruder or a.objective or a.warnedAt or a.postBlock
-or h==r.me or(r.guard and r.guard.h==h)or not c.exists(h)or c.dead(h)~=false then return end
+or h==r.me or duty.byHandle(r,h)or not c.exists(h)or c.dead(h)~=false then return end
 local model=call("ENTITY::GET_ENTITY_MODEL","h->u64",h)
 if type(model)~="string" then return end
 if a.onDuty and not a.resident and s.guest then
@@ -2458,12 +2477,13 @@ local codes={}
 for k,v in pairs(states)do codes[v]=k end
 
 local function block(data)
-return{data=data,All=0,Gang=0,Civilian=0,Animal=0,Dead=0}
+return{data=data,All=0,Gang=0,Civilian=0,Animal=0,Dead=0,MetLocal=0}
 end
 local function count(b,group,status,n)
 local filter=category[group]
 b.All+=n
 b[filter]+=n
+if group=="C" and status=="M" then b.MetLocal+=n end
 if status=="D" then b.Dead+=n end
 end
 local function integer(n)
@@ -2492,13 +2512,34 @@ return{uid=uid,rig=rig,status=states[code],t=tonumber(t),site=tonumber(site),
 owner=owner,name=name,role=if role=="Soldier" or role=="Second" then "Member" else role},g,code
 end
 
+local function fold(data)
+local s,n=data:gsub("~(%d+)|C(%a)|(%d+)|0|Civilian|","~%1!%2!%3|")
+return if n>0 then "!"..s else data
+end
 local function load(self,items,limit)
 if items==nil then return true end
-if type(items)~="table" or#items>160 or(#items==0 and next(items)~=nil)then return false end
+if type(items)~="table" or(not self.plan and#items>160)or(#items==0 and next(items)~=nil)then return false end
 for i=#self.blocks+1,math.min(#items,#self.blocks+limit)do
 local data=items[i]
-if type(data)~="string" or#data>BLOCK*BYTES or data:sub(1,1)~="~" then return false end
+if self.plan then
+if type(data)~="number" or data<1 or data%1~=0 or data>self.plan.serial then return false end
+data=self.storage.get("people."..data)
+end
+if type(data)~="string" or#data>BLOCK*BYTES then return false end
+if data:sub(1,1)=="!" then
+data=data:sub(2):gsub("~(%d+)!([SMWDPRX])!(%d+)|","~%1|C%2|%3|0|Civilian|")
+if#data>BLOCK*BYTES or self.plan or fold(data)~=items[i]then return false end
+end
+if data:sub(1,1)~="~" then return false end
 local b=block(data)
+if self.plan then
+b.id=items[i]
+b.written=data
+elseif self.storage.budget and not self.storage.native then
+b.source=data
+b.disk=if items[i]==data then fold(data)else items[i]
+if b.disk~=items[i]then self.dirty=true end
+end
 local start=1
 while start<=#data do
 local stop=data:find("~",start+1,true)or#data+1
@@ -2506,7 +2547,7 @@ local sep=data:find("|",start+1,true)
 if not sep or stop-start>BYTES or sep>=stop-3 then return false end
 local k=tonumber(data:sub(start+1,sep-1))
 local g,code=data:sub(sep+1,sep+1),data:sub(sep+2,sep+2)
-if not k or k<=0 or self.index[k]or not category[g]or not states[code]then return false end
+if not integer(k)or k<=0 or self.index[k]or not category[g]or not states[code]then return false end
 local first=sep+4
 for _=1,3 do
 local bar=data:find("|",first,true)
@@ -2515,23 +2556,27 @@ first=bar+1
 end
 local last=data:find("|",first,true)
 if not last or last>=stop or last==first then return false end
-self.names[data:sub(first,last-1):lower()]=true
-self.index[k]=b
+local name=data:sub(first,last-1):lower()
+if self.reserve then self.reserve(name,k,b)
+else self.names[name]=true self.index[k]=b end
 count(b,g,code,1)
 start=stop
 end
 if b.All==0 or b.All>BLOCK then return false end
 self.blocks[i]=b
 self.total+=b.All
+if self.plan then self.reader.clean(self,b)end
 end
-return self.total<=MAX
+return self.storage.native or self.total<=MAX
 end
 
 function Journal:loadNext(limit)
 local items=self.loading
-if not load(self,items,limit or 8)then
+local ok,valid=pcall(load,self,items,limit or(if self.reserve then 3 else 8))
+if not ok or not valid then
 self.log("Journal unreadable. Original records preserved.")
 self.blocks,self.index,self.names,self.total,self.locked={},{},{},0,true
+self.dirty=nil
 elseif items and#self.blocks<#items then return end
 self.loading=nil
 end
@@ -2543,9 +2588,31 @@ local read,history=pcall(storage.get,"encounterReports")
 self.reportsUnavailable=not read or(history~=nil and type(history)~="table")
 self.entries=if read and type(history)=="table" then history else{}
 self.byId={}
-for _,row in ipairs(self.entries)do self.byId[row.uid]=row end
+for _,row in ipairs(self.entries)do
+if type(row)~="table" or not integer(row.uid)or self.byId[row.uid]then
+self.reportsUnavailable=true
+break
+end
+self.byId[row.uid]=row
+end
 local ok,items=pcall(storage.get,KEY)
-if ok and items==nil and type(storage.keys)=="function" then
+if storage.native then
+self.reader=if Extended then Extended.records else require("./records")
+self.reader.paging(self)
+self.pending={}
+self.misses={}
+if type(items)=="table" and items.version==2 then
+self.plan=items
+items=items.ids
+ok=type(items)=="table" and type(self.plan.serial)=="number"
+elseif items then self.dirty=true end
+if self.reportsUnavailable then ok=false end
+if#self.entries>0 and not self.reportsUnavailable then
+self.reportsDirty=true
+for _,r in ipairs(self.entries)do self.pending[r.uid]=r end
+end
+end
+if ok and items==nil and not storage.native and type(storage.keys)=="function" then
 local listed,keys=pcall(storage.keys)
 if listed and type(keys)=="table" then
 for _,key in ipairs(keys)do
@@ -2558,7 +2625,7 @@ end
 end
 end
 self.loading=if ok then items else false
-self:loadNext(if incremental then 8 else 160)
+self:loadNext(if incremental then nil else math.huge)
 return self
 end
 
@@ -2567,6 +2634,7 @@ local blocks=self.blocks
 local i=table.find(blocks,b)
 if b.All==0 then
 table.remove(blocks,i)
+if self.retire then self.retire(b)end
 return
 end
 if i>1 and blocks[i-1].All+b.All<=BLOCK then i-=1 end
@@ -2574,8 +2642,9 @@ local a,other=blocks[i],blocks[i+1]
 if not other or a.All+other.All>BLOCK then return end
 a.data..=other.data
 for uid in other.data:gmatch("~(%d+)|")do self.index[tonumber(uid)]=a end
-for _,k in ipairs({"All","Gang","Civilian","Animal","Dead"})do a[k]+=other[k]end
+for _,k in ipairs({"All","Gang","Civilian","Animal","Dead","MetLocal"})do a[k]+=other[k]end
 table.remove(blocks,i+1)
+if self.retire then self.retire(other)end
 end
 
 function Journal:members(labels,assign)
@@ -2591,6 +2660,7 @@ local civilian=g=="C"
 if civilian then
 if owner~="Civilian" or(role~="Member" and role~="Local")then return end
 b.Civilian-=1 b.Gang+=1
+if state=="M" then b.MetLocal-=1 end
 owner=family role="Member"
 end
 local head="~"..id.."|G"..state.."|"..stamp..owner.."|"
@@ -2653,7 +2723,7 @@ and prior.role==role and prior.rig==rig and prior.site==row.site then return fal
 b.data=b.data:sub(1,start-1)..b.data:sub(stop)
 count(b,group,status,-1)
 compact(self,b)
-elseif self.total>=MAX then
+elseif self.total>=MAX and not self.storage.native then
 local tail=blocks[#blocks]
 local pos=tail.data:match("()~[^~]+$",-BYTES)
 local old,group,status=decode(tail.data:sub(pos))
@@ -2671,8 +2741,11 @@ front=block("")
 table.insert(blocks,1,front)
 end
 front.data=packed..front.data
-self.index[row.uid]=front
-self.names[name:lower()]=true
+if self.reserve then
+self.reserve(name:lower(),row.uid,front)
+rawset(self.names,name:lower(),nil)
+if self.assigned and self.assigned[row.uid]==name then self.assigned[row.uid]=nil end
+else self.names[name:lower()]=true self.index[row.uid]=front end
 count(front,g,code,1)
 self.search=nil
 self.dirty=true
@@ -2758,10 +2831,14 @@ for _,b in ipairs(self.blocks)do
 if needed[b]then table.insert(q.blocks,b)end
 end
 end
+if self.storage.order and sort~=1 and not active and self.total>4096 then
+q.stream=self.reader.order(self.storage.order)
+self.ordered=true
+end
 self.search=q
 end
 local keys=q.keys
-if not q.done then
+if not q.done and not q.unpackAt and not q.poll then
 local blocks=q.blocks or self.blocks
 local last=math.min(q.cursor+5,#blocks)
 for i=q.cursor,last do
@@ -2780,23 +2857,57 @@ if self.personalName and g~="A" then name=self.personalName(tonumber(uid),name)e
 key=name:lower()
 elseif sort==3 then key=if C.groups[owner]then C.groups[owner].label:lower()else "z"..owner
 elseif sort==4 then key=ordinals[role]or "Z" end
+if q.stream then q.stream.add(key,uid)
+elseif self.reserve then
+table.insert(keys,if sort==1 then tonumber(uid)else key..string.pack(">BI4d",1,#keys,tonumber(uid)))
+else
 local prefix=if sort==1 then "" else key..string.format("\001%05d",#keys)
 table.insert(keys,prefix..b.data:sub(start,stop-1))
 end
 end
+end
 q.cursor=last+1
 if last<#blocks then return{},0,true end
+if q.stream then
+q.stream.finish()
+q.poll=true
+else
 if sort~=1 then table.sort(keys)end
+if self.reserve and sort~=1 then q.unpackAt=1 else q.done=true end
+end
+end
+if q.unpackAt then
+local last=math.min(#keys,q.unpackAt+2047)
+for i=q.unpackAt,last do keys[i]=string.unpack(">d",keys[i],-8)end
+q.unpackAt=last+1
+if last<#keys then return{},0,true end
+q.done=true q.unpackAt=nil
+end
+local total,origin=#keys,1
+if q.stream then
+keys,total,origin=q.stream.page(first,limit)
+if not keys then return{},0,true end
 q.done=true
 end
 local rows={}
-for n=first,math.min(#keys,first+limit-1)do
-local key=keys[n]
+local visible=if self.reserve and limit<=24 then{}else nil
+for n=first,math.min(total,first+limit-1)do
+local key=keys[n-origin+1]
+local row
+if self.reserve then
+row=(q.visible and q.visible[key])or self:lookup(key)
+if row and visible then
+visible[key]=row
+row=table.clone(row)
+end
+else
 local start=key:find("~",1,true)
-local row=decode(key:sub(start),self.personalName)
+row=decode(key:sub(start),self.personalName)
+end
 if row then table.insert(rows,row)end
 end
-return rows,#keys,false
+q.visible=visible
+return rows,total,false
 end
 
 function Journal:lookup(uid)
@@ -2810,7 +2921,7 @@ end
 function Journal:introductions(limit)
 local rows={}
 for _,b in ipairs(self.blocks)do
-if b.Civilian==0 then continue end
+if b.MetLocal==0 then continue end
 for line in b.data:gmatch("~%d+|CM|[^~]+")do
 local r=decode(line,self.personalName)
 if r and r.role=="Local" then
@@ -2849,23 +2960,44 @@ end
 
 function Journal:detail(uid,write)
 local r=self.byId[uid]
+if self.pending and not r and not self.locked and not self.misses[uid]then
+r=self.pending[uid]or self.storage.get("injury."..uid)
+if r then
+assert(r.uid==uid)
+self.byId[uid]=r
+table.insert(self.entries,r)
+else
+if(self.missCount or 0)>=256 then table.clear(self.misses)self.missCount=0 end
+self.misses[uid]=true self.missCount=(self.missCount or 0)+1
+end
+end
+if self.pending and r and not write and#self.entries>128 then
+self.byId[table.remove(self.entries,1).uid]=nil
+end
 if not write or self.locked then return r or(if write then{}else nil)end
 if r then table.remove(self.entries,table.find(self.entries,r))
 else r={uid=uid}self.byId[uid]=r end
 table.insert(self.entries,1,r)
+if self.pending then self.pending[uid]=r self.misses[uid]=nil end
 if#self.entries>96 then self.byId[table.remove(self.entries).uid]=nil end
 self.reportsDirty=true
 return r
 end
 function Journal:save(part)
-if self.locked then return false end
+if self.locked or self.loading then return false end
+if self.storage.native then return self.reader.writePeople(self)end
 if self.reportsDirty and part~=3 then
 local ok,done=pcall(self.storage.set,"encounterReports",self.entries)
 if ok and done then self.reportsDirty=false else self.log("Report save deferred.")end
 end
 if part==2 or not self.dirty then return true end
 local values={}
-for i,b in ipairs(self.blocks)do values[i]=b.data end
+for i,b in ipairs(self.blocks)do
+if self.storage.budget and b.source~=b.data then
+b.source,b.disk=b.data,fold(b.data)
+end
+values[i]=b.disk or b.data
+end
 local ok,stored=pcall(self.storage.set,self.key,values)
 if not ok or not stored then
 if not self.warned then self.log("Journal save deferred. Records remain in memory.")end
@@ -2878,40 +3010,7 @@ end
 return Journal
 end)()
 
-local GivenNames=(function()
-return{
-Guardia={
-"Adriana Ana Beatriz Caridad Carmen Celia Clara Consuelo Daisy Dalia Dulce Elena Emilia Estela Eva Gloria Graciela Haydée Ileana Inés Isabel Ivette Josefina Lidia Lourdes Lucía Luisa Maribel Maritza Marlen Marta Mercedes Milagros Miriam Natalia Niurka Olga Raquel Rosa Valeria Xiomara",
-"Alberto Alexis Armando Arturo Camilo César Darío Eduardo Ernesto Esteban Federico Francisco Gustavo Humberto Jorge José-Luis Leonardo Lorenzo Luis Manuel Miguel Nelson Pablo Pedro Rafael Ramón Reinaldo Tomás Yordan",
-"Acosta Aguilera Alonso Álvarez Batista Benítez Cabrera Calvo Cárdenas Carrasco Cedeño Céspedes Chacón Collazo Cortés Cuesta Díaz Domínguez Duarte Espinosa Fajardo Fernández Ferrer Fuentes García Gómez González Guerra Gutiérrez Hernández Iglesias Jiménez León Lima López Machado Márquez Méndez Montes Navarro Núñez Padrón Pérez Prieto Rodríguez Romero Sánchez Santana Valdés",
-},
-S4S={
-"Adeline Agnès Altagrâce Anaïse Anne-Marie Carline Cassandra Claudette Darline Daphnée Déborah Éliane Emmanuella Esther Fabienne Farah Fabiola Florence Gaëlle Guerline Jacqueline Johanne Judith Ketsia Laure Lovely Lucienne Magalie Manoucheka Marie-Claire Micheline Mireille Nadège Nathalie Pascale Roseline Ruth Sabine Solange Tamara Vanessa",
-"Alain Amos Anderson Richard Dimitri Davidson Dieudonné Eddy Éric Émilien Enock Ernst Kenny Evans Gérard Georges Gérald Jackson Jameson Jean-Marc Jonas Josué Kensley Luc Lucien Marc Mathias Ronald Serge",
-"Abraham Alcide Alphonse Ambroise Anglade Armand Aubert Auguste Benoît Bernard Bertrand Bien-Aimé Blaise Boisvert Brice Cadet Charlier Clément Constant Damas Daniel Délice Desrosiers Dieujuste Dorval Dupré Duval Elie Exantus Faustin Félix Fortuné Gabriel Germain Guerrier Henry Hilaire Honoré Joseph-Louis Laguerre Laroche Léger Mathurin Nicolas Olivier Potin Saint-Fleur Saint-Louis Vincent",
-},
-PTT={
-"Aaliyah Alexis Alicia Alisha Amara Amber Angela Anita April Brianna Candace Carmen Cierra Dana Danielle Ebony Erica Faith Gabrielle Imani Jade Janelle Jasmine Joy Kiara Latoya Leah Lisa Monique Nia Nicole Patrice Renee Rochelle Simone Talia Tamika Tasha Tiffany Valerie Whitney",
-"Andre Anthony Brandon Cameron Curtis Damon Desmond Devin Donovan Quentin Eric Everett Jamal Jason Jordan Kendrick Kenneth Khalil Leon Marcus Marquise Miles Nathan Omar Quincy Russell Shawn Stefan Xavier",
-"Adams Allen Anderson Austin Bailey Bell Bennett Bishop Boyd Bradley Butler Campbell Carter Clark Coleman Collins Cook Crawford Daniels Dixon Douglas Edwards Evans Fields Fisher Freeman Green Hall Harris Henderson Hill Howard Jackson Johnson Lewis Martin Mitchell Moore Morris Nelson Powell Richardson Scott Simmons Smith Thomas Walker Washington Wright",
-},
-M7={
-"Abigail Alba Alejandra Alicia Alma Amanda Andrea Araceli Beatriz Brenda Cecilia Claudia Concepción Diana Doris Elena Eliana Esmeralda Estefanía Evelyn Fátima Flor Gabriela Guadalupe Irma Jacqueline Karla Laura Leticia Lorena Marisol María Nancy Noemí Patricia Reina Rocío Sandra Silvia Verónica Wendy",
-"Abel Alfredo Alexander Alonso Antonio Armando Ariel Bryan César Darwin Dennis Douglas Edwin Elmer Ernesto Francisco Gerardo Guillermo Henry Hugo José Juan Mauricio Nelson Omar René Salvador Sergio Walter",
-"Aguilar Alvarado Amaya Aquino Arévalo Ávila Ayala Ávalos Barahona Benítez Bonilla Cáceres Canales Carballo Castellanos Cea Cerén Chicas Claros Cortez Domínguez Dubón Escobar Espinoza Galdámez Granados Hernández Iraheta Lara Lemus López Martínez Mejía Menjívar Miranda Montoya Morán Orellana Palacios Pérez Portillo Quintanilla Ramírez Rivas Rodríguez Sánchez Vásquez Ventura Zelaya",
-},
-Polilla={
-"Adela Adriana Alejandra Amparo Ángela Antonia Aura Camila Carolina Catalina Clara Cristina Daniela Diana Fernanda Gloria Isabel Juliana Laura Lina Lorena Lucía Luz Marcela Mariana Marina Marleny Martha Mónica Natalia Paola Paula Pilar Rocío Sara Sofía Tatiana Teresa Valentina Violeta Viviana",
-"Alejandro Álvaro Andrés-Felipe Antonio Camilo César Diego Emilio Esteban Felipe Fernando Gabriel Germán Gonzalo Hernán Jaime Jorge Juan Julián Leonardo Mauricio Miguel Pablo Pedro Ricardo Santiago Sergio Simón Wilson",
-"Acosta Álvarez Arango Arias Becerra Beltrán Bernal Botero Calderón Cárdenas Cardona Carmona Carvajal Castaño Castro Córdoba Correa Cortés Cuéllar Delgado Escobar Espitia García Gaviria Giraldo González Gómez Gutiérrez Hernández Jaramillo Londoño López Marín Martínez Medina Mendoza Montoya Moreno Muñoz Ocampo Ospina Pardo Ramírez Restrepo Ríos Rodríguez Salazar Vargas Zapata",
-},
-General={
-"Abby Aisha Alexia Alice Alicia Alison Amelia Amira Angela Anika April Audrey Avery Beth Bianca Brooke Cara Carla Carmen Casey Celeste Charlotte Chelsea Chloe Christina Claire Cora Dana Daria Dawn Debra Eleanor Elena Emma Eva Evelyn Fatima Fiona Gina Grace Hailey Hannah Irene Iris Isabel Jade Janet Jasmine Jessica June Karen Kayla Laura Lauren Leah Leila Linh Lisa Lucy Luna Maria Marisol Maya Mei Melanie Melissa Mia Michelle Naomi Nina Nora Olivia Paige Paula Priya Quinn Rachel Renee Rina Rose Ruth Sandra Sarah Sasha Serena Simone Sofia Stella Susan Tara Tessa Valeria Victoria Vivian Yvonne Zoe",
-"Aaron Adam Adrian Alberto Allen Amir Andrew Anthony Antonio Arjun Arturo Axel Benjamin Bernard Billy Brad Brett Carlos Charles Charlie Chris Christopher Cody Colin Daniel David Derek Devin Diego Dominic Don Dustin Eduardo Elias Elliot Eric Ethan Evan Ezra Felix Fernando Finn Frank Gabriel Garrett Gary George Gordon Hector Henry Hugh Ian Isaiah Jack Jacob James Javier John Jonathan Jose Julian Justin Keith Kenji Kevin Kyle Leon Liam Luis Luke Manuel Mark Martin Mateo Matt Michael Miguel Miles Minh Nathan Nicholas Noah Oliver Patrick Paul Peter Phillip Rafael Raul Ravi Reza Richard Robert Ryan Samuel Sebastian Shawn Simon Stephen Steven Tariq Tim Todd Trent Trey Vincent Wesley William Zach",
-"Adams Ahmed Alvarez Anderson Archer Bailey Baker Becker Bell Bennett Bishop Blake Brooks Brown Burton Byrne Campbell Carr Carter Chang Chavez Choi Clark Cohen Cole Collins Cooper Cruz Daniels Das Davis Dawson Delgado Desai Diaz Douglas Dunn Ellis Evans Fields Fischer Flores Fong Ford Foster Fox Garcia Gomez Gonzalez Gray Green Griffin Hall Halloran Harris Harrison Hernandez Hill Holmes Howard Hu Hughes Ito Jackson James Jimenez Johnson Jones Jordan Kapoor Kelly Khan Kim King Kowalski Kumar Lam Lee Lewis Li Liu Lopez Ma Martinez McCoy Mendoza Miller Mitchell Moore Morales Morgan Murphy Nelson Nguyen Okafor Ortiz Osei Owens Palmer Parker Perez Price Ramirez Reed Reyes Richardson Riley Rivera Roberts Robinson Rodriguez Rogers Romero Ross Ruiz Russo Sanders Sato Scott Silva Singh Smith Spencer Stewart Tan Taylor Thomas Thompson Torres Turner Valdez Walker Wallace Ward Washington Watson White Williams Wilson Wong Wood Wright Young Zhang",
-},
-}
-end)()
+local GivenNames=Extended.given
 
 local Pointer=(function()
 local P={}
@@ -2924,11 +3023,23 @@ if not p then return end
 table.clear(p.hits)
 if v.canvas then
 local c=v.canvas
-if c.active then table.clear(c.states[c.focus].pointer.hits)end
+if not c.active then v.hit=nil return end
+local q=c.states[c.focus].pointer
+local hits=q.hits
+table.clear(hits)
+local pool=q.hitPool or{}
+q.hitPool=pool
 v.hit=function(id,x,y,w,h,region)
-if not region or w<=0 or h<=0 then return end
+if region~=c.focus or w<=0 or h<=0 then return end
 local a,b=P.localPoint(c,region,x+w*.5,y+h*.5)
-table.insert(c.states[region].pointer.hits,{id=id,x=a,y=b,w=w/(2*c.z),h=h/(2*c.z)})
+local n=#hits+1
+local hit=pool[n]
+if not hit then
+hit={id=id,x=0,y=0,w=0,h=0}
+if n<=160 then pool[n]=hit end
+end
+hit.id,hit.x,hit.y,hit.w,hit.h=id,a,b,w/(2*c.z),h/(2*c.z)
+hits[n]=hit
 end
 return
 end
@@ -3076,7 +3187,7 @@ end
 else c.mapStep=nil end
 local t=id==3 and c.states[3].crewWall
 local inside=false
-if t and t.rosterVisible and not c.out then
+if t and(t.rosterVisible or t.chronicle)and not c.out then
 local x,y=P.localPoint(c,3,p.x,p.y)
 inside=x>=316 and x<=1120 and y>=114 and y<=552
 end
@@ -3108,7 +3219,7 @@ end
 end
 end
 local inner=c.dragOwner==3 or c.dragOwner==4 or c.dragOwner==5 or c.slider~=nil
-if inside and p.zoom~=0 and((p.zoom<0 and(t.rosterZoom or 1)>1)or
+if inside and p.zoom~=0 and(t.chronicle or(p.zoom<0 and(t.rosterZoom or 1)>1)or
 (p.zoom>0 and(t.rosterZoom or 1)<(t.rosterMax or 1)))then
 if(c.crewStep or 0)*p.zoom<0 then c.crewStep=nil end
 c.crewStep=(c.crewStep or 0)+p.zoom
@@ -3132,13 +3243,15 @@ q.zoom=if id==4 or id==3 then step else 0
 q.dragX=if inner then(p.dragX or 0)/c.z else 0
 q.dragY=if inner then(p.dragY or 0)/c.z else 0
 q.peopleFirst=if c.dragOwner==5 then P.scrollPeople(list,q.y,c.peopleGrab)else nil
-if id==5 and not tap and dy~=0 and list and list.range and not c.states[id].findCol then
+if id==5 and not tap and dy~=0 and list and list.range and not c.states[id].findCol and not c.states[id].memoryAt then
 q.peopleFirst=math.clamp((c.states[id].first or 1)+dy,1,1+list.range)
 dy=0
 end
 q.focus=nil q.request=tap
 local hot=if not p.drag and p.y<900 then hit(q)else nil
+local previous=q.hover
 q.hover=if p.free or tap or hot==q.hover then hot else nil
+if q.hover~=previous then changed=true end
 p.hover=q.hover
 c.back=p.x<=75 and math.abs(p.y-451)<=49
 return id,changed,dx,dy
@@ -3177,6 +3290,7 @@ active=nil previous=nil latest=nil wait=0 mx=0 my=0 wheel=0 press=nil clock=nil
 end
 function t.sample(ui,pad,dt,pressed)
 local p=ui.pointer
+local wasFree,wasPad=p.free,ui.gamepad
 if vise.perf and vise.perf.now_ms then
 local now=vise.perf.now_ms()
 if dt<=0 and clock then
@@ -3222,6 +3336,9 @@ dx,dy=(mouse.x-previous.x)/k,(mouse.y-previous.y)/k
 end
 end
 previous=mouse latest=nil
+elseif not previous and pad.virtualCursor then
+local vx,vy=pad.virtualCursor()
+dx,dy=vx*speed,vy*speed
 end
 mx,my=0,0
 p.click=click
@@ -3255,8 +3372,8 @@ end
 if p.click or p.wheelMoved then ui.gamepad=false
 elseif p.stickZoom then ui.gamepad=true end
 p.moved=moved
-if p.free then p.hover=hit(p)end
-if moved or p.click or p.zoom~=0 then ui.changed=true end
+if p.free and not canvas then p.hover=hit(p)end
+if p.click or p.zoom~=0 or moved and(not canvas or not wasFree or wasPad~=ui.gamepad or ui.explore)then ui.changed=true end
 return x,y,pressed("ENTER","A")or p.click,pressed("BACKSPACE","B")or pressed("RMB")
 end
 return t
@@ -3280,14 +3397,7 @@ if t.sub then t.sub=row else t.row=row end
 elseif p.click or(enter and p.free and t.gamepad)then enter=false end
 return dy,enter,back
 end
-function P.draw(ui,v)
-local p=v.pointer
-if not p or(not v.open and not(v.talk and p.free))or v.live and v.live.show then return end
-if not v.canvas and not p.free and not v.explore and(#p.hits==0 or(v.tabs and not v.aimed))then return end
-local sw,sh=ui.viewport_size()
-local k=math.min(sw/1600,sh/900)
-local x=sw/2+(p.x-(if v.canvas or v.tabs then 800 else 720))*k
-local y=sh/2+(p.y-450)*k
+local function strokes(ui,p,sw,sh,x,y,k)
 if p.drag then
 local shape={-8,9,-12,3,-12,-5,-9,-7,-6,-6,-5,-10,-2,-11,1,-9,4,-10,7,-8,8,-6,11,-5,12,-2,11,4,8,9,8,12,-7,12,-8,9}
 for i=1,2 do
@@ -3321,14 +3431,94 @@ end
 ui.draw_rect(math.clamp(x-weight/2,0,sw-weight),math.clamp(y-weight/2,0,sh-weight),weight,weight,c[1],c[2],c[3],1,weight/2)
 end
 end
+
+local sprite,current,images=nil,nil,{}
+function P.release(ui)
+if sprite then pcall(ui.canvas_destroy,sprite)end
+sprite,current=nil,nil
+end
+local function raster(drag)
+local pixels=buffer.create(64*64*4)
+local function segment(x,y,u,v,r,g,b,_,weight)
+local radius=weight*.5
+local dx,dy=u-x,v-y
+local len=dx*dx+dy*dy
+local dark=r<.5
+local color=math.round(r*255)+256*math.round(g*255)+65536*math.round(b*255)
+local top=math.max(0,math.floor(math.min(y,v)-radius))
+local bottom=math.min(63,math.ceil(math.max(y,v)+radius))
+local left=math.max(0,math.floor(math.min(x,u)-radius))
+local right=math.min(63,math.ceil(math.max(x,u)+radius))
+for j=top,bottom do
+local py=j+.5-y
+for i=left,right do
+local px=i+.5-x
+local t=if len==0 then 0 else math.clamp((px*dx+py*dy)/len,0,1)
+local d=radius+.5-math.sqrt((px-t*dx)^2+(py-t*dy)^2)
+if d>0 then
+local offset=4*(j*64+i)
+local a=math.min(255,math.round(d*255))
+if dark then
+if a>buffer.readu8(pixels,offset+3)then buffer.writeu32(pixels,offset,color+16777216*a)end
+elseif a>buffer.readu8(pixels,offset)then
+buffer.writeu32(pixels,offset,4278190080+a*65793)
+end
+end
+end
+end
+end
+strokes({draw_line=segment,draw_rect=function(x,y,w,h,r,g,b)
+segment(x+w/2,y+h/2,x+w/2,y+h/2,r,g,b,1,w)
+end},{drag=drag},64,64,32,32,2)
+return pixels
+end
+local function drawSprite(ui,p,x,y,k)
+if not sprite then
+local handle=ui.canvas_create(64,64)
+if type(handle)~="number" or handle<=0 then return false end
+sprite=handle
+end
+local drag=not not p.drag
+if current~=drag then
+if not images[drag]then images[drag]=raster(drag)end
+if not ui.canvas_update(sprite,images[drag])then return false end
+current=drag
+end
+local g=if drag then .93 elseif p.hover then .85 else .97
+local b=if drag then .76 elseif p.hover then .34 else .91
+return ui.canvas_draw(sprite,x-16*k,y-16*k,32*k,32*k,1,g,b,1)
+end
+function P.draw(ui,v)
+local p=v.pointer
+if not p or(not v.open and not(v.talk and p.free))or v.live and v.live.show then return end
+if not v.canvas and not p.free and not v.explore and(#p.hits==0 or(v.tabs and not v.aimed))then return end
+local sw,sh=ui.viewport_size()
+local k=math.min(sw/1600,sh/900)
+local x=sw/2+(p.x-(if v.canvas or v.tabs then 800 else 720))*k
+local y=sh/2+(p.y-450)*k
+if v.inbox or(v.canvas and v.canvas.active and v.canvas.focus==1)then
+if sprite then P.release(ui)end
+return strokes(ui,p,sw,sh,x,y,k)
+end
+if sprite~=false and ui.canvas_create and ui.canvas_update and ui.canvas_draw and ui.canvas_destroy
+and x>=16*k and y>=16*k and x<=sw-16*k and y<=sh-16*k then
+local ok,shown=pcall(drawSprite,ui,p,x,y,k)
+if ok and shown then return end
+P.release(ui)
+sprite=false
+end
+strokes(ui,p,sw,sh,x,y,k)
+end
 return P
 end)()
 
 local WallOptions=(function()
 local O={}
-local tabs={"Gameplay","Display","Alerts & jobs","System"}
-local groups={{},{23,2,3,4,5,6,7,8,13,21},{9,10,11,12,14,20},{15,16,17,18,19,22}}
-for i=1,15 do groups[1][i]=i end
+local sandbox=if Extended then Extended.sandbox else require("./sandbox")
+local tabs={"Gameplay","Display","Alerts & jobs","System","Sandbox"}
+local groups={{},{23,2,30,31,3,4,5,6,7,8,13,21},{9,10,11,12,14,20,24,25,26,27},{15,16,17,18,19,22,28},{}}
+for i=1,sandbox.count do groups[5][i]=i end
+for i=1,18 do groups[1][i]=i end
 function O.cancel(ui)
 ui.setting=nil ui.binding=nil ui.bindError=nil ui.direct=nil ui.optionError=nil
 ui.restartConfirm=nil ui.radioError=nil ui.featureError=nil
@@ -3400,23 +3590,24 @@ if not v.settings or not v.category then return false end
 if not image("tag5",21,38,255,106,1,mint)then label("Options",15,68,250,mint,face(46,3))end
 local hover=v.pointer and v.pointer.hover
 for i,title in ipairs(tabs)do
-local x=289+(i-1)*278
+local x=277+(i-1)*229
 local id="cat:"..i
-v.hit(id,x,59,267,85)
+v.hit(id,x,59,224,85)
 local active=i==v.category
-local size=if i==3 then 31 else 39
-label(title,x,78+(39-size)*.5,267,if hover==id then amber elseif active then mint else white,face(size,3),.5)
-if active then line(x+25,132,x+235,124,mint,5)end
-if hover==id then line(x+53,136,x+216,131,amber,3)end
+local size=if i==3 then 26 else 32
+label(title,x,78+(39-size)*.5,224,if hover==id then amber elseif active then mint else white,face(size,3),.5)
+if active then line(x+25,132,x+200,124,mint,5)end
+if hover==id then line(x+53,136,x+183,131,amber,3)end
 end
 local group=groups[v.category]
 local step=math.min(64,621/#group)
-local value=({415,441,485,427})[v.category]
-local edge=({556,749,703,736})[v.category]
-local keyFont=face(if v.category==2 or v.category==3 then 24 else 26,true)
+local value=({415,441,485,427,488})[v.category]
+local edge=({556,749,703,736,731})[v.category]
+local keyFont=face(if v.category==2 or v.category==3 or v.category==5 then 24 else 26,true)
 for j,i in ipairs(group)do
 local y=178+(j-1)*step
 local item=v.settings[i]
+if not item then continue end
 local active=i==v.selected and not v.atTab
 local bottom=y+15+step/2
 v.hit("opt:"..i,28,bottom-step,edge-28,step)
@@ -3430,9 +3621,9 @@ else
 line(60,bottom-1,edge-10,bottom-2,if over then amber else pale,1.4,if over then 1 else .34)
 end
 label(item[1],62,y,value-80,if active or over then shade else white,keyFont)
-local toggle=v.category==1 or v.category==3 or v.category==2 and(i==2 or i==13 or i==21)
+local toggle=(v.sandbox and i<sandbox.count)or v.category==1 or(v.category==3 and i~=25)or v.category==2 and(i==2 or i==13 or i==21 or i==30 or i==31)
 if dot and toggle then
-local on=item[2]=="On" or item[2]=="All locations" or item[2]=="Nearby or tracked" or item[2]=="Discovered only"
+local on=item[2]=="On" or item[2]=="Known sites" or item[2]=="Nearby or tracked" or item[2]=="Discovered only"
 local ink=if over then amber elseif on then mint else pale
 line(value+10,y+15,value+37,y+15,ink,6,.65)
 dot(value+(if on then 37 else 10),y+15,10,ink)
@@ -3691,37 +3882,103 @@ local kana={
 {{1,2,4,4},{1,9,6,7,10,2}},-- ン
 }
 local head,mid,tail={.57,1,.81},{.125,.97,.58},{.08,.85,.56}
-local function drizzle(t,left,top,W,H,line,image)
+local rain,weights
+local function strikes(scale)
+local sets={scale=scale}
+for n=0,2 do
+local size=(1.58+n*.21)*scale
+local glyphs={}
+for i,glyph in ipairs(kana)do
+local p=table.create(16)
+for _,path in ipairs(glyph)do
+for k=3,#path,2 do
+local j=#p
+p[j+1],p[j+2]=size*path[k-2],size*path[k-1]
+p[j+3],p[j+4]=size*path[k],size*path[k+1]
+end
+end
+glyphs[i]=p
+end
+sets[n]=glyphs
+end
+return sets
+end
+local function drizzle(t,left,top,W,H,line,image,ui,ox,oy,scale)
+local draw=ui and ui.draw_line
+if not draw then ox,oy,scale=0,0,1 end
+if not rain or rain.scale~=scale then rain=strikes(scale)end
+if not weights then
+weights={}
+for n=4,9 do
+local values={}
+for j=0,n-1 do values[j]=(1-j/n)^1.35 end
+weights[n]=values
+end
+end
+local thickness=math.max(1,2.15*scale)
+local spark,trail=math.floor(t*4),math.floor(t*1.3)
 local n=math.clamp(math.floor(W/81)+1,18,33)
+local period=H+248
 for i=1,n do
 local x=left+W*((i-.64+((i*23)%27)/89)/n)
 local speed=85+i*37%75
-local period=H+248
 local travel=t*speed+(i*.618034%1)*period
 local y=top+travel%period
-local cycle=math.floor(travel/period)
-local size=1.58+(i%3)*.21
+local start=math.floor(travel/period)*11+i*13
+local set=rain[i%3]
 local count=4+(i*7)%6
+local fadeByRow=weights[count]
+local behindText=x>12 and x<548 or x>822 and x<1435
+local px=ox+x*scale
 for j=0,count-1 do
 local b=y-j*27
-if b<top+2 or b>top+H-25 then continue end
-local quiet=(b>77 and b<786 and(x>12 and x<548 or x>822 and x<1435))
+if b<top+2 then break end
+if b>top+H-25 then continue end
+local quiet=(b>77 and b<786 and behindText)
 or(b>790 and b<889)or(b<84 and x<720)
 local strength=if quiet then .31 else .89
-local fade=strength*(1-j/count)^1.35
+local fade=strength*fadeByRow[j]
 if j==0 then image("code",x-23,b-23,66,66,.77*strength)end
-local seed=cycle*11+i*13+j*7+i*j+math.floor(t*(if j==0 then 4 else 1.3))
+local seed=start+j*(7+i)+(if j==0 then spark else trail)
+local p=set[seed%#kana+1]
 local color=if j==0 then head elseif j<3 then mid else tail
-for _,path in ipairs(kana[seed%#kana+1])do
-for k=3,#path,2 do
-line(x+size*path[k-2],b+size*path[k-1],x+size*path[k],b+size*path[k+1],color,2.15,fade)
+local py=oy+b*scale
+if draw then
+local r,g,blue=color[1],color[2],color[3]
+for k=1,#p,4 do
+draw(px+p[k],py+p[k+1],px+p[k+2],py+p[k+3],r,g,blue,fade,thickness)
+end
+else
+for k=1,#p,4 do
+line(px+p[k],py+p[k+1],px+p[k+2],py+p[k+3],color,2.15,fade)
 end
 end
 end
 end
 end
-local function trace(image,line,id,x,y,w,h)
-local c=tints[id]
+local function pen(ox,oy,scale,count)
+local p=table.create(count*7)
+p.ox,p.oy,p.scale=ox,oy,scale
+return p,function(x,y,u,v,c,width,fade)
+local i=#p
+p[i+1],p[i+2],p[i+3],p[i+4]=ox+x*scale,oy+y*scale,ox+u*scale,oy+v*scale
+p[i+5],p[i+6],p[i+7]=c,width*scale,fade
+end
+end
+local function strokes(p,line,draw,highlight,opacity)
+if draw then
+for i=1,#p,7 do
+local c=p[i+4]or highlight
+draw(p[i],p[i+1],p[i+2],p[i+3],c[1],c[2],c[3],p[i+6]or opacity,math.max(1,p[i+5]))
+end
+else
+for i=1,#p,7 do
+line(p[i],p[i+1],p[i+2],p[i+3],p[i+4]or highlight,p[i+5],p[i+6]or opacity)
+end
+end
+end
+local function outline(x,y,w,h,c,ox,oy,scale)
+local p,line=pen(ox,oy,scale,34)
 local path={-.026,.012,.24,-.006,.76,.004,1.014,-.01,
 .996,.24,1.005,.61,.998,1.008,.74,.996,.32,1.003,
 -.008,1.004,.004,.64,-.004,.26,.009,-.018,.156,-.006}
@@ -3732,6 +3989,19 @@ line(a,b,u,v,c,8+i%4,.11)
 line(a,b,u,v,c,2.6+i%3,.68)
 if i%3~=0 then line(a+3,b-4,a+(u-a)*.68+4,b+(v-b)*.68-3,c,1,.36)end
 end
+return p
+end
+local edges={}
+local function trace(image,line,id,x,y,w,h,ui,ox,oy,scale)
+local draw=ui and ui.draw_line
+if not draw then ox,oy,scale=0,0,1 end
+local c=tints[id]
+local p=edges[x]
+if not p or p.ox~=ox or p.oy~=oy or p.scale~=scale then
+p=outline(x,y,w,h,c,ox,oy,scale)
+edges[x]=p
+end
+strokes(p,line,draw)
 image("swipe",x-10,y-10,w*.63,18,.38,c)
 image("swipe",x+w*.48,y+h-10,w*.56,17,.41,c)
 image("burst",x-62,y-39,151,99,.74,c)
@@ -3739,28 +4009,42 @@ image("burst",x+w-92,y+h-58,143,108,.58,c)
 line(x+4,y+h,x+4,y+h+25,c,2,.46)
 line(x+w-23,y+h-2,x+w-24,y+h+11,c,3,.58)
 end
-function Yard.ink(v,id,line,image)
-if id==7 then drizzle(v.wallTime or 0,0,0,1440,860,line,image)end
+function Yard.ink(v,id,line,image,ui,left,top,scale)
+if id==7 then drizzle(v.wallTime or 0,0,0,1440,860,line,image,ui,left,top,scale)end
 if id==3 and v.teamWall then
 local roster=v.teamWall.t
 if not roster or not roster.name then image("tag1",68,3,170,81,1)end
-if roster and roster.rosterVisible and not roster.name then trace(image,line,id,316,114,804,438)end
+if roster and roster.rosterVisible and not roster.name then trace(image,line,id,316,114,804,438,ui,left,top,scale)end
 end
-if id==4 and v.explore then trace(image,line,id,446,39,622,793)end
+if id==4 and v.explore then trace(image,line,id,446,39,622,793,ui,left,top,scale)end
 if v.people and(id==5 or v.linkedHeadline)then
-trace(image,line,5,17,124,431,717)
+trace(image,line,5,17,124,431,717,ui,left,top,scale)
 if v.people[v.selected]then
-trace(image,line,5,473,124,415,717)
-trace(image,line,5,912,124,510,717)
+trace(image,line,5,473,124,415,717,ui,left,top,scale)
+trace(image,line,5,912,124,510,717,ui,left,top,scale)
 end
 end
 end
-function Yard.canvas(ui,v,angle,draw,regions,hub,tabs,order,rect,dot,line,label,face,image,control,k)
-local sw,sh=ui.viewport_size()
+local function arrowShape(s,j,y,rise,c,ox,oy,scale)
+local p,stroke=pen(ox,oy,scale,9)
+local tip=y+rise
+stroke(s*463,y+14,s*611,tip-7,c,29,.27)
+stroke(s*476,y+12,s*551,y+rise*.4,false,10,false)
+stroke(s*544,y+rise*.4,s*628,tip,false,15,false)
+stroke(s*503,y+23,s*589,y+rise*.65,c,4,.8)
+for i=-1,1,2 do
+local u=569+i*j*35
+local d=tip-rise*.34-i*44
+stroke(s*u,d,s*629,tip,false,13,false)
+stroke(s*(u-15),d+5,s*(u+25),d+(tip-d)*.54,c,5,.88)
+end
+stroke(s*614,tip+4,s*643,tip+rise*.11,c,5,.62)
+return p
+end
+local arrows={}
+function Yard.canvas(ui,v,angle,draw,regions,hub,tabs,order,rect,dot,line,label,face,image,control,k,sw,sh)
+if not sw then sw,sh=ui.viewport_size()end
 local cam=v.canvas
-local z=cam.z
-local function X(x)return 800+x*z end
-local function Y(y)return 450+y*z end
 local w,h=sw/k,sh/k
 local l,t=800-w/2,450-h/2
 local focus=cam.focus
@@ -3769,8 +4053,10 @@ local id=if cam.active then focus else nil
 local tint=Yard.color(id)
 local bw=math.max(w,h*16/9)
 local bh=bw*9/16
+if not image("brick",800-bw/2,450-bh/2,bw,bh,1)then
 rect(l,t,w,h,black)
-if not image("brick",800-bw/2,450-bh/2,bw,bh,1)then image("yard",l,t,w,h,.39)end
+image("yard",l,t,w,h,.39)
+end
 if id then
 local child=cam.views[id]
 if not child then return end
@@ -3798,33 +4084,14 @@ return
 end
 image("tape",l-350,-244,860,752,.49,tints[1])
 image("burst",l+w-296,508,577,515,.75,tints[7])
+local z=cam.z
+local function X(x)return 800+x*z end
+local function Y(y)return 450+y*z end
 local function visible(x,y,rx,ry)
 return X(x+rx)>l and X(x-rx)<l+w and Y(y+ry)>t and Y(y-ry)<450+h/2
 end
 local function paint(name,x,y,u,d,a,c)
 if visible(x,y,u*.5,d*.5)then image(name,X(x-u*.5),Y(y-d*.5),u*z,d*z,a,c)end
-end
-local function stroke(x,y,u,d,c,n,a)
-line(X(x),Y(y),X(u),Y(d),c,n*z,a)
-end
-local function arrow(s,j,c,active,amount)
-local y=j*236
-local rise=if j==0 then -12*s else j*137
-local tip=y+rise
-local a=(if active then .95 else .74)*amount
-local col=if active then cream else c
-paint("burst",s*567,y+rise*.57,254,186,a,c)
-stroke(s*463,y+14,s*611,tip-7,c,29,.27*amount)
-stroke(s*476,y+12,s*551,y+rise*.4,col,10,a)
-stroke(s*544,y+rise*.4,s*628,tip,col,15,a)
-stroke(s*503,y+23,s*589,y+rise*.65,c,4,.8*amount)
-for i=-1,1,2 do
-local u=569+i*j*35
-local d=tip-rise*.34-i*44
-stroke(s*u,d,s*629,tip,col,13,a)
-stroke(s*(u-15),d+5,s*(u+25),d+(tip-d)*.54,c,5,.88*amount)
-end
-stroke(s*614,tip+4,s*643,tip+rise*.11,c,5,.62*amount)
 end
 paint("king",0,-7,437,437,1)
 paint("shrimp",101,223,98,83,.96)
@@ -3844,6 +4111,9 @@ label(v.switchKey.."   Use Classic",796,144,232,tone,face(24,true))
 line(796,176,if over then 1016 else 979,173,tone,if over then 4 else 2,.94)
 if v.switchError then label(v.switchError,430,829,740,tints[4],face(24,true),.5)end
 end
+local native=ui.draw_line
+local ox,oy,scale=sw/2,sh/2,k*z
+if not native then ox,oy,scale=800,450,z end
 for _,id in ipairs(order)do
 local r=regions[id]
 if not r then continue end
@@ -3853,7 +4123,16 @@ local cx,cy=X(tag.x),Y(tag.y)
 local span=262*z
 local c=Yard.color(id)
 local sign=math.sign(r.y)
-arrow(side,sign,c,focus==id,1)
+local y=sign*236
+local rise=if sign==0 then -12*side else sign*137
+local a=if focus==id then .95 else .74
+paint("burst",side*567,y+rise*.57,254,186,a,c)
+local p=arrows[id]
+if not p or p.ox~=ox or p.oy~=oy or p.scale~=scale then
+p=arrowShape(side,sign,y,rise,c,ox,oy,scale)
+arrows[id]=p
+end
+strokes(p,line,native,if focus==id then cream else c,a)
 if focus==id then image("news-mark",cx-span*.61,cy-span*.3,span*1.22,span*.6,.8,c)end
 mark(image,label,face,id,tabs[id],cx,cy,span,c,1)
 end
@@ -4190,7 +4469,7 @@ label=if b.vacantUntil then "Secured" else C.groups[b.owner].label,kind=kind,tim
 leader=if kind=="Objectives" then "Finish GTA objectives ("..(b.tasks or w.claim.tasks)..") before the 24h handoff."
 elseif b.vacantUntil then timeLeft(b.vacantUntil)elseif b.head.due then "Vacant   /   "..timeLeft(b.head.due)
 elseif S.located(w,i)then S.rank(w,i).."   /   "..S.displayName(b.head)else "Officer unidentified",
-rate=S.crew.rate(w,i),distance=dist(i),status=if w.hq==i and status=="" then "Home" else status}
+rate=if b.owner==C.player then S.crew.rate(w,i)else p.rate,distance=dist(i),status=if w.hq==i and status=="" then "Home" else status}
 end
 
 local cached
@@ -4290,12 +4569,13 @@ end
 function M.requestedSite(request,ui,w,S,operations)
 if not request or not ui.open or ui.tab~=4 or ui.tabs then return end
 if type(request)=="number" then
+if not S.mapVisible(w,request)then return end
 local cam=ui.explore
-if cam and(cam.selected~=request or not S.mapKnown(w,request)
+if cam and(cam.selected~=request
 or w.bases[request].owner~=cam.owner)then return end
 if not ui.fam and operations[ui.ops]==request then return request end
 elseif ui.fam and not ui.treeFocus and S.teams[ui.fam]==request.owner and ui.familySite==request.id then
-if w.bases[request.id].owner==request.owner then return request.id end
+if S.mapVisible(w,request.id)and w.bases[request.id].owner==request.owner then return request.id end
 end
 end
 
@@ -4373,14 +4653,14 @@ if d>range+(if s.hudInside and not claim then 18 else 0)then s.hudInside=nil ret
 s.hudInside=true
 local info={title=s.center.label,id=s.owner,owner=C.groups[s.owner].label}
 if claim then
-local odds,n,total=S.odds(claim)
+local odds,n,total=S.odds(claim,w)
 s.closed=true
 info.remaining=total-n+(if s.others then s.others()else 0)
 info.action=if claim.tasks and not claim.vacant then "Objectives "..claim.tasks else "Takeover "..odds.."%"
 info.status=if claim.tasks then "Finish objectives" else "Exit in "..math.max(1,math.ceil(cfg.exitRange-d)).." m"
-info.hint=if claim.vacant then "No leader. Lower takeover chance."
+info.hint=if claim.vacant and odds<100 then "No leader. Lower takeover chance."
 elseif claim.tasks then "Complete GTA objectives before handoff"
-elseif info.remaining>0 then s.where or "Clear defenders to improve your odds"
+elseif info.remaining>0 and odds<100 then s.where or "Clear defenders to improve your odds"
 else "Leave the area to start the 24h handoff"
 if s.unconfirmed and s.unconfirmed==info.remaining then info.timing=s.unconfirmed.." out of sight" end
 return info
@@ -4419,9 +4699,9 @@ end
 info.attackers,info.remaining=M.raidCounts(war,s,rt.actors)
 info.hint=if s.entryBlocked then "Approach blocked. Retrying deployment"
 elseif info.home and info.attackers>0 then "Repel the attackers"
+elseif not info.home and s.where and(info.remaining>0 or s.unseen)then s.where
 elseif s.resting and s.resting>0 and not cfg.countIncapacitated then s.resting.." wounded / still defending"
 elseif s.pendingPost then "Defender deploying"
-elseif not info.home and s.where then s.where
 elseif info.offense and info.remaining>0 then "Clear the defenders"
 elseif s.unseen then "Defenders out of sight"
 elseif not war.wave then "Checking both sides"
@@ -4435,6 +4715,7 @@ elseif b.head.due and timeLeft then
 info.hint="New leader in "..timeLeft(b.head.due)
 if S.vacantPost and S.vacantPost(w,i)and S.enabled(w,"claims")and standing>0 then
 info.action="Clear defenders"
+if s.alert and s.where then info.timing="Leader in "..timeLeft(b.head.due)info.hint=s.where end
 end
 elseif S.enabled and not S.enabled(w,"claims")then info.hint="Site takeovers disabled"
 elseif not leader then
@@ -4496,11 +4777,16 @@ end)()
 local PaintMap=(function()
 local M={}
 local cols,rows=76,95
-function M.survey(f,call,geo,player,open)
-f=f or{cells={},at=0,dirty=true}
+function M.survey(f,call,geo,player,open,adaptive)
+f=f or{cells={},at=0,dirty=true,lines={},changes={}}
 local cells=f.cells
 local x,y=geo.project(player)
 local cx,cy=math.floor(x/4),math.floor(y/4)
+local moved=f.cx~=cx or f.cy~=cy
+local now=player.hudTime
+local quiet=not open and now and f.scanned and f.active==0 and not moved
+if quiet and f.checked and now>=f.checked and now-f.checked<200 then f.slept=true return f end
+f.checked=if quiet then now else nil
 local function sample(i,j)
 if i<0 or j<0 or i>=cols or j>=rows then return end
 local k=j*cols+i
@@ -4511,40 +4797,75 @@ visible=call("MAP::_IS_LOCATION_REVEALED_IN_FOW_AREA","v3,u32->b",
 if type(visible)~="boolean" then f.unsupported=true end
 end
 if f.unsupported then visible=cells[k]or((i-cx)^2+(j-cy)^2<=2)end
-if(cells[k]==true)~=visible then cells[k]=visible f.dirty=true end
+if(cells[k]==true)~=visible then
+cells[k]=visible f.dirty=true
+if f.lines then f.changes[j]=true end
+f.active=30
 end
-if f.cx~=cx or f.cy~=cy then
+end
+if moved or(open and f.slept)then
+f.slept=nil
 f.cx,f.cy=cx,cy
+if moved then f.active=30 end
 for i=cx-1,cx+1 do for j=cy-1,cy+1 do sample(i,j)end end
 end
 if not f.unsupported then
-for _=1,if open then 36 else 5 do
+local idle=adaptive and open and f.scanned and f.active==0
+if idle or quiet then
+local n=f.near or 0
+sample(cx+n%3-1,cy+math.floor(n/3)-1)
+f.near=(n+1)%9
+end
+if(f.active or 0)>0 then f.active-=1 end
+for _=1,if open and not idle then 36 elseif quiet then 4 else 5 do
 local k=f.at
 sample(k%cols,math.floor(k/cols))
 f.at=(k+1)%(cols*rows)
+if f.at==0 then f.scanned=true end
 end
 end
 return f
 end
 function M.runs(f)
 if not f.dirty then return f.runs end
-local runs,prior={},{}
-for j=0,rows-1 do
-local nextRow={}
+local lines=f.lines
+if not lines then lines={}f.lines=lines f.changes={}end
+local changes=f.changes
+if not next(changes)then
+if not f.runs and not next(f.cells)then
+f.runs={}f.dirty=false return f.runs
+end
+for j=0,rows-1 do changes[j]=true end
+end
+local cells=f.cells
+for j in pairs(changes)do
+local line=lines[j]or{}
+table.clear(line)
+local offset=j*cols
 local i=0
 while i<cols do
-if not f.cells[j*cols+i]then i+=1 continue end
+if not cells[offset+i]then i+=1 continue end
 local start=i
-repeat i+=1 until i>=cols or not f.cells[j*cols+i]
-local key=start*128+i
+repeat i+=1 until i>=cols or not cells[offset+i]
+table.insert(line,start*128+i)
+end
+lines[j]=line
+end
+table.clear(changes)
+local runs,prior={},{}
+for j=0,rows-1 do
+local line=lines[j]
+if not line then continue end
+local y=j*4
+for _,key in ipairs(line)do
 local r=prior[key]
-if r then r[4]+=4 else
-r={start*4,j*4,(i-start)*4,4}
+if r and r[2]+r[4]==y then r[4]+=4 else
+local start=math.floor(key/128)
+r={start*4,y,(key%128-start)*4,4}
 table.insert(runs,r)
+prior[key]=r
 end
-nextRow[key]=r
 end
-prior=nextRow
 end
 f.runs=runs f.dirty=false
 return runs
@@ -4569,13 +4890,13 @@ local white={1,1,1}
 function M.player(x,y,t,line,dot,compact)
 local r=if compact then 10 else 13
 local reach=r+(if compact then 3 else 5)+1.5*math.sin((t or 0)*3.7)
-for _,s in ipairs({-1,1})do
-for _,d in ipairs({-1,1})do
+for s=-1,1,2 do
+for d=-1,1,2 do
 line(x+s*r,y,x,y+d*r,ink,6)
 end
 end
-for _,s in ipairs({-1,1})do
-for _,d in ipairs({-1,1})do
+for s=-1,1,2 do
+for d=-1,1,2 do
 line(x+s*r,y,x,y+d*r,white,2.7)
 end
 line(x+reach*s,y,x+(reach+3)*s,y,ice,3)
@@ -4768,6 +5089,12 @@ return true
 end
 local base=2
 local left,top,right,bottom=452,61,1060,821
+local edge=28
+function M.settled(cam,p,t)
+if t-(cam.start or 0)<=.25 then return false end
+if cam.z==1 or p.x<left or p.x>right or p.y<top or p.y>bottom then return true end
+return p.x>=left+edge and p.x<=right-edge and p.y>=top+edge and p.y<=bottom-edge
+end
 local familyX,familyY,spacing=138,196,41
 local function snapshot(cam,t)
 local p=math.clamp((t-cam.start)/.17,0,1)
@@ -4793,8 +5120,11 @@ end
 cam.left=math.clamp(math.clamp(u,left+32,right-32)-cam.x*base*z,right-304*base*z,left)
 cam.top=math.clamp(math.clamp(v,top+32,bottom-32)-cam.y*base*z,bottom-380*base*z,top)
 end
+local function pickRadiusSquared(z)
+return(22/(z*base))^2
+end
 local function nearest(x,y,z,geo,sites,known)
-local best,dist=nil,(22/(z*base))^2
+local best,dist=nil,pickRadiusSquared(z)
 for i,s in ipairs(sites)do
 if s.retired or(known and not known[i])then continue end
 local u,v=geo.project(s)
@@ -4957,7 +5287,7 @@ cam.y=math.clamp((y-b)/(base*z),0,380)
 if z==cam.z and z>1 and step==0 then
 local speed=math.min(dt,.05)*14
 local function pan(at,lo,hi)
-return(math.max(0,lo+28-at)-math.max(0,at-hi+28))*speed
+return(math.max(0,lo+edge-at)-math.max(0,at-hi+edge))*speed
 end
 cam.left=math.clamp(l+pan(x,left,right),right-304*base*z,left)
 cam.top=math.clamp(b+pan(y,top,bottom),bottom-380*base*z,top)
@@ -5045,9 +5375,10 @@ write("Order raid",1081,286,328,gold,title)
 field("Crew reserves","$"..q.funds,344)
 field("Deployment","-$"..q.price,389)
 field("After deployment","$"..(q.funds-q.price),434)
-if q.message then body(q.message,494,rose,6)
+if q.extra and q.extra>0 then field("Extra guard posts","+"..q.extra,470)end
+if q.message then body(q.message,507,rose,6)
 else
-body("Your crew attacks immediately. Join them within six minutes or let them fight on their own.",494,white,5)
+body("Your crew attacks immediately. Join them within six minutes or let them fight on their own.",507,white,5)
 link("raid:send","Send raid",669,true)
 end
 link("raid:cancel","Cancel",720,false)
@@ -5112,18 +5443,21 @@ end
 end
 end
 end
-local function within(s)
-local x,y=geo.project(s)
-x=l+x*z y=b+y*z
-if x>=left and x<=right and y>=top and y<=bottom then return x,y end
-end
-local focus=if v.mapSite then v.mapSite.id else M.target(cam,geo,v.sites,v.known)
+local focus=v.mapSite and v.mapSite.id
+local dist=not focus and not cam.family and not cam.away and pickRadiusSquared(cam.z)
+local fx,fy
+local r=math.min(11,3+z*.69)
 for i,s in ipairs(v.sites)do
 if s.retired or(v.known and not v.known[i])then continue end
-local x,y=within(s)
-if not x then continue end
+local u,d=geo.project(s)
+if dist then
+local gap=(cam.x-u)^2+(cam.y-d)^2
+if gap<dist then focus,dist=i,gap end
+end
+local x,y=l+u*z,b+d*z
+if focus==i then fx,fy=x,y end
+if x<left or x>right or y<top or y>bottom then continue end
 local owner=v.atlas.owners[i]
-local r=math.min(11,3+z*.69)
 if v.atlas.moves[i]>0 then dot(x,y,r+3,white)end
 dot(x,y,r+1.9,ink)dot(x,y,r,colors[owner]or cream)
 if cam.family==owner then line(x-6,y-r-6,x+6,y-r-6,cream,3)end
@@ -5135,17 +5469,15 @@ label("?",x-13,if y<top+42 then y+12 else y-41,26,gold,face(28,2),.5)
 end
 end
 if v.mapPlayer then
-local x,y=within(v.mapPlayer)
-if x then M.player(x,y,t,line,dot)end
+local u,d=geo.project(v.mapPlayer)
+local x,y=l+u*z,b+d*z
+if x>=left and x<=right and y>=top and y<=bottom then M.player(x,y,t,line,dot)end
 end
-if focus then
-local x,y=within(v.sites[focus])
-if x then
-local r=math.min(11,3+z*.69)+6
+if fx and fx>=left and fx<=right and fy>=top and fy<=bottom then
+local ring=r+6
 for i=0,13 do
-local a=i*math.pi/7
-dot(x+r*math.cos(a),y+r*math.sin(a),if i%3==0 then 2.7 else 1.9,gold)
-end
+local angle=i*math.pi/7
+dot(fx+ring*math.cos(angle),fy+ring*math.sin(angle),if i%3==0 then 2.7 else 1.9,gold)
 end
 end
 image("tag2",26,17,207,105,1)
@@ -5235,6 +5567,23 @@ if line~="" then table.insert(lines,line)end
 return lines
 end
 
+local recent={}
+local cursor=1
+local function typeset(heading,text,headline,copy,width,headlineSize,copySize)
+for _,item in ipairs(recent)do
+if item.heading==heading and item.text==text
+and item.h==headlineSize and item.c==copySize then
+return item.headings,item.lines
+end
+end
+local headings,lines=wrap(heading,headline,width),wrap(text,copy,width)
+if#text+#heading<=2048 then
+recent[cursor]={heading=heading,text=text,headings=headings,lines=lines,h=headlineSize,c=copySize}
+cursor=cursor%12+1
+end
+return headings,lines
+end
+
 return function(v,rect,dot,line,label,face,paragraph,width,image,translate)
 translate=translate or function(s)return s end
 image("tag4",10,44,253,101,1)
@@ -5280,7 +5629,8 @@ if story.context then text..="  "..translate(story.context)end
 local heading=translate(title)
 local row=entries[i]
 if not row or row.heading~=heading or row.text~=text then
-row={heading=heading,text=text,headings=wrap(heading,headline,width),lines=wrap(text,copy,width)}
+local headings,lines=typeset(heading,text,headline,copy,width,headlineSize,copySize)
+row={heading=heading,text=text,headings=headings,lines=lines}
 entries[i]=row
 end
 local actions=i==v.history and(v.earlier or v.linkedStory)
@@ -5500,8 +5850,14 @@ local Crew=(function()
 return function(C,S)
 local loadModule=require
 local upgrade=Upgrades or loadModule("./upgrades")
+local pocket=if Extended then Extended.circumstances else loadModule("./circumstances")
 local M={limit=12,upgrades=upgrade,capacity=upgrade.capacity}
+local duty=if Extended then Extended.duty else loadModule("./duty")
+local gear=if Extended then Extended.guardGear else loadModule("./guardgear")
+duty.install(M,S)
+gear(M,S,C)
 local wage,signing=8,50
+local function cycleWage(w)return if w.options and w.options.sbWages then 0 else wage end
 local crew=C.player
 local function name(p)
 return if S.displayName then S.displayName(p)else p.name
@@ -5662,7 +6018,7 @@ end
 function M.equip(w,p,key,index,save)
 local current,site=M.find(w,p.uid)
 local item=if key=="style" then M.styles[index]elseif key=="arm" then M.arms[index]else nil
-if not item or current~=p or site~=0 or p.fallen or S.guard and S.guard.active()==p.uid then
+if not item or current~=p or site~=0 or p.fallen or S.guard and S.guard.active(p.uid)==p.uid then
 return false,"Choose an off-duty reserve."
 end
 if key=="arm" and upgrade.included(w,index)then return false,"Already included. Select Crew issue." end
@@ -5742,7 +6098,8 @@ end
 if not civil and not pool then return nil,"No longer in touch." end
 local p=if pool then pool[slot]else S.identity(w,owner,id)
 if p.fallen or p.due then return nil,"Unavailable." end
-return p,nil,pool,slot,if bond=="Ally" then 2 else 1
+local eager=S.enabled and S.enabled(w,"income")and pocket.eager(w,id)
+return p,nil,pool,slot,if bond=="Ally" or eager then 2 else 1
 end
 function M.offer(w,r)
 local p,reason,_,_,trust=candidate(w,r)
@@ -5779,13 +6136,16 @@ p.family,p.origin,p.look,p.tier,p.grudge=nil,nil,nil,nil,0
 p.oldRank,p.rankAt=nil,nil
 reserve(w,p,"Joined")
 w.signingFees=(w.signingFees or 0)+signing
-return say(w,name(p).." joined. $"..signing.." from operation income, then $"..wage.." per cycle.")
+return say(w,name(p).." joined. $"..signing.." from operation income, then $"..cycleWage(w).." per cycle.")
 end
 function M.release(w,id)
+if S.runs and S.runs.busy(w,id)then return false,"On a delivery. Wait for the courier to return." end
 local p,_,n=M.find(w,id)
 if not p then return false,"Select a recruit." end
 if not n then return false,"Recall this manager first." end
+if S.guard and S.guard.active(id)==id then return false,"Dismiss this bodyguard first." end
 if present(id)then return false,"Wait until the encounter ends." end
+p.guardReturn,p.guardStance=nil,nil
 table.remove(w.crew,n)
 if S.onCrew then S.onCrew(p,0,"Released")end
 return say(w,name(p).." left your crew.")
@@ -5794,6 +6154,7 @@ function M.protected(w,i)
 return w.hq==i and w.bases[i]~=nil and w.bases[i].owner==crew
 end
 function M.homeWait(w)
+if w.options and w.options.sbHome then return nil end
 local minutes=math.ceil(((w.homeMoveAt or 0)-w.world)/60)
 if minutes>0 then return string.format("%dh %02dm",math.floor(minutes/60),minutes%60)end
 return nil
@@ -5839,6 +6200,7 @@ if S.onPromotion then S.onPromotion(i,b.head,"Foreman")end
 end
 function M.defect(w,r)
 local id=r.uid
+if S.runs and S.runs.busy(w,id)then return nil end
 if r.dead then return false end
 if present(id)then return nil end
 local p,from,n=M.find(w,id)
@@ -5872,6 +6234,7 @@ elseif n then table.remove(w.crew,n)
 elseif base.head.uid==id then relieve(w,at)
 else S.replace(w,at,id)end
 if p.originCrew=="Civilian" then p.recruited=true end
+p.guardReturn,p.guardStance=nil,nil
 p.originCrew,p.trust,p.trustProgress,p.relief=nil,nil,nil,nil
 p.look,p.grudge,p.hurtAt=r.leaveModel or p.look,math.max(1,p.grudge),w.t
 if full then p=S.displace(w,at,p,target.owner)else S.contact(w,to,p)end
@@ -5879,8 +6242,9 @@ S.say(w,"Crew",name(p).." defected to "..C.groups[target.owner].label..".")
 return p,to
 end
 function M.postBlock(w,id,from,i)
+if S.runs and S.runs.busy(w,id)then return "On a delivery. Wait for the courier to return." end
 if from==i then return "Already managing this site." end
-if S.guard and S.guard.active()==id then return "Dismiss this bodyguard first." end
+if S.guard and S.guard.active(id)==id then return "Dismiss this bodyguard first." end
 return locked(w,i)or(from>0 and locked(w,from))
 or(present(id)and "Let this person leave the scene first.")
 end
@@ -5889,6 +6253,7 @@ local p,from,n=M.find(w,id)
 if not p then return false,"Select a recruit." end
 local why=M.postBlock(w,id,from,i)
 if why then return false,why end
+p.guardReturn,p.guardStance=nil,nil
 if from>0 then relieve(w,from)else table.remove(w.crew,n)end
 local b=w.bases[i]
 local prior=b.head
@@ -5923,6 +6288,7 @@ function M.dead(w,id)
 local p,_,n=M.find(w,id)
 if p then
 p.fallen=true
+p.guardReturn,p.guardStance=nil,nil
 if n then table.remove(w.crew,n)end
 end
 end
@@ -5931,7 +6297,8 @@ function M.guardHealth(p)
 local base=if p.trait=="Loyal" then 3 else 2
 return base+(math.clamp(p.trust or 1,1,5)-1)*.25
 end
-function M.guardAim(p,w)
+function M.guardAim(p,w,normal)
+if not normal and w and w.options and w.options.sbAim then return 100 end
 local base=if p.trait=="Bold" then 100 else 60+7*(math.clamp(p.trust or 1,1,5)-1)
 return upgrade.aim(w,base)
 end
@@ -5952,13 +6319,14 @@ if defending and p.trait=="Loyal" then n+=4 end
 if p.hurtAt and not p.lastWin and w.t-p.hurtAt<300 then n-=4 end
 return n
 end
+function M.multiplier(w)return if w.options and w.options.sbIncome then 2 else 1 end
 function M.output(w,i,p)
 local extra,points=0,0
 if p and p.originCrew and not p.fallen then
 local _,money,defense=M.role(p)
 extra,points=money,defense
 end
-return C.sites[i].rate+extra,points+(if M.protected(w,i)then 4 else 0)
+return(C.sites[i].rate+extra)*M.multiplier(w),points+(if M.protected(w,i)then 4 else 0)
 end
 function M.rate(w,i)
 local rate=M.output(w,i,manager(w.bases[i]))
@@ -5972,11 +6340,11 @@ if b.owner~=crew or C.sites[i].retired then continue end
 if manager(b)then count+=1 end
 if not b.vacantUntil and not b.tasks then gross+=M.rate(w,i)end
 end
-local wages=count*wage
+local wages=count*cycleWage(w)
 local net=math.max(0,gross-wages)
 local fees=(w.signingFees or 0)+(if preview then signing else 0)
 return{gross=gross,count=count,reserves=idle,wages=wages,net=net,fees=fees,
-next=math.max(0,net-fees),wage=wage,signing=signing}
+next=math.max(0,net-fees),wage=cycleWage(w),signing=signing}
 end
 function M.takeHome(w,gross,period,cycles,wages)
 if gross<=0 then return 0 end
@@ -5996,7 +6364,7 @@ w.wagePeriod=period
 end
 local fees=w.signingFees or 0
 w.signingFees=if fees>net then fees-net else nil
-return math.max(0,net-fees)
+return math.max(0,net-fees),gross-net
 end
 function M.defense(w,i)
 local b=w.bases[i]
@@ -6004,10 +6372,13 @@ if b.owner~=crew then return 0 end
 local _,points=M.output(w,i,manager(b))
 return points
 end
+function M.trustStep(w,i)
+return(if w.hq==i then 2 else 1)*(if w.options and w.options.sbTrust then 4 else 1)
+end
 function M.paid(w,i,elapsed)
 local p=manager(w.bases[i])
 if not p then return end
-local progress=(p.trustProgress or 0)+elapsed*(if w.hq==i then 2 else 1)
+local progress=(p.trustProgress or 0)+elapsed*M.trustStep(w,i)
 p.trust=math.min(5,p.trust+math.floor(progress/4))
 p.trustProgress=if p.trust<5 and progress%4>0 then progress%4 else nil
 if p.trust>=3 and not p.nickname and S.trusted then S.trusted(p)end
@@ -6018,7 +6389,7 @@ local amount=0
 for phase=1,5 do
 local span=elapsed
 if phase<5 and p and p.trust<5 then
-local step=if w.hq==i then 2 else 1
+local step=M.trustStep(w,i)
 span=math.clamp(math.ceil((4-(p.trustProgress or 0))/step),1,elapsed)
 end
 local rate=M.rate(w,i)
@@ -6036,14 +6407,18 @@ function M.settle(w,changes)
 local dates={}
 for period in pairs(changes)do table.insert(dates,period)end
 table.sort(dates)
-local rate,net=0,0
+local rate,net,withheld=0,0,0
 local wages=M.budget(w).wages
 for k=1,#dates-1 do
 local date,after=dates[k],dates[k+1]
 rate+=changes[date]
 local cycles=after-date
-if rate>0 then net+=M.takeHome(w,rate*cycles,after-1,cycles,wages)end
+if rate>0 then
+local take,paid=M.takeHome(w,rate*cycles,after-1,cycles,wages)
+net+=take withheld+=paid
 end
+end
+if withheld>0 then pocket.payroll(w,M.list,withheld)end
 return net
 end
 return M
@@ -6101,6 +6476,13 @@ end
 
 local function team(v,t,w,S,C,rt,journal)
 local pick=t.preview or t
+if t.cursor==8 or pick.tab==8 then
+local runs=S.runs.panel(w,pick.runs or{},rt)
+v.team={tab=8,cursor=t.cursor,runs=runs,at=math.clamp(pick.at or 1,1,#runs.rows),
+msg=t.msg,good=t.good,rows={},n=#runs.rows}
+v.nav="Run" v.primary="Select" v.back="Crew"
+return
+end
 if t.cursor==7 or pick.tab==7 then
 upgrades(v,t,w,S,C)
 return
@@ -6165,7 +6547,7 @@ v.hint="Left / Right   Choose action"
 end
 return v
 elseif v.tab==7 then
-if v.settings and not ui.features then
+if v.settings and not ui.features and not ui.sandbox then
 v.settings[1]={"Gameplay","Open","Choose which Perpetuity features are active in this campaign."}
 end
 return v
@@ -6186,7 +6568,10 @@ local pos=if prior then table.find(operations,prior)else ui.ops
 ui.ops=math.clamp(pos or 1,1,math.max(1,#operations))
 local selected=operations[ui.ops]
 v.sites=C.sites v.known=deps.known v.owners=deps.owners
-if rt.x and rt.y then v.mapPlayer={x=rt.x,y=rt.y}v.fog=rt.fog end
+if rt.x and rt.y then
+v.mapPlayer={x=rt.x,y=rt.y}
+if w.options.mapFog~=false then v.fog=rt.fog end
+end
 if not selected or prior and not pos then
 ui.team=nil ui.siteAction=nil ui.timeline=nil ui.routeWarning=nil
 if not ui.tabs then ui.atlas="owners" end
@@ -6200,7 +6585,7 @@ ui.team=nil ui.siteAction=nil
 end
 if selected and ui.siteAction==4 and w.bases[selected].owner=="Vacant" then ui.siteAction=nil end
 if ui.tabs or ui.atlas or not selected then
-v.atlas=S.city.overview(w,deps.known)
+v.atlas=if deps.currentAtlas then deps.currentAtlas()else S.city.overview(w,deps.known)
 v.back=if ui.tabs then "Close" elseif ui.atlas=="sites" then "Owners" else "Tabs"
 if not selected then
 v.foot="No known sites" v.hint="Explore to discover gang sites."
@@ -6224,7 +6609,7 @@ v.back="Map"
 if cl then
 local site=C.sites[cl.site]
 local left=math.max(0,math.ceil(cfg.exitRange-distance(rt.x,rt.y,rt.z,site)))
-v.progress=S.progress(cl)
+v.progress=S.progress(cl,w)
 v.exit=site.label.."   /   "..(if cl.tasks then "Finish site objectives ("..cl.tasks..")" else "Move "..left.." m farther away")
 end
 local rows=if cl then 7 else 8
@@ -6255,7 +6640,12 @@ end
 if ui.timeline then
 v.back="Sites"
 v.primary="GPS site"
-v.timeline=S.city.timeline(w,selected)
+if Extended and Extended.archive then
+v.timeline,v.totalPosts,ui.past=Extended.archive.site(w,selected,C,S.city.timeline,ui.past)
+v.firstPost=ui.past
+ui.older=math.max(0,v.totalPosts-6)
+if ui.older>0 then v.nav="History" end
+else v.timeline=S.city.timeline(w,selected)end
 v.lastHit=S.contracts.last(w,selected)
 for _,entry in ipairs(v.timeline)do
 local hidden=entry.uid~=0 and entry.uid==b.head.uid and not S.located(w,selected)
@@ -6290,13 +6680,20 @@ local id=S.teams[ui.fam]
 local f=w.families[id]
 local land={}
 for _,i in ipairs(S.command(w,id))do
-if S.mapKnown(w,i)then table.insert(land,i)end
+if S.mapVisible(w,i)then table.insert(land,i)end
 end
 if not table.find(land,ui.branch)then ui.branch=land[1]ui.treeFocus=false end
 v.kicker=string.format("FAMILY   %02d / %02d",ui.fam,#S.teams)
 v.title=C.groups[id].label
 local tree={id=id,crew=id==CREW,lieutenants=S.lieutenants(#land),selected=table.find(land,ui.branch or 0),posts={},pinned=rt.pin==ui.branch}
 v.tree=tree
+tree.canRecord=Extended and Extended.lineage and Extended.lineage.available(w)
+if tree.canRecord and ui.chronicle then
+tree.record=Extended.lineage.view(w,S,C,journal,id,ui.chronicle)
+tree.siteCount=#land
+v.kicker="FAMILY   /   HISTORY"
+v.primary="Return"
+end
 tree.profile=C.groups[id].profile
 tree.focus=ui.treeFocus
 tree.crewNote=if w.hq then "Home   /   "..C.sites[w.hq].label else "No home base selected"
@@ -6306,6 +6703,7 @@ if id~=CREW then
 local r=S.relation(w,id,CREW)
 tree.stance=(if r<=cfg.warLine then "At war" elseif r<=cfg.clashLine then "Hostile" else "Uneasy").." ("..r..")"
 end
+if tree.record then return v end
 for _,i in ipairs(land)do
 local b=w.bases[i]
 local known=b.head.due or S.located(w,i)

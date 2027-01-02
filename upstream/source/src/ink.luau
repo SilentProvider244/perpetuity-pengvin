@@ -16,7 +16,14 @@ local function mask(style,set,c)
         if not s then return end
         local a,w=s:byte(1,2)
         local pixels=s:sub(3):gsub(".",palette)
-        m={buffer.fromstring(pixels),(a-33)*(style%1000)/60,w-33,#pixels/4/(w-33)}
+        -- The baked font has generous ascender and descender space. Keep
+        -- the pen advance, but don't store or copy empty scanlines for each
+        -- occurrence of each glyph. The strip is cleared before composition.
+        local pitch=(w-33)*4
+        local first=pixels:find("[^%z]")
+        local top=if first then math.floor((first-1)/pitch) else 0
+        local bottom=if first then #pixels/pitch-math.floor((pixels:reverse():find("[^%z]")-1)/pitch) else 0
+        m={buffer.fromstring(pixels:sub(top*pitch+1,bottom*pitch)),(a-33)*(style%1000)/60,w-33,bottom-top,top}
         sheet[c]=m
     end
     return m
@@ -49,25 +56,76 @@ local function compose(pixels,t,base)
             if start<0 or start+m[3]>W then return false end
             local pitch=m[3]*4
             local size=math.min(m[3],math.round(x)-start)*4
-            local dest=(start+y*W)*4
-            for j=math.max(0,-y),math.min(m[4],H-y)-1 do
+            local gy=y+m[5]
+            local dest=(start+gy*W)*4
+            for j=math.max(0,-gy),math.min(m[4],H-gy)-1 do
                 buffer.copy(pixels,dest+j*W*4,m[1],j*pitch,size)
             end
         end
     end
     return true
 end
+-- The completed letter's two broken rings were 69 line submissions per
+-- frame. Rasterize their original radii, gaps and opacity at 2x once. One
+-- quadrant supplies the other three. Never touch the two letter textures.
+local function imprint()
+    local pixels=buffer.create(120*120*4)
+    local function paint(x,y,j,r,coverage)
+        if j==9 or (j==23 and r==27) then return end
+        local a=math.round(255*coverage*(.65+.09*(j%4)))
+        buffer.writeu32(pixels,(y*120+x)*4,0x091bc7+16777216*a)
+    end
+    for _,r in ipairs({22,27}) do
+        local thick=if r==27 then 3 else 1.5
+        local inside,outside=2*r-thick-.5,2*r+thick+.5
+        for y=0,math.floor(outside-.5) do
+            local v=y+.5
+            local lo=math.floor(math.sqrt(math.max(0,inside^2-v^2)))
+            local hi=math.floor(math.sqrt(outside^2-v^2))
+            for x=lo,hi do
+                local u=x+.5
+                local coverage=math.clamp(thick+.5-math.abs(math.sqrt(u*u+v*v)-2*r),0,1)
+                local j=1+math.floor(math.atan2(v,u)*18/math.pi)
+                paint(60+x,60+y,j,r,coverage)
+                paint(59-x,60+y,19-j,r,coverage)
+                paint(59-x,59-y,18+j,r,coverage)
+                paint(60+x,59-y,37-j,r,coverage)
+            end
+        end
+    end
+    return pixels
+end
 local Ink={}
 function Ink.bind(ui,front)
     if not (ui.canvas_create and ui.canvas_update and ui.canvas_draw and ui.canvas_destroy) then return end
     local slots={{},{}}
-    local pending,pixels,failed
+    local pending,pixels,failed,covered
+    local stamp,wanted,ready
+    local function dropStamp()
+        if stamp then pcall(ui.canvas_destroy,stamp) end
+        stamp,wanted,ready=nil,nil,false
+    end
+    local function prepareStamp()
+        local handle=ui.canvas_create(120,120)
+        if type(handle)~="number" or handle<=0 then return false end
+        stamp=handle
+        return ui.canvas_update(stamp,imprint())
+    end
+    local function seal(x,y,scale)
+        if ready==nil then wanted=true end
+        if not ready then return false end
+        local ok,shown=pcall(ui.canvas_draw,stamp,x-30*scale,y-30*scale,60*scale,60*scale)
+        ready=ok and shown==true
+        return ready
+    end
     local function release()
         for _,item in ipairs(slots) do
             for _,id in ipairs(item) do pcall(ui.canvas_destroy,id) end
             table.clear(item)
         end
-        pixels=nil pending=nil
+        dropStamp()
+        ready=nil
+        pixels=nil pending=nil covered=nil
     end
     local function prepare()
         local item=pending
@@ -76,7 +134,23 @@ function Ink.bind(ui,front)
         if not compose(pixels,item.layout,(k-1)*H) then
             item.unsupported=true pending=nil return
         end
-        if not item[k] then item[k]=ui.canvas_create(W,H) end
+        if not item[k] then
+            item[k]=ui.canvas_create(W,H)
+            -- The optional imprint never takes priority over readable
+            -- letters on a runner with only eight handles to spare.
+            if not item[k] and stamp then
+                dropStamp()
+                item[k]=ui.canvas_create(W,H)
+            end
+            -- A portrait, cursor or other live surface may leave enough
+            -- room for just one sheet. Transfer a compatible spare strip
+            -- instead of giving up on handwriting for the whole visit.
+            local back=slots[2]
+            if not item[k] and #back>0 then
+                item[k]=table.remove(back)
+                back.ready=math.min(back.ready,#back)
+            end
+        end
         if not item[k] or not ui.canvas_update(item[k],pixels) then
             failed="upload" pending=nil return
         end
@@ -91,9 +165,11 @@ function Ink.bind(ui,front)
         for k,item in ipairs(slots) do
             local old=item.layout
             if old and old.cache==t.cache and old.height==t.height and old.fontKey==t.fontKey
-                and old.measure==t.measure and item.ready==item.count then
+                and old.measure==t.measure and old.scale==t.scale and not item.unsupported then
                 slots[1],slots[k]=item,slots[1]
-                item.layout=t pending=nil return
+                item.layout=t
+                pending=if item.ready<item.count then item else nil
+                return
             end
         end
         slots[1],slots[2]=slots[2],slots[1]
@@ -109,24 +185,35 @@ function Ink.bind(ui,front)
     -- canvas falls back to the line renderer, without touching gameplay.
     local function stage(part)
         if part==1 and front then
-            local layout=front()
+            local layout,hidden=front()
             -- Keep the line fallback for the rest of this visit. A refused
             -- canvas can recover after leaving Contracts. Drop every stale
             -- handle before arming the next visit, never retry while reading.
             if not layout then
                 if failed=="upload" then release() failed=nil end
-                pending=nil return
+                wanted=nil pending=nil return
             end
             request(layout)
+            -- On the first frame of a shuffle the outgoing page still
+            -- completely covers the incoming ink. Split its four uploads
+            -- over two frames. An open page always gets both jobs in full.
+            covered=hidden and pending and pending.ready==0
         end
-        if pending then prepare() end
+        -- Never add a stamp upload to a cold letter. The line version
+        -- stays visible until a spare second-stage callback can bake it.
+        if part==2 and not pending and wanted then
+            wanted=nil
+            local ok,value=pcall(prepareStamp)
+            if ok and value==true then ready=true else dropStamp() end
+        end
+        if pending and not covered then prepare() end
         if pending then prepare() end
     end
     for part=1,2 do
         ui.on_hud(function()
             if not failed or (part==1 and failed=="upload") then
                 local ok=pcall(stage,part)
-                if not ok then failed=true pending=nil end
+                if not ok then failed="upload" pending=nil end
             end
         end)
     end
@@ -136,14 +223,14 @@ function Ink.bind(ui,front)
             if item.layout~=t or item.ready~=item.count then continue end
             local ox,oy=x-W*.5*scale,y-4*scale
             for k=1,item.count do
-                if not ui.canvas_draw(item[k],ox,oy+(k-1)*H*scale,W*scale,H*scale) then
-                    return false
-                end
+                local ok,shown=pcall(ui.canvas_draw,item[k],ox,oy+(k-1)*H*scale,W*scale,H*scale)
+                if not ok then failed="upload" pending=nil return false end
+                if not shown then return false end
             end
             return true
         end
         return false
     end
-    return {request=request,show=show,release=release}
+    return {request=request,show=show,release=release,seal=seal}
 end
 return Ink

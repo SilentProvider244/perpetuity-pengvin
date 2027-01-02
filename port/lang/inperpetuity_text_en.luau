@@ -3709,4 +3709,690 @@ of
 {1} hires
 {1} hire
 Triangle
+Defender 
+{1} is down. Move close and open Crew / Roster for first aid.{2}
+{1} is down. Automatic return turned off.
+reserve affinity
+Their assignment changed.
+Wait for them to arrive.
+Wait for this courier to return.
+Wait for them to be free.
+Unknown order.
+Wait until they are back on their feet.
+They won't take orders right now.
+Passenger window up.
+Passenger window unavailable.
+Passenger window down.
+ is holding fire.
+ can fire again.
+ will respond only to threats.
+ is back on regular duty.
+ is waiting here.
+ is following you.
+Waiting actor streamed out
+They left their post. Call them again when ready.
+ Automatic return off.
+No longer available for duty.
+Reserve unavailable
+Two bodyguards are already on duty.
+Killed their friend {1}
+{1} killed their friend.
+{1} killed their friend {2}
+{1} lost a friend to {2}.
+Their friend {1} blames you.
+Their friend {1} is in mourning.
+We're good. I still miss {1}.
+I remember {1}. You took a friend from me.
+{1} killed my friend {2}.
+You killed their friend 
+Lost a friend, 
+{1} / Remembers your help
+{1} / Favor returned
+Warned you about the raid on {1}
+Identified {1} at {2}
+{1}. {2} runs {3}.
+{1}. They brought your crew 6 supplies.
+You treated their wounds
+You saved them from an execution
+You helped them leave their gang
+You stopped a shakedown
+Short on cash
+Money set aside
+Getting by
+Recovery expenses
+Died before returning a favor
+Fell out with you
+Short on money, risked running from a collector
+Lost their spending money to a shakedown
+Crew wages
+Your payroll got them through a rough patch
+Bought six supplies for your crew
+Run
+FAMILY   /   HISTORY
+{1}   /   Family history
+{1}–{2} of {3}
+{1} in reserve{2}
+Fleet history
+Organization history
+Reserve changes and personal earnings
+Personal earnings
+Reserve ledger
+Runs
+Drug runs
+Invincible
+ + 2 guards
+ + 1 guard
+Vehicles
+Account
+Contacts
+Details
+Earlier hit
+Lead
+Finances
+Vehicle
+Vehicles  
+{1} killed {2}'s friend {3}.
+Short on cash. Your offer of steady work earned extra trust
+Y/Triangle
+On a delivery. Wait for the courier to return.
+{1}    /    {2}    /    {3} in reserve{4}
+{1}      Trust {2} / 5     Accuracy {3}
+Courier   /   
+  /  Fleet
+  /  History
+Newer
+Older
+Deposit
+Change   /   Balance
+     Invincible
+Two bodyguards on duty
+Suppressor
+Owned
+{1}     {2} or LT/L2 + D-pad Right
+Conversation
+Question
+Choose an active bodyguard.
+Two bodyguards already set to return.
+Will return in free roam.
+Automatic return off.
+Move cargo from owned operations to buyers, dispatch a courier or intercept a rival shipment.
+Tougher targets
+Extra protection for contract targets, their guards and gang bosses. Takes effect on the next spawn.
+Target routines
+Observe a target's stops and learn when to approach them.
+Lost bonus: {1}
+{1}Clean exit pending.
+${1} earned
+Search the area near {1}.
+Identify {1}. Use optics or get a clear look up close.
+Return to {1}'s last known location.
+Optional: watch {1} unseen for five seconds from 18 to 85 m.
+Target: {1}
+Story {1}
+{1} to check
+seen by the target or guards
+someone else was hurt
+wanted level gained
+over 90 seconds after contact
+bodyguard present
+unseen observation incomplete
+target was not identified first
+Both bonuses earned.
+Read the waiting offer in Contracts.
+stay unseen
+finish within 90 seconds
+avoid other casualties
+avoid wanted stars
+go alone
+. Bonus: 
+reload save
+Storage
+check disk and vise.log
+Check vise.ini [luau] max_storage_bytes = 1048576
+Controller
+keyboard only
+credits will queue
+reopen after reset
+Longest update {1} ms
+Ready
+Read ledger
+Factory muzzle could not be confirmed.
+Select an AZ1200, VF5 or Duke 556 first.
+Remove suppressor
+Buy suppressor
+Fit suppressor
+Kit or reserves changed. Review the price.
+Suppressor stored.
+Suppressor ready for the next call.
+Suppressor unavailable on this weapon. It stays in their kit.
+Follow the coffee run toward Sipster.
+Check the pumps for someone on the phone.
+Watch for a car circling the wash.
+Look for someone photographing the art.
+Check the cars near the charger.
+Look for a short test drive by the showroom.
+Watch for a warm-up on the way to the deli.
+Look for a tourist posing for selfies.
+Watch the short walk between cafe and shops.
+Look for a shopper comparing prices.
+Look for someone inspecting the bodywork.
+Watch for a lone rider testing a motorcycle.
+Watch for a selfie outside the tattoo shop.
+Look for someone comparing electronics.
+Watch the walk from deli to opera house.
+Watch for binoculars near the beach bar.
+Look for a boat north of the beach bar.
+Follow a takeout order toward Hyper Ink.
+Watch for a beach workout.
+Look for a smoke break outside the restaurant.
+Follow the pizza break down the block.
+Watch for someone heading to Blazed Burgers.
+Watch for a bagel run past Simply Sound.
+Look for someone photographing the theatre.
+Watch the walk between cocktail huts.
+Watch for a detour to Volcano Coffee.
+Watch for someone finishing a cold dessert.
+Watch the takeout line for a phone call.
+Look for a dancer near the bar.
+Watch for a food run toward the work site.
+Watch for a car circling the takeout spot.
+Watch for a drink on the waterfront.
+Look west for a boat passing the Anchor.
+Watch the tattoo shop for a smoke break.
+Look for a buyer checking the merchandise.
+Look for a party spilling outside.
+Watch the charter office for a clipboard.
+Watch the charter boat off the southeast shore.
+Look for someone plotting a paddle trip.
+Follow a snack run toward Nifty Threads.
+Watch for a stock check by the mini-mart.
+Look for someone pacing after a reading.
+Watch for a buyer pricing jewelry.
+Look for a traveler studying a road map.
+Watch for a motorcycle on the diner road.
+Look for a survey of the vineyard.
+Look up for a helicopter circling the vines.
+Watch for a spectator cheering by the tents.
+Watch the walk from tattoo shop to ShoreFront.
+Look for a shopper comparing game prices.
+Watch for someone checking a scorecard.
+Check the pumps for a driver planning a route.
+Watch for a car driving past the Xero pumps.
+Look for a wildlife spotter on the bank.
+Watch the swamp west of Sal's for an airboat.
+Look for a map reader by the hunting shop.
+Watch for a collector photographing antiques.
+Follow a snack break toward the mini-mart.
+Look for someone surveying the island.
+Look for a helicopter over the island.
+Watch for a drink and a view of the water.
+Look east for a boat passing the tiki bar.
+Watch for a stretch on the sand.
+Travelling alone.
+One guard.
+Count on two guards.
+Count on three guards.
+Count on four guards.
+{1} knows this route. Watch for a chance to draw them away.
+Suspicion {1}%   /   Drop back
+Waiting   /   {1}s
+Follow unseen   /   {1} of 2 stops
+Talk to {1}
+{1} are moving on {2} {3}
+{1} has nobody in charge.
+{1}   /   People
+No new raids from {1} unless you take one of their sites.
+The agreement ended when your crew took their site.
+That vacancy is no longer open.
+That officer has left the post.
+Followed their routine without being noticed.
+Following
+The route is blocked. Try again after they settle.
+No quiet route nearby. Try again after they move.
+That's close enough. Back off.
+Airborne
+On the water
+On the road
+Back off before they attack.
+Heading to a quiet spot
+Checking the route
+Staying put
+Routine known   /   Wait for the next stop
+Keep them in sight without being spotted.
+Approach on foot.
+I'll leave you to it.
+Your people and me. Can we leave it here?
+Personal truce
+Is something planned?
+Where would I find {1}?
+Which place has nobody in charge?
+Fair enough.
+Then remember me.
+They'll hold a grudge
+I was never here.
+Good. Look after yourself.
+I don't want any trouble. I'm on a break. Is that all right? Am I allowed a break?
+Take your time. I've a question.
+Break's over.
+If it's a quick one. And if you keep your voice down, and smile, like we're cousins.
+Okay. I'm going. I'm walking slowly, so you can see me doing it.
+Now laugh, like I said something funny.
+A truce. Yes. Can I tell people, or is it the quiet kind?
+I know who you are. My people know I'm here. That's not a threat, it's just true.
+I respect that. Can I ask you something?
+Your people aren't much.
+You can ask. If it hurts my people I won't say it. If it saves one of them, I might.
+You'd say that about somebody's family? I'll remember it. I remember everything about them.
+I told you so there's less blood. That's the only reason.
+You and me, then. I'll put my name to it. That's worth more than you think.
+You walked right up to me. Nobody walks right up to me. I like it. What do you want?
+Something you know.
+I wanted a closer look. Not much.
+Straight question gets a straight answer. One. I've got a reputation.
+Ha! Say it louder, there's people who missed it. I'll see you again.
+Tell them I said it. No, don't. No, tell them.
+Deal. Shake. Harder than that. Good.
+What? What are you looking at? Is it my jacket? Because I'll take it off and we'll see.
+It's a good jacket. Can I ask you something?
+It's a bad jacket.
+It is a good jacket. My girl picked it. Okay. Ask, before I get annoyed again.
+I knew it. I KNEW it was the jacket. You're on my list. I've got an actual list.
+Why'd I tell you that? You're easy to talk to. It's annoying.
+Fine. Truce. But if you say anything about the jacket, it's off.
+I've been working out what you'd ask me since you crossed the road. I've got it down to three.
+Then you'll have an answer ready.
+Guess again.
+I have. I'll give you one free, so you'll come back when it isn't.
+Then I was wrong. I don't like being wrong. I'll be sure to be right next time.
+That one's free. Next time bring something I don't know.
+That was my first guess, you know. I had it ready. Truce.
+You. I still sleep on the one side because of you. I've thought about what I'd say, and now it's gone.
+Say it badly, then.
+It was the job.
+I could finish it.
+You looked at me after. Everybody else just runs. I couldn't work out if that was better or worse.
+I'm sorry it was you.
+It was worse.
+It was my job, too. I was meant to stand by a door. That's all I'd done, that day. I'd stood by a door.
+Then let's both be done with it.
+Find another door.
+There it is. I wondered if I'd be scared. I'm mostly tired. You go first, or walk away.
+I'm walking.
+Another day.
+Okay. That's it, then. I had a whole speech. It had a part about my mother.
+Tell her it's finished.
+Look who it is. I told them you'd walk past and not shoot anybody, and they bet me. So thank you. I'm up forty dollars.
+What are people saying?
+Spend it on something stupid.
+For you? I'll say what I heard, and you'll say you heard it from a waiter.
+Just how you are.
+Nobody asks that. I'm all right. My feet hurt. You go on, you're ruining my reputation.
+That was the waiter, remember.
+Good waiter.
+Can I say something, and you don't turn around? My landlord changed the locks. I've been sleeping at the site. I check the doors anyway, so.
+Then the site's yours. Pick a room.
+They'll trust you more
+Sort it out on your own time.
+The one with no windows. Thank you. That sounds sad. It isn't, I'd love that one.
+It's yours.
+My nephew asked me for a job. With us. He's sixteen, and he's got my walk. I said I'd ask you. I want you to say no.
+No. Tell him it came from me.
+We could use him.
+He'll hate you for a year. I'll love you for it longer than that.
+I can live with a year.
+I hear you. I'll tell him you're full up. I've never lied to you before, so I'm saying it out loud.
+You're right. We're full.
+Fine.
+So I bet a guy I could eat eleven eggs. Then I bet him everything else. I'm telling you before he does, he's got a loud voice.
+How many did you eat?
+You'll work it off.
+Ten. TEN. It was the tenth that got me, it looked at me. I owe him two hundred and an apology to his cat.
+I'd have bet on you.
+Go and say sorry to the cat.
+I hit a guy. It was before work, so it doesn't count. He parked across my mom's drive. Now he's got a lawyer. For a NOSE.
+How's your mom?
+That one's yours.
+She made him soup. After! She's standing there with the soup, looking at me. I'd rather have the lawyer.
+Do what she'd do. Take him some.
+She's right, you know.
+Soup. To HIM. ...Okay. But I'm not blowing on it for him.
+That'd be going too far.
+I've been offered another job. Same work, other side, better boots. I thought you'd want to hear it before I decided not to.
+Why aren't you taking it?
+Then go.
+They asked me what I'd do for them. You've never asked. You just stand in front of me when it's loud. I noticed that. I notice things.
+I'll keep standing there.
+Don't make it a speech.
+No. I already said no, I just wanted to see your face. It moved. A little bit, on the left.
+It's an old injury.
+I'm glad you stayed.
+Can I ask you something odd? Before we go anywhere, my phone rings. No voice. Then we get there, and they're ready for us.
+How long before?
+You think it's one of us.
+An hour. Every time. I started writing it down. I haven't shown anybody but you, because I don't know who I'd be showing.
+Keep writing. Tell nobody.
+Give it a day
+I think it's somebody who knows what time we eat. That's a short list, and I like everyone on it.
+When does the phone ring?
+Leave it with me.
+I did something. I told each of them a different hour. Ice man, laundry, the kid with the food. One of them was wrong in the right way.
+Which hour came back?
+You should have asked me first.
+Then you'd have been on the list. You were on it. I took you off yesterday. I'm sorry, I was being thorough.
+Good. So who was it?
+The food. The kid only carries it, though. Somebody asks him what we ordered, and for how many, and when. He thinks it's a survey.
+Who asks him?
+I know the voice he described. I know it really well. Give me a day before I say it. If I say it, it's true.
+One day.
+It's my brother. He owes the wrong people. An office bought the debt, and all they want is when we eat. He cried. He's never cried in front of me.
+What do you want to do?
+What did they pay him?
+I want you to be angry, so I can be the other thing. He's my little brother. I taught him to swim. I'd take him to my aunt's, tonight.
+Take him. Tonight. We never knew.
+And the money he took?
+Five hundred. He hasn't spent it. It's in a sock. He kept the sock where he could see it.
+Take him to your aunt's. Keep the sock.
+He owes you an apology, not a debt.
+I'll drive him. I'll be back by morning. I'll be back every morning, boss, for as long as you want me.
+Drive carefully.
+Don't look at me. Look at the wall. My boss hasn't slept since spring. Last night, over dinner, there was a question: what would it take to stop?
+Stop what?
+Why tell me?
+Tell your boss to ask me.
+Because you're the only one who hasn't got a cousin in it. And because I'm the one who drives the boss home, and I'm tired of the radio being off.
+Stop the raids, you mean?
+All of it. The corners, the funerals. If it gets out that I said this, I'm the next funeral. Let me take it back to the boss. Give it a day.
+Take it back. I'll listen.
+I asked. You've got two questions to answer. Would you leave our dead alone? And would you come if we called? I'm to bring back exactly what you say.
+I've never bothered the dead.
+Depends who's calling.
+What do I get?
+We stop coming for your places. All of us. You'd get a night's sleep. The boss said to say it like that: a night's sleep.
+Then the answer's yes to both.
+I'll say it in your voice. I've been practicing it. Tomorrow, or the day after. Find one of us standing around. It might be me.
+I'll look for you.
+Ha. The boss will like that. That's almost word for word what the boss would say. Find one of us tomorrow. It might be me.
+It's yes. If you'll say yes. {1} won't plan new raids on you. If you take one of our places, it's over, and nobody will ever ask twice. That's all of it.
+Then it's yes.
+Stops new raids on you
+Why should I believe you?
+No. I'm not finished with you.
+You shouldn't. But the boss slept last night. I heard the snoring from the car. Nobody can fake that.
+No more raids from them
+Snoring's not enough.
+I'm going to turn the radio on, driving home. I don't even care what's playing.
+Turn it up.
+Then I'll leave it off. You know, I'd told my mother. I shouldn't have told her.
+No. You shouldn't.
+The phone rings an hour before every raid. Ask this guard again in a day.
+Someone is checking the crew's food orders. Ask this guard tomorrow.
+The guard's brother sold the schedule to work off a debt. He's leaving town.
+Their boss wants the war to stop. Speak to this family again in a day.
+The family is weighing your answer. Meet a member of this family tomorrow.
+You declined the family's offer of peace.
+Who runs one of your places?
+Already trusted
+Trust gains paused
+Officer marked on Map
+Raid report saved
+Vacancy reported
+I don't have anything new on that. What else?
+They'll remember this.
+No new raids   /   Existing orders still stand
+Lead saved in People
+See you around.
+{1}    /    Peak {2}    /    {3} gained    /    {4} lost
+First record
+Began tracking this organization
+New count
+Operations checked on loading the campaign
+Undiscovered site
+New boss
+New site leader
+Post vacated
+Last site lost
+Comeback
+First foothold
+Gained
+Gained  /  Peak territory
+ site now
+ sites now
+Back to details
+Earlier
+Job offer - {1} / ${2}
+Job offer
+Drug run
+Known sites
+Clear guidance
+Show the next contract step on the objective line when available. Story objectives take priority.
+Message position
+Top center
+Move brief alerts above the phone and away from interaction prompts.
+Route on acceptance
+Request GPS after accepting or respawning. Existing waypoints take priority.
+Job offers on map
+Select a waiting offer on GTA's map and move toward it to read the letter. Acceptance stays manual.
+Compatibility
+Select to check the VISE runtime, campaign storage, controller and payment support.
+Sandbox
+Optional assists for bodyguards, turf wars, cash and more. Each one starts off. Saved for this campaign.
+Fog of war
+Hide unexplored terrain on the Perpetuity map. Gang site markers are controlled separately.
+Show all gang sites
+Show every active site on the Perpetuity map, even in fog. Visits and leader intel still need to be earned.
+Separate copy
+{1} called in reinforcements after losing ground.
+Reinforced
+Extra guard posts
+Separate copy {1} reserved. Save GTA in the copy and reload it. This session still uses {2}.
+SQLite / automatic backups
+. Check PerpetuityStorage.asi, disk space and the database folder.
+. Check the runner's scripts/.data write access, disk space and VISE storage limit.
+For a copied Story save. Start a new, separate campaign and ledger. After confirming, save GTA in the copy and reload it. The original campaign stays intact.
+{1} left for {2}.
+Take a site producing {1} first.
+Heat {1}    /    {2} delivered    /    ${3} earned
+{1}  /  {2}  /  {3} left
+{1}    /    ${2} at {3}
+{1}   /   Loads hold up to 20 {2}.
+{1} supply {2}.
+{1} Select to change product.
+${1}   /   {2}% loss   /   {3}
+{1} takes half the pay. Only cargo is at risk.
+{1} have {2} {3}. Clear the site and collect on foot.
+{1} / {2}. Intercept in Crew > Runs within 15 minutes.
+{1} went with your last producer.
+{1} to {2}. Stop there for ${3}.
+Weed
+Pills
+Contraband
+Trap House
+Lab
+Meth
+Shipping
+Fishing
+Boatworks
+Boathouse
+Carrier Warehouse
+Cigar
+Safehouse
+Save failed. No change made.
+Run lost
+Delivered
+Recover
+Deliver
+Intercept
+Collect
+A delivery is still out.
+Hire a free reserve in Crew.
+Intercept the shipment at the marked site.
+Stop at the marked site to load the vehicle.
+Enable Operations, income and Drug runs in Gameplay.
+Delivery icon selected. Existing waypoints stay in place.
+The load will be lost. Select again to confirm.
+Run canceled.
+No active shipment at a known operation.
+No buyer available.
+No stock ready to load yet.
+Enable Operations, Operation income and Drug runs in Gameplay. Stock, cargo and delivery times are held.
+On hold
+Current loads are safe.
+A reserve can run one extra load while you drive.
+Clear the posted defenders, then walk up on foot. Get the load to the buyer by car.
+Stop in the loaded vehicle at the buyer. Lose any wanted level first.
+Drive to the site and stop for two seconds without a wanted level.
+Site no longer available
+Abandon load
+Cancel run
+Lose this cargo
+No charge
+Canceling after pickup loses the cargo.
+Weed grows
+Labs and trap houses
+Shipping, fishing and warehouses
+Product
+Buyer
+No source
+Demand here is down after your last sale. Select a new buyer or let demand recover.
+Select to cycle buyers. Longer trips into rival ground pay more. Heat raises the chance of losing a crew load.
+Drive myself
+No stock
+Load at your site. Stop at the buyer without a wanted level. Losing your car or going down costs the load.
+Send crew
+Courier out
+No free reserve
+Your courier returns automatically. Only one can be out at a time.
+Hire a free recruit or dismiss your bodyguard first.
+No shipment
+Discover rival producers for a chance to intercept their next shipment.
+Shipment
+Stock lost
+You went down.
+Run canceled
+The pickup is no longer available.
+The vehicle was destroyed.
+Parked cargo
+Return to your cargo. Park beside it to change vehicles.
+Stop beside the cargo to transfer it.
+Clear the shipment guards before collecting on foot.
+Exit the vehicle to take the shipment.
+Stop here in the driver's seat.
+Stop for two seconds to transfer the load.
+Lose the police before the handoff.
+Wait for the fighting to end.
+Stock changed. Cancel and select a new load.
+Loaded
+Courier unavailable.
+Cargo lost. Courier safe.
+Street encounters near gang territory only / {1}
+Worker leads / {1}
+Encounter held / no gang territory within 500 m / nearest {1}
+Encounter ground / {1}
+Older   {1}–{2} / {3}
+Campaign could not follow the save to {1}
+Unreadable People archive. Saves paused. Check vise.log.
+Cannot read this campaign. Check your Perpetuity backup.
+Cannot read archived news. Check your Perpetuity backup.
+Cannot read campaign news. Check your Perpetuity backup.
+Storage full.
+funeral / 
+Alone
+1 guard
+Cannot read campaign links. Check your Perpetuity backup.
+Keeping recent history
+Older entries are rotating to keep saving. See Options > Compatibility.
+Save space is tight
+Older history will rotate as needed. Back up scripts/.data before linking saves.
+Lure target away
+Contract summary
+Invincible guards
+Your two active bodyguards ignore new damage. This does not revive a fallen hire or protect guards posted at a site.
+Unlimited guard ammo
+Active bodyguards have unlimited ammunition and never reload. Resourceful guards keep their usual perk when you switch this off.
+Maximum guard accuracy
+Set both bodyguards to 100 accuracy. They still need a clear shot and respect Hold fire.
+Crew wins turf wars
+Your crew wins attacks and defenses when a turf war resolves, even off screen. Raid costs and actual casualties still count. Other gangs fight normally.
+Empty gang sites
+Skip regular garrisons on fresh visits. Leave and return to see the change. Battles, active claims, contract actors and GTA bystanders are left alone.
+Guaranteed takeovers
+Eligible takeovers succeed when you leave. You still need to defeat the leader or clear a vacant post and finish any site objectives.
+Double site income
+Owned sites earn twice their usual gross income on future cycles. Contracts and pending payments stay unchanged.
+Waive crew wages
+Skip wages on new pay cycles. Signing fees and amounts already due still apply.
+Fast manager Trust
+Managers gain Trust four times as fast on paid cycles. Home bonuses still apply. Trust stops at five.
+Move home anytime
+Skip the 24-hour wait between home moves. Sites in combat or changing hands stay locked.
+Reset sandbox
+Switch off all sandbox assists for this campaign. Earned money, Trust, territory and other progress stay saved.
+Reset
+Bodyguards
+Gang sites
+Saved for this campaign. Turning assists off keeps your progress.
+Short on cash, the local risked running. {1} collected nothing.
+Shakedown failed
+{1} killed {2}. Try {3}.
+Scouts
+Next gang war   /   {1}
+Leader in {1}
+no site
+{1} is watching {2}. Take out the lead scout to delay the raid by six hours.
+{1} delayed the raid on {2} until {3}.
+The no-raid agreement ended when you took their site.
+Rival scouts
+Scouts stopped
+Buy suppressor   /   {1}   /   ${2}?
+Follow
+Wait
+Waiting here
+Following you
+Wait keeps this guard here. Follow brings them back to you.
+Hold fire
+Keep weapons down
+Hold fire stops this guard from shooting. Turn it off to resume their usual orders.
+Defensive only
+Respond to attacks only
+Ignore passing rivals until someone attacks. Hold fire takes priority.
+Rejoin after load
+Remember this assignment
+Call this guard again when you load this campaign. Dismissing them cancels it.
+Passenger window
+Raise window
+Lower window
+Car seat required
+This passenger only
+Use the window beside this guard in a supported passenger seat.
+Return to reserve
+End this assignment. You can call them again from the roster.
+Passenger seat changed.
+On delivery
+Courier
+Turn off
+Turn on
+Use crew reserves to buy a suppressor for this hire and weapon.
+Dismiss one guard before calling another.
+Bring up to two reserves. Complete a contract together to earn Trust. Death is permanent.
+Issue orders or dismiss this guard. Complete a contract together to earn Trust.
+, trip {1}
+Lead car
+Escort
+an unknown site
+ Returning lead: 
+ New lead: 
+ Lead: 
+Convoy passenger
+Passenger on the way to
+Hit en route to
+Assigned
+Target aboard at
+Flying over
+Under way at
+Driving near
+Wrecked en route to
+Wrecked near
+You took the wheel en route to
+You took the wheel near
+Driver seen near
 ]==]

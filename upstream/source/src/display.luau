@@ -19,15 +19,20 @@ local colors={Crew=mint,S4S={1,.46,.73},M7={.99,.62,.26},Kingfishers={.27,.77,1}
     Guardia={.54,.62,1},Independent={.87,.86,.84},Vacant={.45,.52,.59}}
 -- Preserve family colors in mixed sentences, including both sides of disputes.
 local names={}
+-- A wall can repaint an unchanged caption hundreds of times. Cache both
+-- matches and misses. A rename or recolor invalidates the stored tints.
+local tagged,tagCount={},0
 function Display.useGroups(groups)
+    table.clear(tagged) tagCount=0
     if groups.Crew and groups.Crew.tint then colors.Crew=groups.Crew.tint end
     if groups.Crew and groups.Crew.crest then content.emblems.art.Crew=groups.Crew.crest end
     table.clear(names) names.s4s=colors.S4S
     for id,g in pairs(groups) do
-        if id~="Vacant" and colors[id] then names[g.label:lower()]=colors[id] end
+        if id~="Vacant" and colors[id] and g.label~="" then names[g.label:lower()]=colors[id] end
     end
 end
 local function mentions(s)
+    if tagged[s]~=nil then return tagged[s] end
     local lower=s:lower()
     local hits
     for name,color in pairs(names) do
@@ -43,12 +48,16 @@ local function mentions(s)
         end
     end
     if hits and #hits>1 then table.sort(hits,function(a,b) return a[1]<b[1] end) end
+    if #s<=384 then
+        if tagCount>=512 then table.clear(tagged) tagCount=0 end
+        tagged[s]=hits or false tagCount+=1
+    end
     return hits
 end
 local tabs={[1]="Contracts",[3]="Crew",[4]="Map",[5]="People",[6]="News",[7]="Options"}
 Display.order={1,3,4,5,6,7}
 Display.tabCount=#Display.order
-Display.noticeCount=4
+Display.noticeCount=2
 local portrait={}
 do
     local spans="__CONTACT_SPANS__"
@@ -64,7 +73,18 @@ do
 end
 local sites=components.siteView
 local shore,landColor,coastline,landBands=sites.shore,sites.land,sites.coastline,sites.bands
-local fontCache={}
+local fontCache,probes={},{}
+local fontHost,dispatch=nil,0
+-- A site card and two alerts can ask for the same strike many times in
+-- one pass. A font can still finish loading between consecutive frames.
+function Display.beginText(ui)
+    dispatch+=1
+    table.clear(probes)
+    if ui.load_font~=fontHost then
+        table.clear(fontCache)
+        fontHost=ui.load_font
+    end
+end
 -- Bound custom font requests on hosts with 32 slots. Common fixed section
 -- sizes draw as a single native line. Other sizes use the shared atlas.
 -- Share 30 sizes between the HUD, live wall and overview. Leave two for
@@ -79,7 +99,7 @@ local ladder={
 }
 local nativeSizes={
     [2]={[14]=true,[15]=true,[16]=true,[17]=true,[19]=true,[21]=true,[24]=true,[25]=true,[28]=true,[35]=true},
-    [3]={[41]=true},
+    [3]={[31]=true,[39]=true,[41]=true},
     [4]={[18]=true,[21]=true,[24]=true,[28]=true},
     [5]={[18]=true,[21]=true,[24]=true},
 }
@@ -112,7 +132,11 @@ local function font(ui,px,bold)
             if h and i*key>0 and d<128 and (not best or d<best) then id=h best=d end
         end
     end
-    if id and ui.measure_text("M",id)>0 then return id end
+    if id then
+        local m=probes[id]
+        if not m then m=ui.measure_text("M",id) probes[id]=m end
+        if m>0 then return id end
+    end
     return nil
 end
 
@@ -156,6 +180,73 @@ do
 end
 -- Cache fixed font units. The same word can be reused across letter sizes.
 local measures={}
+-- Built-in weights are measured at a fixed reference size on the wall.
+-- Never memoize a missed font or a pixel size tied to a previous viewport.
+local pixelsByStyle={[0]={},[1]={},[2]={}}
+local measureHost
+-- Retire a single measurement on insertion. Clearing all 512 at once
+-- made one new name force every other visible label through the host.
+local function stored(ring,widths,text)
+    local i=widths[text]
+    if i then ring.used[i]=true return ring.values[i] end
+end
+local function remember(ring,limit,widths,text,w)
+    local i=ring.at
+    -- Give hot labels a second chance. Bound the walk even when all entries
+    -- have been read since the last insertion.
+    for _=1,24 do
+        if not ring.used[i] then break end
+        ring.used[i]=nil
+        i=if i<limit then i+1 else 1
+    end
+    local old=ring.maps[i]
+    if old then old[ring.keys[i]]=nil end
+    widths[text]=i
+    ring.used[i],ring.values[i]=nil,w
+    ring.maps[i],ring.keys[i]=widths,text
+    ring.at=if i<limit then i+1 else 1
+end
+local pixelRing={at=1,maps={},keys={},used={},values={}}
+local function pixelWidth(measure,s,style)
+    if measureHost~=measure then
+        for _,cache in pairs(pixelsByStyle) do table.clear(cache) end
+        measureHost=measure
+        pixelRing={at=1,maps={},keys={},used={},values={}}
+    end
+    local cache=pixelsByStyle[style]
+    local w=stored(pixelRing,cache,s)
+    if w then return w end
+    w=measure(s,32,style)
+    if w and w>0 and #s<=384 then remember(pixelRing,640,cache,s,w) end
+    return w
+end
+-- Custom handles are asynchronous. Retry the initial measure on the next
+-- dispatch, then reuse successful metrics for this exact face and text.
+local strikes,widthRing={},{at=1,maps={},keys={},used={},values={}}
+local plateW,plateH,plateSize
+local function strikeWidth(ui,key,id,s,probe)
+    local cache=strikes[key]
+    if not cache or cache.id~=id or cache.host~=ui.measure_text or cache.probe~=probe then
+        cache={id=id,host=ui.measure_text,probe=probe,first=dispatch,widths={}}
+        strikes[key]=cache
+    end
+    local w=stored(widthRing,cache.widths,s)
+    if w then return w end
+    w=ui.measure_text(s,id)
+    if dispatch~=cache.first and w and w>0 and #s<=384 then
+        remember(widthRing,512,cache.widths,s,w)
+    end
+    return w
+end
+-- Negative handles separate HUD and Classic widths from the positive
+-- atlas-size keys. A missing custom face uses the current overlay font,
+-- whose measurements must never be reused as the requested face.
+local function surfaceWidth(ui,s,id)
+    if s=="" then return 0 end
+    if not id then return ui.measure_text(s,id) end
+    return strikeWidth(ui,if type(id)=="number" then -id else id,id,s,probes[id])
+end
+Display.surfaceWidth=surfaceWidth
 local function length(s,f)
     local cache=measures[f.style]
     if not cache or cache[1]>=640 then cache={0} measures[f.style]=cache end
@@ -171,31 +262,45 @@ local function length(s,f)
     cache[s]=n cache[1]+=1
     return n*f.size/60
 end
+-- For runners without canvas support keep a compact byte per glyph. A
+-- cached line is independent of scale, color and position during a shuffle.
+local encoded,encodedCount,slotBytes={},0,{}
+for c,i in pairs(slots) do slotBytes[c]=string.char(i) end
 local function paintText(ui,text,x,y,em,r,g,b,alpha,style,sw,sh)
     local a=advances[style]
     local k=em/40
     local top=y-10*k
     local path="InPerpetuityWalls/lettering.png"
     if top>=sh or top+64*k<=0 then return true end
-    for c in text:gmatch(glyph) do
-        local i=slots[c]
-        if not i then return false end
+    -- Only called for strings whose glyphs were validated by length().
+    local run=encoded[text]
+    if not run then
+        run=text:gsub(glyph,slotBytes)
+        if encodedCount>=320 then table.clear(encoded) encodedCount=0 end
+        if #text<=384 then encoded[text]=run encodedCount+=1 end
+    end
+    local push,draw,pop=ui.push_clip_rect,ui.draw_image,ui.pop_clip_rect
+    local cell=64*k
+    local d=math.max(0,top)
+    local h=math.min(sh,top+cell)-d
+    local atlasW,atlasH,origin=2048*k,1792*k,top-(style-2)*7*cell
+    for n=1,#run do
+        local i=string.byte(run,n)
         local left=x-8*k
         if left>=sw then break end
-        if i~=0 and i~=95 and left+64*k>0 then
-            local u,d=math.max(0,left),math.max(0,top)
-            ui.push_clip_rect(u,d,math.min(sw,left+64*k)-u,math.min(sh,top+64*k)-d)
-            local ok=ui.draw_image(path,left-(i%32)*64*k,top-(math.floor(i/32)+(style-2)*7)*64*k,
-                2048*k,1792*k,r,g,b,alpha)
-            ui.pop_clip_rect()
+        if i~=0 and i~=95 and left+cell>0 then
+            local u=math.max(0,left)
+            push(u,d,math.min(sw,left+cell)-u,h)
+            local ok=draw(path,left-(i%32)*cell,origin-math.floor(i/32)*cell,atlasW,atlasH,r,g,b,alpha)
+            pop()
             if not ok then return false end
         end
-        x+=(a:byte(i+1)-48)*em/60
+        x+=(string.byte(a,i+1)-48)*em/60
     end
     return true
 end
 local function drawPage(ui,v,angle,region)
-    if not v.open and not v.toast and not v.notices and not v.tags and not v.contact and not v.talk and not v.ask and not v.homeHint and not v.siteCard and not v.diagnostic then return end
+    if not v.open and not v.toast and not v.notices and not v.tags and not v.contact and not v.talk and not v.ask and not v.follow and not v.homeHint and not v.siteCard and not v.diagnostic and not v.specialHealth then return end
     local sw,sh=ui.viewport_size()
     if sw<320 or sh<200 then return end
     local scale=math.min(sw*.90/1440,sh*.845/900)
@@ -248,7 +353,9 @@ local function drawPage(ui,v,angle,region)
         return shown
     end
     local function image(name,x,y,w,h,a,tint,x1,y1,x2,y2)
-        if not x1 then return rawImage(name,x,y,w,h,a,tint) end
+        if a==0 or left+x*scale>=sw or top+y*scale>=sh or left+(x+w)*scale<=0 or top+(y+h)*scale<=0 then return true end
+        if not x1 or (x>=x1 and y>=y1 and x+w<=x2 and y+h<=y2) then return rawImage(name,x,y,w,h,a,tint) end
+        if x>=x2 or y>=y2 or x+w<=x1 or y+h<=y1 then return true end
         if not ui.push_clip_rect or not ui.pop_clip_rect then return false end
         ui.push_clip_rect(left+x1*scale,top+y1*scale,(x2-x1)*scale,(y2-y1)*scale)
         local ok=rawImage(name,x,y,w,h,a,tint,x1,y1,x2,y2)
@@ -257,6 +364,7 @@ local function drawPage(ui,v,angle,region)
     end
     local alpha=if v.open or v.talk then 1 else v.opacity or 1
     local function rect(x,y,w,h,c,r,a)
+        if a==0 or alpha==0 then return end
         if v.open and w>=105 and w>2*h then r=0 end
         local u,z=left+x*scale,top+y*scale
         local px,py=math.max(u,0),math.max(z,0)
@@ -266,7 +374,12 @@ local function drawPage(ui,v,angle,region)
     end
     local function dot(x,y,r,c) rect(x-r,y-r,r*2,r*2,c,r) end
     local function line(x,y,u,z,c,thick,opacity)
+        if opacity==0 or alpha==0 then return end
         x,y,u,z=left+x*scale,top+y*scale,left+u*scale,top+z*scale
+        if clip then
+            local pad=math.max(1,(thick or 1)*scale)
+            if (x < -pad and u < -pad) or (y < -pad and z < -pad) or (x>sw+pad and u>sw+pad) or (y>sh+pad and z>sh+pad) then return end
+        end
         if not clip and (math.min(x,u)<0 or math.max(x,u)>sw or math.min(y,z)<0 or math.max(y,z)>sh) then return end
         ui.draw_line(x,y,u,z,c[1],c[2],c[3],alpha*(opacity or 1),math.max(1,(thick or 1)*scale))
     end
@@ -290,7 +403,7 @@ local function drawPage(ui,v,angle,region)
     local translate=Locale.text
     local wallText=region or (v.canvas and textured)
     local pixels=wallText and ui.measure_text_px and ui.draw_text_px
-    local refs=region and {}
+    local refs=wallText and {}
     local function reference(f)
         local r=refs[f.style]
         if not r then
@@ -305,20 +418,21 @@ local function drawPage(ui,v,angle,region)
     end
     local function width(s,f,literal)
         if not literal then s=translate(s) end
-        if not wallText or not f then return ui.measure_text(s,f)/scale end
+        if not wallText or not f then return surfaceWidth(ui,s,f)/scale end
         if textured and f.style>=2 then
             local w=length(s,f)
             if w then return w end
         end
         if pixels and f.style<=1 then
-            local w=ui.measure_text_px(s,32,f.style)
+            local w=pixelWidth(ui.measure_text_px,s,f.style)
             if w and w>0 then return w*f.size/32 end
         end
         local r=reference(f)
         return ui.measure_text(s,r.id)*f.size/r.size
     end
     local function fit(s,span,f)
-        if width(s,f,true)<=span then return s end
+        local measured=width(s,f,true)
+        if measured<=span then return s,measured end
         local function shorten(n)
             while n>0 and n<#s and math.floor(string.byte(s,n+1)/64)==2 do n-=1 end
             return s:sub(1,n).."..."
@@ -380,9 +494,10 @@ local function drawPage(ui,v,angle,region)
         if not literal then s=translate(s) end
         -- Keep family-colored names legible on white selections in both palettes.
         local hits=if printing or c==ink or c==night or (c[1]<.19 and c[2]<.16) then nil else mentions(s)
-        s=fit(s,w,f)
-        local fixed=if wallText then width(s,f,true) else nil
-        if align then x+=(w-(fixed or width(s,f,true)))*align end
+        local measured
+        s,measured=fit(s,w,f)
+        local fixed=if wallText then measured or width(s,f,true) else nil
+        if align then x+=(w-(fixed or measured or width(s,f,true)))*align end
         local raster=f
         local offset=0
         local words=false
@@ -412,7 +527,7 @@ local function drawPage(ui,v,angle,region)
             words=clip and fixed>230 and size<target*.97 and s:find(" ",1,true)
         end
         local function draw(a,b,tone)
-            if b<a then return end
+            if b<a or alpha==0 or (a==b and s:byte(a)==32) then return end
             local px=x+(if a==1 then 0 else width(s:sub(1,a-1),f,true))
             local r,g,bv=tone[1],tone[2],tone[3]
             if printing then r,g,bv=0,0,0 end
@@ -427,11 +542,26 @@ local function drawPage(ui,v,angle,region)
                     if fontCache[key]==nil then font(ui,px,f.style) end
                     local id=fontCache[key]
                     if id then
-                        local actual=ui.measure_text(text,id)
+                        local actual=strikeWidth(ui,key,id,text)
                         local goal=fixed*scale
                         if actual and actual>0 and actual<=w*scale and math.abs(actual-goal)<=goal*.14 then
                             ui.draw_text(u+(goal-actual)*(align or 0),z,text,r,g,bv,alpha,id)
                             return
+                        end
+                    end
+                end
+                -- Dense maps used to submit one image and two scissor calls
+                -- per glyph if a condensed strike was unavailable. Prefer a
+                -- complete bold run when it fits, keeping hand-painted script
+                -- and tightly spaced labels on their original glyph sheet.
+                if f.style==2 and a==1 and b==#s and #text>1 then
+                    local em=f.size*scale
+                    local px=pixelWidth(ui.measure_text_px,text,2)
+                    if px and px>0 then
+                        local size=math.min(em,w*scale*32/px)
+                        if size>=em*.92 then
+                            local tx=u+(fixed*scale-px*size/32)*(align or 0)
+                            if ui.draw_text_px(tx,z+(em-size)*.5,text,size,r,g,bv,alpha,2,0) then return end
                         end
                     end
                 end
@@ -586,24 +716,32 @@ local function drawPage(ui,v,angle,region)
             if width(s,f)>span then f=face(math.max(18,size-4),style) end
             label(s,x,pos,span,tint,f,align)
         end
-        local state=if t.down==false then "Wounded" else "Incapacitated"
+        local state=if t.chat then "Conversation" elseif t.down==false then "Wounded" else "Incapacitated"
         fit(t.name,28,y-4,448,white,36,2)
         fit(t.group.."   /   "..t.rank,29,y+40,459,tone,25,2)
         fit(t.trait.."   /   "..state..(if t.motive then "   /   "..t.motive else ""),29,y+73,460,body,21,false)
-        local score=t.resolve or t.fear
-        label("Willingness",28,y+126,322,white,face(28,2))
-        label(score.." / 100",347,y+125,127,mint,face(28,2),1)
-        for i=1,20 do
-            local x=20+22.5*i
-            local active=score>=5*i-2
-            line(x-9,y+183,x-1,y+166,if active then mint else muted,if active then 6 else 2)
-        end
-        local mood=if t.fear>=80 then "Terrified" elseif t.fear>=55 then "Shaken" else "Guarded"
-        label("Fear  "..t.fear,28,y+202,125,gold,face(23,2))
-        fit(mood..(if t.cue then "  /  "..t.cue else ""),151,y+203,323,body,20,false,1)
-        fit("Trust   "..signed(t.trust or 0).."     /     Loyalty   "..signed(t.loyalty or 0),28,y+235,453,muted,20,false)
-        if t.sub and questioning[t.trait] and (t.actor.identity.tier or (t.trait~="Hotheaded" and t.trait~="Resourceful")) then
-            paragraph(questioning[t.trait],28,y+285,448,tone,face(22,true),26,2)
+        if t.chat then
+            if t.owner=="Crew" then
+                fit("Trust   "..(t.actor.identity.trust or 1).." / 5",28,y+126,448,mint,26,2)
+            end
+            local detail=t.items[t.row].note
+            if detail then paragraph(detail,28,y+180,448,tone,face(22,true),26,2) end
+        else
+            local score=t.resolve or t.fear
+            label("Willingness",28,y+126,322,white,face(28,2))
+            label(score.." / 100",347,y+125,127,mint,face(28,2),1)
+            for i=1,20 do
+                local x=20+22.5*i
+                local active=score>=5*i-2
+                line(x-9,y+183,x-1,y+166,if active then mint else muted,if active then 6 else 2)
+            end
+            local mood=if t.fear>=80 then "Terrified" elseif t.fear>=55 then "Shaken" else "Guarded"
+            label("Fear  "..t.fear,28,y+202,125,gold,face(23,2))
+            fit(mood..(if t.cue then "  /  "..t.cue else ""),151,y+203,323,body,20,false,1)
+            fit("Trust   "..signed(t.trust or 0).."     /     Loyalty   "..signed(t.loyalty or 0),28,y+235,453,muted,20,false)
+            if t.sub and questioning[t.trait] and (t.actor.identity.tier or (t.trait~="Hotheaded" and t.trait~="Resourceful")) then
+                paragraph(questioning[t.trait],28,y+285,448,tone,face(22,true),26,2)
+            end
         end
         local result=if t.sub then "One approach per encounter" else t.revealed or t.result
         if result then
@@ -682,12 +820,22 @@ local function drawPage(ui,v,angle,region)
             if pixels and ui.measure_text_px("M",px*z,style)>0 then return {size=px*z,style=style} end
             return font(ui,zoomFont(px*z/hudScale,style,hudScale),style)
         end
-        local function measure(s,f)
-            if type(f)=="table" and f.style then return ui.measure_text_px(s,f.size,f.style) end
-            return ui.measure_text(s,f)
-        end
         local title=strike(math.max(13,18*hudScale),1)
         local caption=strike(math.max(11,14*hudScale),0)
+        -- Use the bounded width cache on the live HUD only. Preview
+        -- strikes can change every frame while zooming on the wall.
+        local live=not (region or v.open or v.talk)
+        if live then
+            if sw~=plateW or sh~=plateH or size~=plateSize then
+                plateW,plateH,plateSize=sw,sh,size
+                strikes.name,strikes.caption=nil,nil
+            end
+        end
+        local function measure(s,f)
+            if type(f)=="table" and f.style then return ui.measure_text_px(s,f.size,f.style) end
+            if live and f then return strikeWidth(ui,if f==title then "name" else "caption",f,s) end
+            return ui.measure_text(s,f)
+        end
         local row=math.ceil(math.max(12,math.ceil(math.max(16,21*hudScale)*size))*z)
         local height=row*2+3
         local used={}
@@ -710,7 +858,8 @@ local function drawPage(ui,v,angle,region)
             local attitudeText=translate(t.disposition)
             local wa=measure(name,title)
             local wb=measure(if status then info..status else info,caption)
-            local wc=if attitudeText then measure(attitudeText,caption)+math.ceil(14*hudScale*size*z) else 0
+            local attitudeWidth=if attitudeText then measure(attitudeText,caption) else 0
+            local wc=if attitudeText then attitudeWidth+math.ceil(14*hudScale*size*z) else 0
             local half=math.min((sw-16)/2,math.ceil(math.max(wa,wb+wc)/2)+6)
             local x,y=t.x*sw,t.y*sh-lift
             if region and (x-half<4 or x+half>sw-4 or y-height-5<4 or y>sh-4) then continue end
@@ -748,7 +897,7 @@ local function drawPage(ui,v,angle,region)
             if status then
                 tagText(status,px+(wb-wc)/2-measure(status,caption),py+row,woundedYellow,caption)
             end
-            if attitudeText then tagText(attitudeText,px+(wb+wc)/2-measure(attitudeText,caption),py+row,attitude(t.disposition),caption) end
+            if attitudeText then tagText(attitudeText,px+(wb+wc)/2-attitudeWidth,py+row,attitude(t.disposition),caption) end
             if t.job and t.focus and x>15 and x<sw-15 and y>2 and y<sh-10 then
                 for _,d in ipairs({-1,1}) do ui.draw_line(x+7*d*size,y,x,y+5*size,gold[1],gold[2],gold[3],alpha,2*size) end
             end
@@ -758,12 +907,18 @@ local function drawPage(ui,v,angle,region)
         local p=v.contact
         local x,y=.86*sw,.953*sh
         local f=face(20,true)
-        reserve(x-math.max(ui.measure_text(p.name,f),ui.measure_text(p.disposition or "",face(18))),y-24*scale,44*scale)
-        tagText(p.name,x-ui.measure_text(p.name,f),y-24*scale,white,f)
-        f=face(18)
-        if p.disposition then tagText(p.disposition,x-ui.measure_text(p.disposition,f),y,attitude(p.disposition),f) end
+        local g=p.disposition and face(18)
+        local wa=surfaceWidth(ui,p.name,f)
+        local wb=if p.disposition then surfaceWidth(ui,p.disposition,g) else 0
+        reserve(x-math.max(wa,wb),y-24*scale,44*scale)
+        tagText(p.name,x-wa,y-24*scale,white,f)
+        if p.disposition then tagText(p.disposition,x-wb,y,attitude(p.disposition),g) end
     end
     local function alerts()
+        if v.specialHealth then
+            Extended.tactics.meter(v.specialHealth,rect,label,face,ink,white,gold,red)
+            reserve(left+565*scale,top+42*scale,34*scale)
+        end
         if v.homeHint then
             local h=v.homeHint
             local f=face(25,2)
@@ -782,8 +937,8 @@ local function drawPage(ui,v,angle,region)
             label(prompt,x-span*.5,y,span,white,f,.5)
             if h.progress then line(x-span*.48,y+33,x+span*(h.progress-.5)*.96,y+33,mint,4) end
         end
-        if v.ask then
-            local prompt="Question     "..v.ask.." or LT/L2 + D-pad Right"
+        if v.ask or v.follow then
+            local prompt=if v.ask then (v.askVerb or "Question").."     "..v.ask.." or LT/L2 + D-pad Right" else v.follow
             local f=face(21,true)
             local span=width(prompt,f)+36
             left=sw-(span+29)*scale
@@ -791,7 +946,7 @@ local function drawPage(ui,v,angle,region)
             reserve(left,top,46*scale)
             label(prompt,0,11,span,white,f,.5)
         end
-        local bottom=if v.contact or v.ask then 242 else 36
+        local bottom=if v.contact or v.ask or v.follow then 242 else 36
         if v.diagnostic then
             left=sw-477*scale
             top=sh-(bottom+120)*scale
@@ -811,10 +966,11 @@ local function drawPage(ui,v,angle,region)
         end
         local notices=v.notices or (v.toast and {v.toast})
         if not notices then return end
-        Notices.draw(notices,Display.noticeCount,bottom,face,width,rect,line,label,paragraph,badge,
+        local head=if v.topMessages then (if v.specialHealth then .19 else .065) else .235
+        Notices.draw(notices,Display.noticeCount,0,face,width,rect,line,label,paragraph,badge,
             function(w,offset,h,opacity,dx)
-                left=sw-(w+29-dx)*scale
-                top=sh-offset*scale
+                left=if v.topMessages then (sw-w*scale)/2 else sw-(w+29-dx)*scale
+                top=sh*head+(offset-h)*scale
                 alpha=opacity
                 reserve(left,top,h*scale)
             end)
@@ -829,7 +985,7 @@ local function drawPage(ui,v,angle,region)
     end
     if v.canvas then
         return Yard.canvas(ui,v,angle,drawPage,personnel.pointer.regions,personnel.pointer.hub,tabs,Display.order,
-            rect,dot,line,label,face,image,control,baseScale)
+            rect,dot,line,label,face,image,control,baseScale,sw,sh)
     end
     if v.live and v.live.show then
         Yard.live(v.live,sw,sh,scale,left,top,line,label,face)
@@ -849,7 +1005,7 @@ local function drawPage(ui,v,angle,region)
         if width(text,f)>span then f=heading(math.max(17,math.floor(size*span/width(text,f)))) end
         label(text,x,y,span,fg,f,align)
     end
-    if region then Yard.ink(v,region.id,line,image)
+    if region then Yard.ink(v,region.id,line,image,ui,left,top,scale)
     else Yard.section(v,tabs,rect,dot,line,label,face,image,-left/scale,-top/scale,sw/scale,sh/scale) end
     if v.explore then
         personnel.paintMap.explore(v,rect,line,dot,image,label,face,sites,colors,0,0,1440,900,control,width,paragraph)
@@ -887,7 +1043,7 @@ local function drawPage(ui,v,angle,region)
                 return v.studio.draw(v.likeness,left+1208*scale,top+146*scale,190*scale,250*scale)
             end
             return false
-        end,questioning)
+        end,questioning,region and clip and ui.draw_line,left,top,scale)
     end
     top-=62*scale
     if v.alert then
@@ -1383,17 +1539,19 @@ function Display.prepareInk(view)
             if not n then valid=false return 0 end
             return n
         end
-        local q=modules.paperWall.typeset(v,lettering,advance,Locale.text,1)
+        local q=modules.paperWall.typeset(v,lettering,advance,Locale.text,1,true)
         if not valid then
             if v.scroll then v.scroll.layout=nil end
             return
         end
         v.typeset=q
     end
-    return v.typeset.layout
+    local stack=v.stack
+    return v.typeset.layout,stack and stack.previous and stack.flip==v.wallTime
 end
 
 function Display.draw(ui,v,angle)
+    Display.beginText(ui)
     if v.open or v.talk then personnel.pointer.register(v) end
     if v.canvas then drawPage(ui,v,angle)
     else personnel.yard.transition(ui,v,angle,drawPage) end

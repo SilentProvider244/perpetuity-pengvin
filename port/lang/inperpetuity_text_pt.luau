@@ -3709,4 +3709,690 @@ de
 {1} contratados
 {1} contratado
 Triângulo
+Defensor 
+{1} caiu. Chegue perto e abra Bando / Membros para os primeiros socorros.{2}
+{1} caiu. Retorno automático desligado.
+afinidade da reserva
+O posto dessa pessoa mudou.
+Espere a pessoa chegar.
+Espere este mensageiro voltar.
+Espere a pessoa ficar livre.
+Ordem desconhecida.
+Espere a pessoa ficar de pé.
+Não vai aceitar ordens agora.
+Vidro do carona levantado.
+Vidro do carona indisponível.
+Vidro do carona abaixado.
+ está segurando o fogo.
+ pode atirar de novo.
+ só vai reagir a ameaças.
+ voltou ao serviço normal.
+ está esperando aqui.
+ está seguindo você.
+A pessoa em espera saiu da área carregada
+Saiu do posto. Chame de novo quando quiser.
+ Retorno automático desligado.
+Não está mais disponível para o serviço.
+Reserva indisponível
+Já há dois guarda-costas em serviço.
+Matou {1}, amizade dessa pessoa
+{1} matou uma amizade dessa pessoa.
+{1} matou {2}, amizade dessa pessoa
+{1} perdeu uma amizade para {2}.
+{1}, amizade dessa pessoa, culpa você.
+{1}, amizade dessa pessoa, está de luto.
+Estamos de boa. Ainda sinto falta de {1}.
+Eu lembro de {1}. Você me tirou uma amizade.
+{1} matou {2}, alguém que eu amava.
+Você matou uma amizade: 
+Perdeu uma amizade, 
+{1} / Lembra da sua ajuda
+{1} / Favor retribuído
+Avisou sobre o ataque a {1}
+Identificou {1} em {2}
+{1}. {2} comanda {3}.
+{1}. Trouxeram 6 suprimentos ao seu bando.
+Você tratou os ferimentos
+Você salvou essa pessoa de uma execução
+Você ajudou essa pessoa a sair da gangue
+Você impediu uma extorsão
+Sem grana
+Dinheiro guardado
+Se virando
+Despesas de recuperação
+Morreu antes de retribuir um favor
+Rompeu com você
+Sem grana, arriscou fugir de um cobrador
+Perdeu o dinheiro numa extorsão
+Salários do bando
+Seu pagamento segurou as pontas
+Comprou seis suprimentos para o bando
+Entrega
+FAMÍLIA   /   HISTÓRIA
+{1}   /   História da família
+{1}-{2} de {3}
+{1} na reserva{2}
+Histórico da frota
+Histórico da organização
+Reservas e ganhos pessoais
+Ganhos pessoais
+Livro de reservas
+Entregas
+Rotas de drogas
+Invencível
+ + 2 guardas
+ + 1 guarda
+Veículos
+Conta
+Contatos
+Detalhes
+Golpe anterior
+Pista
+Finanças
+Veículo
+Veículos  
+{1} matou {3}, amizade de {2}.
+Sem grana. Sua oferta de trabalho fixo rendeu mais confiança
+=
+Em uma entrega. Espere o mensageiro voltar.
+{1}    /    {2}    /    {3} na reserva{4}
+{1}      Confiança {2} / 5     Precisão {3}
+Mensageiro   /   
+  /  Frota
+  /  Histórico
+Recentes
+Antigos
+Depositar
+Troco   /   Saldo
+     Invencível
+Dois guarda-costas em serviço
+Silenciador
+Comprado
+{1}     {2} ou LT/L2 + D-pad direita
+Conversa
+Pergunta
+Escolha um guarda-costas ativo.
+Dois guarda-costas já vão voltar.
+Vai voltar no modo livre.
+Retorno automático desligado.
+Leve cargas dos seus pontos a compradores, mande um mensageiro ou intercepte um carregamento rival.
+Alvos mais duros
+Proteção extra para alvos de contrato, seus guardas e chefes de gangue. Vale no próximo surgimento.
+Rotinas dos alvos
+Observe as paradas do alvo e aprenda quando se aproximar.
+Bônus perdido: {1}
+{1}Falta sair sem rastros.
+${1} ganhos
+Procure na área perto de {1}.
+Identifique {1}. Use óptica ou olhe bem de perto.
+Volte ao último local conhecido de {1}.
+Opcional: observe {1} sem ser visto por cinco segundos, de 18 a 85 m.
+Alvo: {1}
+História {1}
+{1} a verificar
+visto pelo alvo ou pelos guardas
+outra pessoa se feriu
+nível de procurado ganho
+mais de 90 segundos após o contato
+guarda-costas presente
+observação oculta incompleta
+alvo não foi identificado antes
+Os dois bônus conquistados.
+Leia a oferta em espera em Contratos.
+não ser visto
+terminar em 90 segundos
+evitar outras vítimas
+evitar estrelas de procurado
+ir só
+. Bônus: 
+recarregue o save
+Armazenamento
+confira o disco e o vise.log
+Verifique vise.ini [luau] max_storage_bytes = 1048576
+Controle
+só teclado
+créditos vão para a fila
+reabra após reiniciar
+Atualização mais longa {1} ms
+Pronto
+Ler registro
+Não deu para confirmar a boca de fábrica.
+Escolha antes uma AZ1200, VF5 ou Duke 556.
+Tirar silenciador
+Comprar silenciador
+Colocar silenciador
+Kit ou reservas mudaram. Confira o preço.
+Silenciador guardado.
+Silenciador pronto para a próxima chamada.
+Silenciador indisponível nesta arma. Continua no kit.
+Siga a busca por café rumo ao Sipster.
+Veja nas bombas se há alguém ao telefone.
+Fique de olho num carro rondando o lava-rápido.
+Procure alguém fotografando a arte.
+Olhe os carros perto do carregador.
+Procure um test drive curto perto da loja.
+Fique de olho num aquecimento a caminho da deli.
+Procure um turista fazendo selfies.
+Observe a caminhada curta entre o café e as lojas.
+Procure alguém comparando preços.
+Procure alguém examinando a lataria.
+Fique de olho em alguém só testando uma moto.
+Fique de olho numa selfie no estúdio de tatuagem.
+Procure alguém comparando eletrônicos.
+Observe o trajeto da deli até a ópera.
+Fique de olho em binóculos perto do bar da praia.
+Procure um barco ao norte do bar da praia.
+Siga um pedido para viagem rumo à Hyper Ink.
+Fique de olho num treino na praia.
+Procure uma pausa para fumar fora do restaurante.
+Siga a pausa da pizza pelo quarteirão.
+Veja se alguém vai à Blazed Burgers.
+Fique de olho numa busca por bagel pela Simply Sound.
+Procure alguém fotografando o teatro.
+Observe o trajeto entre as cabanas de drinques.
+Fique de olho num desvio até a Volcano Coffee.
+Procure alguém terminando uma sobremesa gelada.
+Observe a fila para viagem atrás de uma ligação.
+Procure alguém dançando perto do bar.
+Fique de olho numa busca por comida rumo à obra.
+Fique de olho num carro rondando o delivery.
+Fique de olho em um drinque na orla.
+Olhe a oeste por um barco passando pelo Anchor.
+Observe o estúdio de tatuagem na pausa do cigarro.
+Procure um comprador conferindo a mercadoria.
+Procure uma festa que transbordou para fora.
+Veja se há uma prancheta no escritório de fretes.
+Observe o barco fretado na costa sudeste.
+Procure alguém planejando um passeio de caiaque.
+Siga uma busca por lanche rumo à Nifty Threads.
+Fique de olho numa contagem de estoque no mercadinho.
+Procure alguém andando inquieto após uma leitura.
+Fique de olho em um comprador avaliando joias.
+Procure um viajante estudando um mapa rodoviário.
+Fique de olho numa moto na estrada da lanchonete.
+Procure uma vistoria do vinhedo.
+Olhe para cima: um helicóptero ronda as vinhas.
+Fique de olho em alguém torcendo junto às tendas.
+Observe o trajeto da tatuagem até a ShoreFront.
+Procure alguém comparando preços de jogos.
+Fique de olho em alguém conferindo um placar.
+Veja nas bombas um motorista planejando a rota.
+Fique de olho num carro passando pelas bombas Xero.
+Procure um observador de animais na margem.
+Observe o pântano a oeste do Sal's atrás de um aerobarco.
+Procure alguém lendo um mapa perto da loja de caça.
+Fique de olho em alguém fotografando antiguidades.
+Siga uma pausa do lanche rumo ao mercadinho.
+Procure alguém examinando a ilha.
+Procure um helicóptero sobre a ilha.
+Fique de olho em um drinque com vista para a água.
+Olhe a leste por um barco passando pelo bar tiki.
+Fique de olho em alguém se alongando na areia.
+Viajando só.
+Um guarda.
+Conte com dois guardas.
+Conte com três guardas.
+Conte com quatro guardas.
+{1} conhece esta rota. Fique de olho numa chance de afastar essa pessoa.
+Suspeita {1}%   /   Recue
+Esperando   /   {1}s
+Siga sem ser visto   /   {1} de 2 paradas
+Falar com {1}
+{1} estão indo para cima de {2} {3}
+{1} está sem ninguém no comando.
+{1}   /   Pessoas
+Nada de novos ataques de {1}, a não ser que você tome um ponto deles.
+O acordo acabou quando seu bando tomou o ponto deles.
+Essa vaga não está mais aberta.
+Esse oficial deixou o posto.
+Você seguiu a rotina sem ser notado.
+Seguindo
+Rota bloqueada. Tente depois que a pessoa parar.
+Sem rota discreta por perto. Tente depois que a pessoa andar.
+Já está perto demais. Recue.
+No ar
+Na água
+Na estrada
+Recue antes que ataquem.
+Indo para um lugar discreto
+Conferindo a rota
+Parado no lugar
+Rotina conhecida   /   Espere a próxima parada
+Não perca de vista nem deixe que vejam você.
+Chegue a pé.
+Vou deixar você à vontade.
+Sua gente e eu. Podemos deixar por isso mesmo?
+Trégua pessoal
+Tem algo planejado?
+Onde eu acho {1}?
+Qual lugar está sem ninguém no comando?
+Justo.
+Então lembre de mim.
+Vão guardar rancor
+Eu nunca estive aqui.
+Ótimo. Se cuide.
+Não quero confusão. Estou na minha pausa. Pode ser? Eu posso ter uma pausa?
+Sem pressa. Tenho uma pergunta.
+Acabou a pausa.
+Se for rapidinho. E se você falar baixo e sorrir, como se a gente fosse primo.
+Tá bom. Estou indo. Vou andando devagar, para você ver.
+Agora ri, como se eu tivesse dito algo engraçado.
+Trégua. Sim. Posso contar pra alguém ou é daquelas quietas?
+Sei quem você é. Minha gente sabe que estou aqui. Não é ameaça, é só verdade.
+Respeito isso. Posso perguntar uma coisa?
+Sua gente não é grande coisa.
+Pode perguntar. Se ferrar minha gente, não falo. Se salvar alguém deles, talvez.
+Você diz isso da família dos outros? Vou lembrar. Eu lembro de tudo deles.
+Contei para ter menos sangue. É o único motivo.
+Você e eu, então. Ponho meu nome nisso. Vale mais do que você pensa.
+Você veio direto até mim. Ninguém vem direto até mim. Gostei. O que você quer?
+Algo que você sabe.
+Eu queria olhar de perto. Não é grande coisa.
+Pergunta direta, resposta direta. Uma. Tenho uma reputação.
+Ha! Fala mais alto, tem gente que não ouviu. A gente se vê.
+Diz que fui eu que falei. Não, não diz. Não, diz sim.
+Fechado. Aperta. Mais forte. Isso.
+O quê? Está olhando o quê? É a minha jaqueta? Porque eu tiro e a gente vê.
+É uma boa jaqueta. Posso perguntar uma coisa?
+É uma jaqueta ruim.
+É uma boa jaqueta, sim. Minha garota escolheu. Tá. Pergunta, antes que eu me irrite de novo.
+Eu sabia. EU SABIA que era a jaqueta. Você está na minha lista. Eu tenho uma lista de verdade.
+Por que eu contei isso? É fácil falar com você. Irrita.
+Tá. Trégua. Mas se você falar da jaqueta, acabou.
+Desde que você atravessou a rua, penso no que vai me perguntar. Reduzi a três.
+Então a resposta já está pronta.
+Tenta de novo.
+Já tenho. Dou uma de graça, para você voltar quando não for.
+Então errei. Não gosto de errar. Da próxima eu acerto.
+Essa é de graça. Na próxima, traga algo que eu não saiba.
+Esse foi meu primeiro palpite, sabia? Já estava pronto. Trégua.
+Você. Ainda durmo de um lado só por sua causa. Pensei no que ia dizer, e agora sumiu.
+Então diga mal dito mesmo.
+Era o serviço.
+Eu podia terminar.
+Você olhou para mim depois. Os outros só correm. Não sei se foi melhor ou pior.
+Sinto muito que tenha sido você.
+Foi pior.
+Era meu serviço também. Era para eu ficar numa porta. Só fiz isso naquele dia. Fiquei numa porta.
+Então vamos os dois encerrar isso.
+Arrume outra porta.
+Aí está. Achei que ia sentir medo. Estou é com cansaço. Vá você primeiro, ou vá embora.
+Vou embora.
+Outro dia.
+Tá. É isso, então. Eu tinha um discurso inteiro. Uma parte era sobre minha mãe.
+Diga a ela que acabou.
+Olha quem é. Apostaram que você não passaria sem atirar em alguém. Valeu. Ganhei quarenta dólares.
+O que andam falando?
+Gaste com alguma besteira.
+Para você? Falo o que ouvi, e você diz que ouviu de um garçom.
+Só como você está.
+Ninguém pergunta isso. Estou bem. Meus pés doem. Vai lá, você está queimando meu filme.
+Foi o garçom, lembra.
+Bom garçom.
+Posso falar uma coisa sem você se virar? O senhorio trocou a fechadura. Ando dormindo no ponto. Confiro as portas mesmo, então.
+Então o ponto é seu. Escolha um quarto.
+Vão confiar mais em você
+Resolva isso no seu tempo livre.
+O sem janelas. Obrigado. Parece triste. Não é, eu ia adorar esse.
+É seu.
+Meu sobrinho me pediu emprego. Com a gente. Tem dezesseis e anda igual a mim. Falei que ia perguntar. Quero que você diga não.
+Não. Diga que fui eu que neguei.
+A gente podia usar ele.
+Vai odiar você por um ano. Eu vou te amar por isso bem mais tempo.
+Um ano eu aguento.
+Entendi. Digo que o bando está cheio. Nunca menti para você, então estou dizendo em voz alta.
+Você tem razão. Estamos cheios.
+Tá bom.
+Apostei que comia onze ovos. Depois apostei todo o resto. Estou contando antes dele, que fala alto.
+Quantos você comeu?
+Você vai pagar com trabalho.
+Dez. DEZ. Foi o décimo que me pegou, ele olhou pra mim. Devo duzentos a ele e desculpas ao gato.
+Eu teria apostado em você.
+Vá pedir desculpas ao gato.
+Bati num cara. Foi antes do serviço, não conta. Estacionou na garagem da minha mãe. Agora tem advogado. Por um NARIZ.
+Como está sua mãe?
+Essa é problema seu.
+Ela fez sopa pra ele. Depois! Ficou ali com a sopa, me olhando. Preferia o advogado.
+Faça o que ela faria. Leve um pouco pra ele.
+Ela tem razão, sabe.
+Sopa. Pra ELE. ...Tá. Mas não vou assoprar pra ele.
+Aí seria demais.
+Me ofereceram outro emprego. Mesmo serviço, outro lado, botas melhores. Achei que você ia querer saber antes de eu recusar.
+Por que você não aceita?
+Então vá.
+Perguntaram o que eu faria por eles. Você nunca perguntou. Só fica na minha frente quando o bicho pega. Eu reparo nas coisas.
+Vou continuar ficando.
+Não faça discurso.
+Não. Já recusei, só queria ver sua cara. Ela mexeu. Um pouquinho, do lado esquerdo.
+É uma lesão antiga.
+Que bom que você ficou.
+Posso perguntar uma coisa estranha? Antes de sairmos, meu telefone toca. Nenhuma voz. Aí chegamos e estão esperando a gente.
+Quanto tempo antes?
+Você acha que é um de nós.
+Uma hora. Toda vez. Comecei a anotar. Só mostrei a você, porque não sei para quem eu estaria mostrando.
+Continue anotando. Não conte a ninguém.
+Dar um dia
+Acho que é alguém que sabe a que horas a gente come. É uma lista curta, e gosto de todos nela.
+Quando o telefone toca?
+Deixe comigo.
+Fiz uma coisa. Dei a cada um uma hora diferente. Moço do gelo, lavanderia, menino da comida. Um errou do jeito certo.
+Qual hora voltou?
+Devia ter me perguntado antes.
+Aí você estaria na lista. Você estava. Tirei ontem. Desculpe, fiz um trabalho minucioso.
+Ótimo. Então quem foi?
+A comida. O menino só leva. Alguém pergunta a ele o que pedimos, para quantos e quando. Ele acha que é pesquisa.
+Quem pergunta?
+Conheço a voz que ele descreveu. Conheço muito bem. Me dê um dia antes de dizer. Se eu disser, vira verdade.
+Um dia.
+É meu irmão. Deve às pessoas erradas. Um escritório comprou a dívida e só quer saber quando a gente come. Ele chorou. Nunca chorou na minha frente.
+O que você quer fazer?
+Quanto pagaram a ele?
+Quero que você fique com raiva, para eu ser o contrário. É meu irmãozinho. Ensinei a nadar. Eu levava para a casa da minha tia, hoje.
+Leve. Hoje. A gente nunca soube.
+E o dinheiro que recebeu?
+Quinhentos. Não gastou. Está numa meia. Deixou a meia onde pudesse ver.
+Leve para a sua tia. Fique com a meia.
+Ele deve um pedido de desculpas, não uma dívida.
+Eu levo. Volto de manhã. Volto toda manhã, chefe, enquanto você me quiser.
+Dirija com cuidado.
+Não olhe para mim. Olhe para a parede. Quem me chefia não dorme desde a primavera. Ontem, no jantar, perguntou: o que seria preciso para parar?
+Parar o quê?
+Por que me contar?
+Mande quem chefia você vir me perguntar.
+Porque só você não tem um primo nisso. E porque sou eu quem leva quem me chefia para casa, e cansei do rádio desligado.
+Parar os ataques, você diz?
+Tudo. As esquinas, os funerais. Se vazar que eu disse isso, o próximo funeral é meu. Me deixe levar de volta. Dê um dia.
+Leve de volta. Vou ouvir.
+Perguntei. São duas perguntas. Você deixaria nossos mortos em paz? E viria se a gente chamasse? Tenho que levar exatamente o que você disser.
+Nunca mexi com os mortos.
+Depende de quem chama.
+O que eu ganho?
+A gente para de ir atrás dos seus lugares. Todos nós. Você teria uma noite de sono. Me mandaram dizer assim: uma noite de sono.
+Então a resposta é sim para as duas.
+Vou dizer com a sua voz. Ando ensaiando. Amanhã, ou depois. Ache alguém nosso por aí. Pode ser eu.
+Vou procurar você.
+Ha. Vão gostar dessa. É quase palavra por palavra o que diriam lá. Ache alguém nosso amanhã. Pode ser eu.
+É sim. Se você disser sim. {1} não vão planejar novos ataques. Se você tomar um lugar nosso, acabou, e ninguém pergunta duas vezes. É só isso.
+Então é sim.
+Impede novos ataques a você
+Por que eu acreditaria em você?
+Não. Ainda não acabei com você.
+Não devia. Mas quem me chefia dormiu ontem à noite. Ouvi o ronco do carro. Isso ninguém finge.
+Sem mais ataques deles
+Ronco não basta.
+Vou ligar o rádio na volta. Nem ligo para o que estiver tocando.
+Aumente o volume.
+Então deixo desligado. Sabe, eu tinha contado para minha mãe. Não devia.
+Não. Não devia.
+O telefone toca uma hora antes de cada ataque. Pergunte a este guarda de novo em um dia.
+Alguém está olhando os pedidos de comida do bando. Pergunte a este guarda amanhã.
+O irmão do guarda vendeu os horários para quitar uma dívida. Vai deixar a cidade.
+Quem chefia quer o fim da guerra. Fale com essa família de novo em um dia.
+A família avalia sua resposta. Encontre alguém da família amanhã.
+Você recusou a oferta de paz da família.
+Quem comanda um dos seus lugares?
+Já há confiança
+Ganho de confiança pausado
+Oficial marcado no mapa
+Relato de ataque salvo
+Vaga informada
+Não tenho novidade sobre isso. O que mais?
+Vão lembrar disso.
+Sem novos ataques   /   Ordens já dadas continuam
+Pista salva em Pessoas
+A gente se vê.
+{1}    /    Auge {2}    /    {3} ganhos    /    {4} perdidos
+Primeiro registro
+Passou a acompanhar esta organização
+Nova contagem
+Pontos conferidos ao carregar a campanha
+Ponto não descoberto
+Novo chefe
+Nova liderança no ponto
+Posto vago
+Último ponto perdido
+Retorno
+Primeira base
+Ganho
+Ganho  /  Auge do território
+ ponto agora
+ pontos agora
+Voltar aos detalhes
+Anterior
+Oferta de serviço - {1} / ${2}
+Oferta de serviço
+Rota de drogas
+Pontos conhecidos
+Orientação clara
+Mostra o próximo passo do contrato na linha de objetivo quando der. Objetivos da história têm prioridade.
+Posição das mensagens
+Topo central
+Põe os alertas breves acima do celular e longe dos avisos de interação.
+Rota ao aceitar
+Marca o GPS ao aceitar ou renascer. Marcadores já definidos têm prioridade.
+Ofertas no mapa
+Escolha uma oferta no mapa do GTA e vá até ela para ler a carta. Aceitar é manual.
+Compatibilidade
+Selecione para conferir o VISE, o armazenamento da campanha, o controle e o suporte a pagamentos.
+Sandbox
+Ajudas opcionais para guarda-costas, guerras, dinheiro e mais. Todas começam desligadas. Salvo nesta campanha.
+Névoa de guerra
+Oculta terreno inexplorado no mapa do Perpetuity. Marcadores de pontos de gangue são à parte.
+Mostrar todos os pontos
+Mostra todo ponto ativo no mapa do Perpetuity, mesmo na névoa. Visitas e informações do líder ainda se conquistam.
+Cópia separada
+{1} pediu reforços depois de perder terreno.
+Reforçado
+Postos de guarda extras
+Cópia separada {1} reservada. Salve o GTA na cópia e recarregue. Esta sessão ainda usa {2}.
+SQLite / backups automáticos
+. Verifique PerpetuityStorage.asi, o espaço em disco e a pasta do banco de dados.
+. Verifique a escrita em scripts/.data do runner, o espaço em disco e o limite de armazenamento do VISE.
+Para um save de História copiado. Comece campanha e registro novos e separados. Após confirmar, salve o GTA na cópia e recarregue. A campanha original fica intacta.
+{1} saiu para {2}.
+Tome antes um ponto que produza {1}.
+Procurado {1}    /    {2} entregues    /    ${3} ganhos
+{1}  /  {2}  /  faltam {3}
+{1}    /    ${2} em {3}
+{1}   /   Cargas levam até 20 {2}.
+{1} suprimento de {2}.
+{1} Selecione para trocar o produto.
+${1}   /   perda de {2}%   /   {3}
+{1} fica com metade do pagamento. Só a carga corre risco.
+{1} têm {2} {3}. Limpe o ponto e colete a pé.
+{1} / {2}. Intercepte em Bando > Entregas em 15 minutos.
+{1} se foi com seu último produtor.
+{1} para {2}. Pare lá por ${3}.
+Erva
+Comprimidos
+Contrabando
+Boca de fumo
+Laboratório
+Metanfetamina
+Transporte
+Pesca
+Estaleiro
+Casa de barcos
+Armazém de cargas
+Charuto
+Esconderijo
+Falha ao salvar. Nada mudou.
+Carga perdida
+Entregue
+Recuperar
+Entregar
+Interceptar
+Coletar
+Ainda há uma entrega em andamento.
+Contrate uma reserva livre em Bando.
+Intercepte o carregamento no ponto marcado.
+Pare no ponto marcado para carregar o veículo.
+Ative Pontos, renda e Rotas de drogas em Jogabilidade.
+Ícone de entrega selecionado. Seus marcadores continuam.
+A carga será perdida. Selecione de novo para confirmar.
+Entrega cancelada.
+Nenhum carregamento ativo em um ponto conhecido.
+Nenhum comprador disponível.
+Ainda não há estoque para carregar.
+Ative Pontos, Renda dos pontos e Rotas de drogas em Jogabilidade. Estoque, carga e prazos ficam retidos.
+Em espera
+As cargas atuais estão seguras.
+Uma reserva pode levar uma carga extra enquanto você dirige.
+Elimine os defensores e vá a pé. Leve a carga ao comprador de carro.
+Pare no veículo carregado junto ao comprador. Despiste a polícia antes.
+Dirija até o ponto e pare por dois segundos sem nível de procurado.
+Ponto não está mais disponível
+Abandonar carga
+Cancelar entrega
+Perder esta carga
+Sem custo
+Cancelar após a coleta perde a carga.
+Plantações de erva
+Laboratórios e bocas de fumo
+Transporte, pesca e armazéns
+Produto
+Comprador
+Sem origem
+A procura aqui caiu após a última venda. Escolha outro comprador ou espere a procura voltar.
+Selecione para alternar compradores. Viagens longas em área rival pagam mais. O nível de procurado eleva o risco do bando perder a carga.
+Eu dirijo
+Sem estoque
+Carregue no seu ponto. Pare no comprador sem nível de procurado. Perder o carro ou cair custa a carga.
+Enviar bando
+Mensageiro fora
+Sem reserva livre
+Seu mensageiro volta sozinho. Só um pode sair por vez.
+Contrate um recruta livre ou dispense seu guarda-costas antes.
+Sem carregamento
+Descubra produtores rivais para poder interceptar o próximo carregamento deles.
+Carregamento
+Estoque perdido
+Você caiu.
+Entrega cancelada
+A coleta não está mais disponível.
+O veículo foi destruído.
+Carga estacionada
+Volte à sua carga. Estacione ao lado para trocar de veículo.
+Pare ao lado da carga para transferir.
+Elimine os guardas da carga antes de coletar a pé.
+Saia do veículo para pegar o carregamento.
+Pare aqui no banco do motorista.
+Pare por dois segundos para transferir a carga.
+Despiste a polícia antes da entrega.
+Espere a luta acabar.
+O estoque mudou. Cancele e escolha outra carga.
+Carregado
+Mensageiro indisponível.
+Carga perdida. Mensageiro a salvo.
+Encontros de rua só perto de território de gangue / {1}
+Pistas de operários / {1}
+Encontro retido / sem território de gangue a 500 m / mais perto {1}
+Área de encontro / {1}
+Antigos   {1}-{2} / {3}
+A campanha não conseguiu acompanhar o save até {1}
+Arquivo de Pessoas ilegível. Salvamento pausado. Veja o vise.log.
+Não dá para ler esta campanha. Confira seu backup do Perpetuity.
+Não dá para ler as notícias arquivadas. Confira seu backup do Perpetuity.
+Não dá para ler as notícias da campanha. Confira seu backup do Perpetuity.
+Armazenamento cheio.
+funeral de / 
+Só
+1 guarda
+Não dá para ler os vínculos da campanha. Confira seu backup do Perpetuity.
+Mantendo histórico recente
+Registros antigos são descartados para continuar salvando. Veja Opções > Compatibilidade.
+Pouco espaço de save
+O histórico antigo será descartado quando preciso. Faça backup de scripts/.data antes de vincular saves.
+Atrair o alvo para longe
+Resumo do contrato
+Guardas invencíveis
+Seus dois guarda-costas ativos ignoram novos danos. Não revive quem caiu nem protege guardas postados em um ponto.
+Munição ilimitada dos guardas
+Guarda-costas ativos têm munição infinita e não recarregam. Guardas engenhosos mantêm a vantagem ao desligar.
+Precisão máxima dos guardas
+Os dois guarda-costas ficam com precisão 100. Ainda precisam de linha de tiro e respeitam Segurar fogo.
+Bando vence as guerras
+Seu bando vence ataques e defesas quando a guerra se resolve, mesmo fora da tela. Custos e baixas ainda contam. Outras gangues lutam normalmente.
+Pontos sem guardas
+Pula a guarnição comum em novas visitas. Saia e volte para ver. Batalhas, tomadas ativas, atores de contrato e civis do GTA não mudam.
+Tomadas garantidas
+Tomadas elegíveis dão certo quando você sai. Ainda é preciso derrotar o líder ou limpar o posto vago e cumprir os objetivos do ponto.
+Renda em dobro
+Seus pontos rendem o dobro do valor bruto nos próximos ciclos. Contratos e pagamentos pendentes não mudam.
+Sem salários do bando
+Pula salários em novos ciclos. Luvas e valores já devidos continuam valendo.
+Confiança rápida
+Gerentes ganham Confiança quatro vezes mais rápido em ciclos pagos. Bônus de casa valem. Confiança para em cinco.
+Mudar de casa quando quiser
+Pula a espera de 24 horas entre mudanças. Pontos em combate ou trocando de dono continuam bloqueados.
+Redefinir sandbox
+Desliga todas as ajudas sandbox nesta campanha. Dinheiro, Confiança, território e outros progressos continuam salvos.
+Redefinir
+Guarda-costas
+Pontos de gangue
+Salvo nesta campanha. Desligar as ajudas mantém seu progresso.
+Sem grana, a pessoa do local arriscou fugir. {1} não levou nada.
+Extorsão fracassada
+{1} matou {2}. Tente {3}.
+Olheiros
+Próxima guerra de gangues   /   {1}
+Líder em {1}
+nenhum ponto
+{1} está de olho em {2}. Derrube o olheiro principal para atrasar o ataque em seis horas.
+{1} atrasou o ataque a {2} até {3}.
+O acordo de não atacar acabou quando você tomou o ponto deles.
+Olheiros rivais
+Olheiros detidos
+Comprar silenciador   /   {1}   /   ${2}?
+Seguir
+Esperar
+Esperando aqui
+Seguindo você
+Esperar mantém este guarda aqui. Seguir o traz de volta para você.
+Segurar fogo
+Manter armas baixas
+Segurar fogo impede este guarda de atirar. Desligue para voltar às ordens normais.
+Só defesa
+Reagir só a ataques
+Ignora rivais de passagem até alguém atacar. Segurar fogo tem prioridade.
+Voltar após carregar
+Lembrar deste posto
+Chama este guarda de novo ao carregar esta campanha. Dispensar cancela.
+Vidro do carona
+Subir vidro
+Baixar vidro
+Precisa de banco no carro
+Só este carona
+Use o vidro ao lado deste guarda em um banco de carona compatível.
+Voltar à reserva
+Encerra este posto. Você pode chamar de novo pelos membros.
+Banco do carona mudou.
+Em entrega
+Mensageiro
+Desligar
+Ligar
+Usa as reservas do bando para comprar um silenciador para este contratado e esta arma.
+Dispense um guarda antes de chamar outro.
+Leve até duas reservas. Conclua um contrato juntos para ganhar Confiança. A morte é permanente.
+Dê ordens ou dispense este guarda. Conclua um contrato juntos para ganhar Confiança.
+, viagem {1}
+Carro da frente
+Escolta
+um ponto desconhecido
+ Liderança de volta: 
+ Nova liderança: 
+ Liderança: 
+Carona no comboio
+De carona a caminho de
+Atacado a caminho de
+Designado a
+Alvo a bordo em
+Sobrevoando
+Em andamento em
+Dirigindo perto de
+Destruído a caminho de
+Destruído perto de
+Você pegou o volante a caminho de
+Você pegou o volante perto de
+Motorista visto perto de
 ]==]

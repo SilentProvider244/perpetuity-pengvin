@@ -30,7 +30,20 @@ replace controller.luau 'tabs="L1/R1",stick="R3"}' 'tabs="L1/R1",switch="Y/Trian
 replace runtime.luau '"Q","E",9,"F2"}' '"Q","E",9,48,"F2"}'
 replace config.luau 'key = "F3"' 'key = "F1"'
 replace people.luau 'or "F3"' 'or "F1"'
-replace runtime.luau 'Check InPerpetuity.asi and the VISE log.' 'Load a Story Mode save.'
+replace runtime.luau 'Waiting for a Story tag. Check your VISE version and storage.' 'Waiting for a story slot. Load a Story Mode save.'
+# The campaign stays in VISE's script storage, where every save of this port keeps it: the original moved it into a database its Windows plugin writes.
+replace runtime.luau '    if nativeHost or testBridge then
+' '    if testBridge then
+'
+# PengVIn tells the script which save is loaded. Nothing is written into the save itself.
+replace campaigntags.luau '        return gen,tag
+' '        return gen
+'
+replace campaigntags.luau '        if err or (tag~=nil and not valid(tag)) then return gen,nil,"Unreadable Story tag. Reload this save before continuing." end
+' ''
+replace campaigntags.luau '        return api and type(api.save_set)=="function" and store and type(store.set)=="function"
+' '        return false
+'
 # The "Pay earnings into BuckMe" and panel switches of the mod settings
 replace runtime.luau '        events.on("inperpetuity.bank.ready",function(msg)' '        events.on("inperpetuity.settings",function(r)
             if type(r)=="table" and type(r.bank)=="boolean" then cfg.bank=r.bank cfg.fade=r.fade end
@@ -108,8 +121,11 @@ p=sys.argv[1]; t=open(p,encoding='utf-8',newline='').read()
 t,n=re.subn(r', -- \w+ +(-- vise-validate: model-hash)',r', \1',t); assert n>=8,n
 open(p,'w',encoding='utf-8',newline='').write(t)
 P
+replace markers.luau '    local delivery,retryLoad
+' ''
 replace markers.luau '    local function stockParent(id)
 ' '    local near=false
+    local delivery,retryLoad
     local function stockParent(id)
 '
 replace markers.luau '        if id=="Aid" or id=="Encounter" then return objective end
@@ -121,8 +137,10 @@ replace markers.luau '    function m.update(w,pin,x,y,actor,tx,ty,tz,focus)
         near=not near
         for _,r in pairs(funerals) do remove(r) end
         table.clear(funerals)
-        m.approach() m.encounter() clearEscort() m.clearLeader() m.resetSites() showZone() radius(0)
+        m.approach() m.encounter(nil,nil) clearEscort(1) clearEscort(2) m.clearLeader() m.resetSites() showZone(nil) radius(0)
         remove(contract) contract=nil
+        remove(waiting) waiting=nil offerAt=nil
+        remove(delivery) delivery=nil retryLoad=nil
         for _,h in pairs(styles) do if h then pcall(api.style_remove,h) end end
         table.clear(styles)
     end
@@ -136,7 +154,7 @@ replace markers.luau '    function m.update(w,pin,x,y,actor,tx,ty,tz,focus)
             local far=not keep and r~=sites[tracked or 0] and not (watch and watch.row==r) and not (a and r.x and (r.x-a)^2+(r.y-b)^2<3600)
             if far~=(r.q==true) then r.q=far query("MAP::BLIP_"..(if far then "ADD" else "REMOVE").."_MODIFIER","i32,u32->b",r.id,0x52521B55) end
         end
-        set(contract) set(live) set(mystery) set(escort)
+        set(contract) set(live) set(mystery) set(escorts[1]) set(escorts[2]) set(delivery) set(waiting)
         for _,r in pairs(funerals) do set(r) end
         for i,r in pairs(sites) do
             if r.kind and r.kind~="Operation" and r.kind~="Intel" and stockParent(r.kind)~=property then set(r,r.kind=="War" and w.bases[i].owner==C.player) end
@@ -146,7 +164,8 @@ replace markers.luau '    function m.update(w,pin,x,y,actor,tx,ty,tz,focus)
         if (w.options.near==true)~=near then restyle() end
 '
 # The game also draws a dot in the world for a search area or war zone, at any distance. "Nearby or tracked" shows the circle only within 150 m of its edge and only on the pause map (0xB170E8AF is blip_modifier_pause_map_only); the icon stays there at any distance.
-replace markers.luau '    local function showZone(battle)
+replace markers.luau '    local function showZone(w)
+        local battle=w and w.war and w.war.site
 ' '    local px,py
     local function far(p,r) return near and px and (p.x-px)^2+(p.y-py)^2>(r+150)^2 end
     local function ring(p,r,c)
@@ -154,7 +173,8 @@ replace markers.luau '    local function showZone(battle)
         if id and near then query("MAP::BLIP_ADD_MODIFIER","i32,u32->b",id,0xB170E8AF) end
         return id
     end
-    local function showZone(battle)
+    local function showZone(w)
+        local battle=w and w.war and w.war.site
         if battle and far(C.sites[battle],cfg.radius) then battle=nil end
 '
 replace markers.luau 'id=tracker:add_radius_blip(p.x,p.y,p.z,cfg.radius,{style=0x4A60B7C0,color=Nav.COLORS.RED})' 'id=ring(p,cfg.radius,Nav.COLORS.RED)'
@@ -183,7 +203,7 @@ replace options.luau '    w.options.easy=o.easy==true
 '
 replace options.luau 'if k==2 then o.sites=not o.sites' 'if k==2 then o.near,o.sites=o.sites and not o.near,not o.near'
 replace options.luau '{"Operation icons",if o.sites then' '{"Operation icons",if o.near then "Nearby or tracked" elseif o.sites then'
-replace options.luau '"Tracked sites and disputes always stay on the game map."' '"Nearby or tracked keeps icons over 150 m away off the minimap, except attacks on your own bases. The pause map keeps them all."'
+replace options.luau '"Controls site icons on GTA'"'"'s map and radar. Tracked sites and known disputes stay visible."' '"Nearby or tracked keeps icons over 150 m away off the minimap, except attacks on your own bases. The pause map keeps them all."'
 # The update check asks the Windows plugin and its installer. Here updates come through PengVIn's mod list.
 # Options > Language also offers German and Portuguese and is the same setting as in PengVIn's mod settings.
 python3 -I - "$S/options.luau" "$S/display.luau" "$S/walloptions.luau" <<'P'
@@ -192,7 +212,7 @@ p,d,o=sys.argv[1:]; t=open(p,encoding='utf-8',newline='').read()
 def r(x,y,n=1):
     global t
     assert t.count(x)==n,(x,t.count(x)); t=t.replace(x,y)
-a=t.index('-- A check belongs to the running script'); b=t.index('function M.load(')
+a=t.index('-- A check belongs to the running script'); b=t.index('-- Ask once when a new campaign has no saved preference')
 t=t[:a]+"""function M.updates()
     local function none() end
     return {state="PengVIn",hint="Updates for this version come through PengVIn's mod list. Nothing is checked from here.",check=none,refresh=none}
@@ -205,14 +225,14 @@ r('{titles.en,titles.fr,titles.es}','{titles.en,titles.de,titles.fr,titles.es,ti
 r("This preference follows your campaign.","It is the same setting as in PengVIn's mod settings.")
 r('        v.update=u\n        v.primary=if u.waiting then nil elseif u.state=="Not checked" then "Check" else "Check again"','        v.primary=nil')
 # The setting in PengVIn counts; the campaign only keeps a copy of it.
-r('w.options.language=if titles[o.language] then o.language else "en"','w.options.language=languages[C.tongue or 0] or (if titles[o.language] then o.language else "en")')
+r('w.options.language=if titles[o.language] then o.language else initialLanguage(host)','w.options.language=languages[C.tongue or 0] or (if titles[o.language] then o.language else initialLanguage(host))')
 r('elseif k==languageRow and ui.localize then ui.localize(w.options.language) end','elseif k==languageRow and ui.localize then ui.localize(w.options.language) if ui.tell then ui.tell(table.find(languages,w.options.language)) end end')
 open(p,'w',encoding='utf-8',newline='').write(t)
 t=open(d,encoding='utf-8',newline='').read()
 r('ipairs({"English","Français","Español"})','ipairs({"English","Deutsch","Français","Español","Português (Brasil)"})')
 open(d,'w',encoding='utf-8',newline='').write(t)
 t=open(o,encoding='utf-8',newline='').read()
-r('item[2]=="All locations" or','item[2]=="All locations" or item[2]=="Nearby or tracked" or')
+r('item[2]=="Known sites" or','item[2]=="Known sites" or item[2]=="Nearby or tracked" or')
 open(o,'w',encoding='utf-8',newline='').write(t)
 P
 # Say in the game when VISE's script storage is nearly full (64 KiB unless vise.ini allows more), before the campaign stops saving
@@ -233,7 +253,7 @@ replace notices.luau 'function N.tick(vise,w,rt,ui,notify)
     end
 '
 # Cards always sit above the game's own phone messages in the bottom right corner
-replace display.luau 'local bottom=if v.contact or v.ask then 242 else 36' 'local bottom=242'
+replace display.luau 'local bottom=if v.contact or v.ask or v.follow then 242 else 36' 'local bottom=242'
 # The first registration makes VISE patch the game (about 110 ms): do it behind the black loading screen
 replace runtime.luau '    local function enableFilter()
         if filterToken or w.t<(rt.nextHook or 0) then return end
@@ -260,6 +280,7 @@ replace runtime.luau '        events.on("inperpetuity.bank.ready",function(msg)'
         end)
         events.on("inperpetuity.bank.ready",function(msg)'
 replace runtime.luau '        if slot then return true end
+        if tag then detected=tag end
         retry-=dt' '        if slot then
             local told=rt.follow
             local to=told and told.slot
@@ -299,9 +320,9 @@ replace progress.luau '    function p.snapshot(w,pack)' '    -- True while exact
 replace runtime.luau '            slot,detected,loadNumber,retry,wait=nil,nil,gen,0,0' '            slot,detected,loadNumber,retry,wait=nil,nil,gen,0,0
             rt.follow=nil'
 replace runtime.luau '        slot=detected
-        rt.waiting=nil' '        slot=detected
+' '        slot=detected
         rt.follow=nil
-        rt.waiting=nil'
+'
 # Dear Diary moves older saves into other slots: the campaign it kept with the save arrives before the slot is told
 replace runtime.luau 'then detected=r.slot end' 'and not rt.lost then detected=r.slot end'
 replace runtime.luau '        events.on("inperpetuity.bank.ready",function(msg)' '        events.on("inperpetuity.slots.import",function(r)
@@ -313,10 +334,10 @@ replace runtime.luau '        events.on("inperpetuity.bank.ready",function(msg)'
         end)
         events.on("inperpetuity.bank.ready",function(msg)'
 # VISE's new peds arrive as hidden mission entities: the crew filter refused every one and left them behind, invisible. A visible mission entity is still refused
-replace localspawns.luau '                    local mission=call("ENTITY::IS_ENTITY_A_MISSION_ENTITY","h->b",h)
-' '                    local mission=call("ENTITY::IS_ENTITY_A_MISSION_ENTITY","h->b",h)
+replace localspawns.luau '                    local mission=call(missionKey,"h->b",h)
+                    local player' '                    local mission=call(missionKey,"h->b",h)
                     if mission==true and call("ENTITY::IS_ENTITY_VISIBLE","h->b",h)==false then mission=false end
-'
+                    local player'
 # The title books a BuckMe credit a moment after it accepts it: wait for the balance to move (up to 15 seconds) instead of calling the payment unconfirmed at once
 replace services.luau '        r.amount=n r.after=after
         r.status=if n==0 then "full" else "paid"
@@ -359,7 +380,7 @@ def edit(name,*pairs):
         assert t.count(x)==1,(name,x,t.count(x)); t=t.replace(x,y)
     open(P[name],'w',encoding='utf-8',newline='').write(t)
 edit('locale',
-('local cached=0\n','local cached=0\nlocal base="en"\nlocal Lang,tongue\nlocal own={de=2,pt=5}\n'),
+('local cached=0\n','local cached=0\nlocal Lang,tongue\nlocal own={de=2,pt=5}\n'),
 ('function L.select(lang,C)\n','''function L.select(lang,C)
     L.own=own[lang]
     if L.own and not Lang then
@@ -369,8 +390,7 @@ edit('locale',
     if Lang then Lang.set(L.own or 1) end
     tongue=lang
 '''),
-('    if code~=L.code then\n        L.code=code\n','    if code~=base then\n        base=code\n'),
-('    reset()\n    table.clear(protected)\n','    L.code=if L.own then lang..Lang.version else code\n    reset()\n    table.clear(protected)\n'),
+('    L.code=code\n','    L.code=if L.own then lang..Lang.version else code\n'),
 ('function L.text(s)\n','''-- Once per frame. Cached layouts compare `code`: it changes until every text of theirs is found.
 function L.step()
     if not L.own then return end
@@ -527,10 +547,10 @@ replace runtime.luau 'cfg.bank=r.bank cfg.fade=r.fade
                 end
 '
 replace runtime.luau '            v.tags=rt.tags v.contact=rt.contact
-            v.ask=rt.ask' '            v.tags=rt.tags v.contact=rt.contact
+            v.specialHealth=rt.specialHealth' '            v.tags=rt.tags v.contact=rt.contact
             if cfg.timer then v.timer=components.siteView.timer(w,cfg,S,C,clock) end
-            v.ask=rt.ask'
-replace display.luau 'not v.siteCard and not v.diagnostic then return end' 'not v.siteCard and not v.diagnostic and not v.timer then return end'
+            v.specialHealth=rt.specialHealth'
+replace display.luau 'not v.diagnostic and not v.specialHealth then return end' 'not v.diagnostic and not v.specialHealth and not v.timer then return end'
 replace display.luau '        if v.tags then nameplates(v.tags) end
         return' '        if v.tags then nameplates(v.tags) end
         if v.timer then
@@ -541,9 +561,21 @@ replace display.luau '        if v.tags then nameplates(v.tags) end
 # The game reads which kinds of blows count (1) and one blow by name (0: any); without them it hardly ever saw one
 replace reactions.luau '"PED::IS_PED_PERFORMING_MELEE_ACTION","h->b",rt.me)' '"PED::IS_PED_PERFORMING_MELEE_ACTION","h,i32,i32->b",rt.me,1,0)'
 # The port's own version in the menu and the log
-V=$(sed -n 's/^version = "\(.*\)"$/\1/p' "$W/mod.toml"); grep -q '^const buildVersion="0.6.1";' "$B/source/build.cjs"
+V=$(sed -n 's/^version = "\(.*\)"$/\1/p' "$W/mod.toml"); grep -q '^const buildVersion="0.7.5";' "$B/source/build.cjs"
+replace ink.luau 'cliModule("./lib/inperpetuity_handwriting")' 'require("./inperpetuity_handwriting")'
+# The brush strokes move from the main script to a library, so that every script stays below VISE's older limit of 256 KiB.
+python3 - "$B/source/build.cjs" <<'PY'
+import sys
+f=sys.argv[1]; t=open(f,encoding='utf-8').read()
+for a,b in (("section('Ink','ink')+section('Start','runtime')",r"'\nlocal Ink=Extended.ink\n'+section('Start','runtime')"),
+            ("const extensionModules={","const extensionModules={Ink:'ink',"),
+            (r"'\nreturn {sandbox=Sandbox,diagnostics",r"'\nreturn {ink=Ink,sandbox=Sandbox,diagnostics")):
+    assert t.count(a)==1,a
+    t=t.replace(a,b)
+open(f,'w',encoding='utf-8').write(t)
+PY
 sed -i "s/^const buildVersion=.*/const buildVersion=\"$V\";/" "$B/source/build.cjs"
-node "$B/source/build.cjs" --release
+node "$B/source/build.cjs" --release --legacy-limit
 cp "$W/port/lang/"*.luau "$B/source/release/Perpetuity/scripts/lib/"
 cp "$W/port/lang/"*.luau "$B/source/lib/"
 cp -a "$B/source/release/Perpetuity/scripts/." "$D/scripts/"; cp -a "$W/upstream/source/art/InPerpetuityFonts" "$D/scripts/"

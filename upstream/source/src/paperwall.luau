@@ -259,7 +259,24 @@ local function copy(v,translate)
     if not v.opening then note(v.nextJob or "Inbox") note(v.empty or v.jobHint) note(v.record) end
     return paragraphs
 end
-local function arrange(paragraphs,width,face,maxY)
+local function arrange(paragraphs,width,face,maxY,baked)
+    -- Try each size against the same tokens. The fixed handwriting atlas
+    -- has integer advances at 60 units per em. The compatibility path
+    -- measures its own actual font, which need not scale linearly.
+    for _,p in ipairs(paragraphs) do
+        local units=baked and face(60,if p.kind=="note" then 5 else 4)
+        local words={}
+        local offset=0
+        for spaces,word in p.text:gmatch("(%s*)(%S+)") do
+            local i=#words
+            offset+=#spaces
+            words[i+1],words[i+2]=offset+1,offset+#word
+            words[i+3]=if spaces:find("\n",1,true) then false elseif units then width(spaces,units,true) else spaces
+            words[i+4]=if units then width(word,units,true) else word
+            offset+=#word
+        end
+        p.words=words
+    end
     -- Protect the foot of the page for the reply and game prompts. Give
     -- normal letters a narrower measure before trying the full paper width.
     for _,size in ipairs({28,24,21,18}) do
@@ -270,24 +287,26 @@ local function arrange(paragraphs,width,face,maxY)
             local px=if p.kind=="note" then (if size==28 then 24 elseif size==24 then 21 else size)
                 elseif p.kind=="signature" then math.min(28,size+3) else size
             local f=face(px,if p.kind=="note" then 5 else 4)
-            local current,advance="",0
+            local start,stop,advance=nil,nil,0
             local gap=if #rows==0 then 0 else p.before
             local function emit()
-                if current=="" then return end
-                table.insert(rows,{current,0,p.align,gap,font=f,px=px})
+                if not start then return end
+                table.insert(rows,{p.text:sub(start,stop),0,p.align,gap,font=f,px=px})
                 breaks+=gap
                 units+=px
                 gap=0
             end
-            for spaces,word in p.text:gmatch("(%s*)(%S+)") do
-                local w=width(word,f,true)
-                local newline=spaces:find("\n",1,true)
-                local gapWidth=if current=="" or newline then 0 else width(spaces,f,true)
-                if current~="" and (newline or advance+gapWidth+w>cap-4) then
-                    emit() current="" advance=0
+            local words=p.words
+            for i=1,#words,4 do
+                local space,word=words[i+2],words[i+3]
+                local w=if baked then word*px/60 else width(word,f,true)
+                local gapWidth=if not start or not space then 0 elseif baked then space*px/60 else width(space,f,true)
+                if start and (not space or advance+gapWidth+w>cap-4) then
+                    emit() start=nil
                 end
-                if current=="" then current=word advance=w
-                else current..=spaces..word advance+=gapWidth+w end
+                if not start then start=words[i] advance=w
+                else advance+=gapWidth+w end
+                stop=words[i+1]
             end
             emit()
         end
@@ -313,7 +332,7 @@ local function prompt(v)
     if v.closing then return v.pending or v.assessment,v.nextJob end
     return v.jobHint,v.nextJob
 end
-local function getSheet(v,face,width,translate,scale)
+local function getSheet(v,face,width,translate,scale,baked)
     local paragraphs=copy(v,translate)
     local memo={}
     for i,p in ipairs(paragraphs) do memo[i]=(p.kind or "")..p.text end
@@ -326,7 +345,7 @@ local function getSheet(v,face,width,translate,scale)
     local height=(if v.opening then 683 else 742)-80-(if first or second then 69 else 0)
     local measure=width("Mission",face(24,5),true)
     if not t or t.measure~=measure or t.cache~=cache or t.height~=height or t.fontKey~=face(24,4) or t.scale~=scale then
-        t=arrange(paragraphs,width,face,height)
+        t=arrange(paragraphs,width,face,height,baked)
         t.measure=measure t.fontKey=face(24,4) t.cache=cache t.scale=scale t.height=height
         q.layout=t
     end
@@ -379,18 +398,18 @@ local function drawing(v,rect,dot,line,label,face,paragraph,width,image,translat
         local by=727+dy
         for i,key in ipairs({"Accept","Decline","Complete"}) do
             local title=translate(key)
-            local left=402+dx+(i-1)*313
-            local right=left+286
-            local colon=left+width(title,f,true)+6
-            if left<0 then continue end
+            local start=402+dx+(i-1)*313
+            local right=start+286
+            local colon=start+width(title,f,true)+6
+            if start<0 then continue end
             local id="paper:action"..(i-1)
             local offer=interactive and not page.live and page.answers[i]==key
             local chosen=offer and (if v.pointer and v.pointer.free then hover==id else page.selected==i)
-            if offer and v.hit then v.hit(id,left-5,by-43,300,65) end
+            if offer and v.hit then v.hit(id,start-5,by-43,300,65) end
             -- The dog stamps the last line. Keep its preprinted ink lighter
             -- than the two reply fields, even before the job has been taken.
             local field=if i==3 and paper then graphite else pen
-            label(title,left,by-25,206,if i==3 and paper then preprint else pen,f,0,true)
+            label(title,start,by-25,206,if i==3 and paper then preprint else pen,f,0,true)
             dot(colon,by-13,1.7,field) dot(colon,by-4,1.7,field)
             line(colon+11,by,right,by-1,if chosen then scarlet else field,if chosen then 4.5 else 1.65)
             local x=(colon+11+right)*.5
@@ -402,12 +421,14 @@ local function drawing(v,rect,dot,line,label,face,paragraph,width,image,translat
                 line(x-13,y+14,x-17,y+17,scarlet,2)
             elseif i==3 and page.closed and not page.pendingInk and (not page.stamp or page.stamp.impact) then
                 -- Only the ink phase touches the completion line. No action or credit lives here.
-                for _,r in ipairs({22,27}) do
-                    for j=1,36 do
-                        if j==9 or (j==23 and r==27) then continue end
-                        local a,b=(j-1)*math.pi/18,j*math.pi/18
-                        line(x+r*math.cos(a),y+r*math.sin(a),x+r*math.cos(b),y+r*math.sin(b),
-                            scarlet,if r==27 then 3 else 1.5,.65+.09*(j%4))
+                if not (ink and ink.seal and ink.seal(left+x*zoom,top+y*zoom,zoom)) then
+                    for _,r in ipairs({22,27}) do
+                        for j=1,36 do
+                            if j==9 or (j==23 and r==27) then continue end
+                            local a,b=(j-1)*math.pi/18,j*math.pi/18
+                            line(x+r*math.cos(a),y+r*math.sin(a),x+r*math.cos(b),y+r*math.sin(b),
+                                scarlet,if r==27 then 3 else 1.5,.65+.09*(j%4))
+                        end
                     end
                 end
                 line(x-12,y-1,x-3,y+9,scarlet,5)
@@ -424,9 +445,26 @@ local function drawing(v,rect,dot,line,label,face,paragraph,width,image,translat
             end
         end
     end
-    image("paper",294,27,1124,791,.88,{.52,.46,.37})
-    image("paper",320,6,1112,803,.98,{.75,.68,.57})
-    image("paper",298,16,1122,793,1,{.88,.83,.74})
+    -- Two fixed sheets sit behind the full back page even during a
+    -- shuffle. Draw their exposed edges only, retaining a generous bleed
+    -- for the torn paper. Hosts without clips use the original layers.
+    local bottomTint,topTint={.52,.46,.37},{.75,.68,.57}
+    if image("paper",294,27,1124,791,.88,bottomTint,294,27,332,771) then
+        image("paper",294,27,1124,791,.88,bottomTint,294,771,1418,818)
+    else image("paper",294,27,1124,791,.88,bottomTint) end
+    if image("paper",320,6,1112,803,.98,topTint,320,6,1432,51) then
+        image("paper",320,6,1112,803,.98,topTint,1386,51,1432,779)
+        image("paper",320,6,1112,803,.98,topTint,320,779,1432,809)
+    else image("paper",320,6,1112,803,.98,topTint) end
+    -- One page is always stationary at (310,19), even during a flip.
+    -- Its almost opaque interior hides the third backing sheet as well.
+    -- Keep all four torn edges plus a bleed wider than the transparency.
+    local backTint={.88,.83,.74}
+    if image("paper",298,16,1122,793,1,backTint,298,16,1420,54) then
+        image("paper",298,16,1122,793,1,backTint,298,54,345,768)
+        image("paper",298,16,1122,793,1,backTint,1395,54,1420,768)
+        image("paper",298,16,1122,793,1,backTint,298,768,1420,809)
+    else image("paper",298,16,1122,793,1,backTint) end
     if stack.previous and stack.flip and time-stack.flip<duration then
         local down=stack.direction>0
         local u=math.clamp((time-stack.flip)/duration,0,1)

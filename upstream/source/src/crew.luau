@@ -2,10 +2,16 @@
 return function(C,S)
     local loadModule=require
     local upgrade=Upgrades or loadModule("./upgrades")
+    local pocket=if Extended then Extended.circumstances else loadModule("./circumstances")
     local M={limit=12,upgrades=upgrade,capacity=upgrade.capacity}
+    local duty=if Extended then Extended.duty else loadModule("./duty")
+    local gear=if Extended then Extended.guardGear else loadModule("./guardgear")
+    duty.install(M,S)
+    gear(M,S,C)
     -- Payroll is for named hires only. A posted recruit still earns a wage.
     -- Local scripted guards and the automatic relief manager are not hires.
     local wage,signing=8,50
+    local function cycleWage(w) return if w.options and w.options.sbWages then 0 else wage end
     local crew=C.player
     local function name(p)
         return if S.displayName then S.displayName(p) else p.name
@@ -177,7 +183,7 @@ return function(C,S)
     function M.equip(w,p,key,index,save)
         local current,site=M.find(w,p.uid)
         local item=if key=="style" then M.styles[index] elseif key=="arm" then M.arms[index] else nil
-        if not item or current~=p or site~=0 or p.fallen or S.guard and S.guard.active()==p.uid then
+        if not item or current~=p or site~=0 or p.fallen or S.guard and S.guard.active(p.uid)==p.uid then
             return false,"Choose an off-duty reserve."
         end
         if key=="arm" and upgrade.included(w,index) then return false,"Already included. Select Crew issue." end
@@ -257,7 +263,8 @@ return function(C,S)
         if not civil and not pool then return nil,"No longer in touch." end
         local p=if pool then pool[slot] else S.identity(w,owner,id)
         if p.fallen or p.due then return nil,"Unavailable." end
-        return p,nil,pool,slot,if bond=="Ally" then 2 else 1
+        local eager=S.enabled and S.enabled(w,"income") and pocket.eager(w,id)
+        return p,nil,pool,slot,if bond=="Ally" or eager then 2 else 1
     end
     -- Menu previews never alter the person, the source roster or the campaign RNG.
     function M.offer(w,r)
@@ -295,13 +302,16 @@ return function(C,S)
         p.oldRank,p.rankAt=nil,nil
         reserve(w,p,"Joined")
         w.signingFees=(w.signingFees or 0)+signing
-        return say(w,name(p).." joined. $"..signing.." from operation income, then $"..wage.." per cycle.")
+        return say(w,name(p).." joined. $"..signing.." from operation income, then $"..cycleWage(w).." per cycle.")
     end
     function M.release(w,id)
+        if S.runs and S.runs.busy(w,id) then return false,"On a delivery. Wait for the courier to return." end
         local p,_,n=M.find(w,id)
         if not p then return false,"Select a recruit." end
         if not n then return false,"Recall this manager first." end
+        if S.guard and S.guard.active(id)==id then return false,"Dismiss this bodyguard first." end
         if present(id) then return false,"Wait until the encounter ends." end
+        p.guardReturn,p.guardStance=nil,nil
         table.remove(w.crew,n)
         if S.onCrew then S.onCrew(p,0,"Released") end
         return say(w,name(p).." left your crew.")
@@ -310,6 +320,7 @@ return function(C,S)
         return w.hq==i and w.bases[i]~=nil and w.bases[i].owner==crew
     end
     function M.homeWait(w)
+        if w.options and w.options.sbHome then return nil end
         local minutes=math.ceil(((w.homeMoveAt or 0)-w.world)/60)
         if minutes>0 then return string.format("%dh %02dm",math.floor(minutes/60),minutes%60) end
         return nil
@@ -358,6 +369,7 @@ return function(C,S)
     -- from a post so a full family cannot evict a veteran or lose the mover.
     function M.defect(w,r)
         local id=r.uid
+        if S.runs and S.runs.busy(w,id) then return nil end
         if r.dead then return false end
         if present(id) then return nil end
         local p,from,n=M.find(w,id)
@@ -391,6 +403,7 @@ return function(C,S)
         elseif base.head.uid==id then relieve(w,at)
         else S.replace(w,at,id) end
         if p.originCrew=="Civilian" then p.recruited=true end
+        p.guardReturn,p.guardStance=nil,nil
         p.originCrew,p.trust,p.trustProgress,p.relief=nil,nil,nil,nil
         p.look,p.grudge,p.hurtAt=r.leaveModel or p.look,math.max(1,p.grudge),w.t
         if full then p=S.displace(w,at,p,target.owner) else S.contact(w,to,p) end
@@ -399,8 +412,9 @@ return function(C,S)
     end
     -- Check the same live constraints before signing a new recruit for a post.
     function M.postBlock(w,id,from,i)
+        if S.runs and S.runs.busy(w,id) then return "On a delivery. Wait for the courier to return." end
         if from==i then return "Already managing this site." end
-        if S.guard and S.guard.active()==id then return "Dismiss this bodyguard first." end
+        if S.guard and S.guard.active(id)==id then return "Dismiss this bodyguard first." end
         return locked(w,i) or (from>0 and locked(w,from))
             or (present(id) and "Let this person leave the scene first.")
     end
@@ -409,6 +423,7 @@ return function(C,S)
         if not p then return false,"Select a recruit." end
         local why=M.postBlock(w,id,from,i)
         if why then return false,why end
+        p.guardReturn,p.guardStance=nil,nil
         if from>0 then relieve(w,from) else table.remove(w.crew,n) end
         local b=w.bases[i]
         local prior=b.head
@@ -444,6 +459,7 @@ return function(C,S)
         local p,_,n=M.find(w,id)
         if p then
             p.fallen=true
+            p.guardReturn,p.guardStance=nil,nil
             if n then table.remove(w.crew,n) end
         end
     end
@@ -453,7 +469,8 @@ return function(C,S)
         local base=if p.trait=="Loyal" then 3 else 2
         return base+(math.clamp(p.trust or 1,1,5)-1)*.25
     end
-    function M.guardAim(p,w)
+    function M.guardAim(p,w,normal)
+        if not normal and w and w.options and w.options.sbAim then return 100 end
         local base=if p.trait=="Bold" then 100 else 60+7*(math.clamp(p.trust or 1,1,5)-1)
         return upgrade.aim(w,base)
     end
@@ -476,13 +493,14 @@ return function(C,S)
         if p.hurtAt and not p.lastWin and w.t-p.hurtAt<300 then n-=4 end
         return n
     end
+    function M.multiplier(w) return if w.options and w.options.sbIncome then 2 else 1 end
     function M.output(w,i,p)
         local extra,points=0,0
         if p and p.originCrew and not p.fallen then
             local _,money,defense=M.role(p)
             extra,points=money,defense
         end
-        return C.sites[i].rate+extra,points+(if M.protected(w,i) then 4 else 0)
+        return (C.sites[i].rate+extra)*M.multiplier(w),points+(if M.protected(w,i) then 4 else 0)
     end
     function M.rate(w,i)
         local rate=M.output(w,i,manager(w.bases[i]))
@@ -497,11 +515,11 @@ return function(C,S)
             if manager(b) then count+=1 end
             if not b.vacantUntil and not b.tasks then gross+=M.rate(w,i) end
         end
-        local wages=count*wage
+        local wages=count*cycleWage(w)
         local net=math.max(0,gross-wages)
         local fees=(w.signingFees or 0)+(if preview then signing else 0)
         return {gross=gross,count=count,reserves=idle,wages=wages,net=net,fees=fees,
-            next=math.max(0,net-fees),wage=wage,signing=signing}
+            next=math.max(0,net-fees),wage=cycleWage(w),signing=signing}
     end
     -- Different sites pay at different offsets. Charge one roster per
     -- ten-minute campaign window, sharing the deduction across its receipts.
@@ -528,7 +546,7 @@ return function(C,S)
         end
         local fees=w.signingFees or 0
         w.signingFees=if fees>net then fees-net else nil
-        return math.max(0,net-fees)
+        return math.max(0,net-fees),gross-net
     end
     function M.defense(w,i)
         local b=w.bases[i]
@@ -536,10 +554,13 @@ return function(C,S)
         local _,points=M.output(w,i,manager(b))
         return points
     end
+    function M.trustStep(w,i)
+        return (if w.hq==i then 2 else 1)*(if w.options and w.options.sbTrust then 4 else 1)
+    end
     function M.paid(w,i,elapsed)
         local p=manager(w.bases[i])
         if not p then return end
-        local progress=(p.trustProgress or 0)+elapsed*(if w.hq==i then 2 else 1)
+        local progress=(p.trustProgress or 0)+elapsed*M.trustStep(w,i)
         p.trust=math.min(5,p.trust+math.floor(progress/4))
         p.trustProgress=if p.trust<5 and progress%4>0 then progress%4 else nil
         if p.trust>=3 and not p.nickname and S.trusted then S.trusted(p) end
@@ -552,7 +573,7 @@ return function(C,S)
         for phase=1,5 do
             local span=elapsed
             if phase<5 and p and p.trust<5 then
-                local step=if w.hq==i then 2 else 1
+                local step=M.trustStep(w,i)
                 span=math.clamp(math.ceil((4-(p.trustProgress or 0))/step),1,elapsed)
             end
             local rate=M.rate(w,i)
@@ -570,14 +591,18 @@ return function(C,S)
         local dates={}
         for period in pairs(changes) do table.insert(dates,period) end
         table.sort(dates)
-        local rate,net=0,0
+        local rate,net,withheld=0,0,0
         local wages=M.budget(w).wages
         for k=1,#dates-1 do
             local date,after=dates[k],dates[k+1]
             rate+=changes[date]
             local cycles=after-date
-            if rate>0 then net+=M.takeHome(w,rate*cycles,after-1,cycles,wages) end
+            if rate>0 then
+                local take,paid=M.takeHome(w,rate*cycles,after-1,cycles,wages)
+                net+=take withheld+=paid
+            end
         end
+        if withheld>0 then pocket.payroll(w,M.list,withheld) end
         return net
     end
     return M

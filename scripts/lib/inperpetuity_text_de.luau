@@ -3709,4 +3709,690 @@ von
 {1} Leute
 {1} Person
 Dreieck
+Verteidiger 
+{1} ist am Boden. Geh nah heran und öffne Crew / Mitglieder für Erste Hilfe.{2}
+{1} ist am Boden. Automatische Rückkehr ist aus.
+=
+Die Zuteilung hat sich geändert.
+Warte auf die Ankunft.
+Warte, bis der Kurier zurück ist.
+Warte, bis die Person frei ist.
+Unbekannter Befehl.
+Warte, bis die Person wieder steht.
+Nimmt gerade keine Befehle an.
+Beifahrerfenster oben.
+Beifahrerfenster nicht verfügbar.
+Beifahrerfenster unten.
+ hält das Feuer zurück.
+ darf wieder schießen.
+ reagiert nur auf Bedrohungen.
+ ist wieder normal im Dienst.
+ wartet hier.
+ folgt dir.
+=
+Der Posten wurde verlassen. Ruf die Wache bei Bedarf neu.
+ Automatische Rückkehr aus.
+Nicht mehr verfügbar.
+Reserve nicht verfügbar
+Zwei Leibwachen sind schon im Dienst.
+{1} aus dem Freundeskreis getötet
+{1} hat einen Freund getötet.
+{1} hat {2} aus dem Freundeskreis getötet
+{1} hat durch {2} einen Freund verloren.
+{1} aus dem Freundeskreis gibt dir die Schuld.
+{1} aus dem Freundeskreis trauert.
+Wir sind quitt. {1} fehlt mir trotzdem.
+Ich erinnere mich an {1}. Du hast mir einen Freund genommen.
+{1} hat {2} getötet. Wir waren befreundet.
+Von dir getötet, gut befreundet: 
+Freund verloren, 
+{1} / Weiß deine Hilfe noch
+{1} / Gefallen erwidert
+Hat dich vor dem Überfall auf {1} gewarnt
+Hat {1} bei {2} erkannt
+{1}. {2} leitet {3}.
+{1}. Deine Crew bekommt 6 Vorräte.
+Du hast die Wunden versorgt
+Du hast eine Hinrichtung verhindert
+Du hast beim Ausstieg aus der Gang geholfen
+Du hast eine Erpressung verhindert
+Knapp bei Kasse
+Geld zurückgelegt
+Kommt zurecht
+Kosten für die Genesung
+Starb vor dem Gegengefallen
+Hat sich mit dir überworfen
+Knapp bei Kasse, wollte vor dem Geldeintreiber fliehen
+Hat das Bargeld bei einer Erpressung verloren
+Crew-Lohn
+Dein Lohn hat über eine schwere Zeit geholfen
+Hat sechs Vorräte für deine Crew gekauft
+Fahrt
+FAMILIE   /   VERLAUF
+{1}   /   Familienverlauf
+{1}-{2} von {3}
+{1} in Reserve{2}
+Verlauf des Fuhrparks
+Verlauf der Organisation
+Änderungen der Rücklagen und eigener Verdienst
+Eigener Verdienst
+Buch der Rücklagen
+Fahrten
+Drogenfahrten
+Unverwundbar
+ + 2 Wachen
+ + 1 Wache
+Fahrzeuge
+Konto
+Kontakte
+Details
+Früherer Auftrag
+Spur
+Finanzen
+Fahrzeug
+Fahrzeuge  
+{1} hat {3} getötet, befreundet mit {2}.
+Knapp bei Kasse. Dein Angebot fester Arbeit brachte mehr Vertrauen
+Y/Dreieck
+Auf Lieferung. Warte, bis der Kurier zurück ist.
+{1}    /    {2}    /    {3} in Reserve{4}
+{1}      Vertrauen {2} / 5     Präzision {3}
+Kurier   /   
+  /  Fuhrpark
+  /  Verlauf
+Neuer
+Älter
+Einzahlung
+Änderung   /   Stand
+     Unverwundbar
+Zwei Leibwachen im Dienst
+Schalldämpfer
+Im Besitz
+{1}     {2} oder LT/L2 + Steuerkreuz rechts
+Gespräch
+Frage
+Wähle eine aktive Leibwache.
+Zwei Leibwachen kehren schon automatisch zurück.
+Kehrt im freien Spiel zurück.
+Automatische Rückkehr aus.
+Bring Ware aus eigenen Standorten zu Käufern, schick einen Kurier oder fang eine fremde Lieferung ab.
+Zähere Ziele
+Mehr Schutz für Zielpersonen, ihre Wachen und Gang-Bosse. Gilt ab dem nächsten Auftauchen.
+Tagesablauf der Ziele
+Beobachte die Stopps eines Ziels und finde heraus, wann du zuschlagen kannst.
+Bonus verloren: {1}
+{1}Sauberer Abgang offen.
+${1} verdient
+Such in der Gegend um {1}.
+Erkenne {1}. Nutze ein Fernglas oder geh nah heran.
+Kehr zum letzten bekannten Ort von {1} zurück.
+Optional: Beobachte {1} fünf Sekunden ungesehen aus 18 bis 85 m.
+Ziel: {1}
+=
+{1} zu prüfen
+vom Ziel oder den Wachen gesehen
+jemand anderes wurde verletzt
+Fahndungslevel bekommen
+über 90 Sekunden nach dem Kontakt
+Leibwache dabei
+nicht lange genug ungesehen beobachtet
+Ziel wurde vorher nicht erkannt
+Beide Boni verdient.
+Lies das offene Angebot unter Aufträge.
+bleib ungesehen
+sei in 90 Sekunden fertig
+vermeide andere Opfer
+vermeide Fahndungssterne
+geh allein
+. Bonus: 
+Spielstand neu laden
+Speicher
+Datenträger und vise.log prüfen
+Prüfe vise.ini [luau] max_storage_bytes = 1048576
+=
+nur Tastatur
+Gutschriften warten
+danach neu öffnen
+Längstes Update {1} ms
+Bereit
+Buch der Rücklagen lesen
+Die normale Mündung ließ sich nicht bestätigen.
+Wähle zuerst AZ1200, VF5 oder Duke 556.
+Schalldämpfer abnehmen
+Schalldämpfer kaufen
+Schalldämpfer anbringen
+Ausrüstung oder Rücklagen haben sich geändert. Prüfe den Preis.
+Schalldämpfer verstaut.
+Schalldämpfer ist beim nächsten Ruf bereit.
+Für diese Waffe gibt es keinen. Er bleibt in der Ausrüstung.
+Folge dem Kaffeegang Richtung Sipster.
+Schau an den Zapfsäulen nach jemandem am Telefon.
+Achte auf ein Auto, das um die Waschanlage kreist.
+Such jemanden, der die Kunst fotografiert.
+Prüf die Autos an der Ladesäule.
+Achte auf eine kurze Probefahrt am Autohaus.
+Achte auf Aufwärmübungen auf dem Weg zum Deli.
+Such einen Touristen, der Selfies macht.
+Behalte den kurzen Weg zwischen Café und Läden im Blick.
+Such jemanden, der Preise vergleicht.
+Such jemanden, der Karosserien begutachtet.
+Achte auf jemanden allein auf Motorrad-Probefahrt.
+Achte auf ein Selfie vor dem Tattoostudio.
+Such jemanden, der Elektronik vergleicht.
+Behalte den Weg vom Deli zur Oper im Blick.
+Achte auf ein Fernglas nahe der Strandbar.
+Such ein Boot nördlich der Strandbar.
+Folge einer Essensbestellung Richtung Hyper Ink.
+Achte auf Training am Strand.
+Achte auf eine Raucherpause vor dem Restaurant.
+Folge der Pizzapause die Straße hinunter.
+Achte auf jemanden auf dem Weg zu Blazed Burgers.
+Achte auf einen Bagel-Gang vorbei an Simply Sound.
+Such jemanden, der das Theater fotografiert.
+Behalte den Weg zwischen den Cocktailhütten im Blick.
+Achte auf einen Abstecher zu Volcano Coffee.
+Achte auf jemanden, der ein Eis aufisst.
+Achte in der Imbissschlange auf ein Telefonat.
+Such jemanden, der nahe der Bar tanzt.
+Achte auf einen Essensgang Richtung Baustelle.
+Achte auf ein Auto, das um den Imbiss kreist.
+Achte auf einen Drink am Wasser.
+Schau nach Westen: Ein Boot fährt am Anchor vorbei.
+Achte am Tattoostudio auf eine Raucherpause.
+Such jemanden, der die Ware prüft.
+Achte auf eine Party, die nach draußen schwappt.
+Achte am Charterbüro auf ein Klemmbrett.
+Achte auf das Charterboot vor der Südostküste.
+Such jemanden, der eine Paddeltour plant.
+Folge dem Snackgang Richtung Nifty Threads.
+Achte auf eine Bestandskontrolle am Minimarkt.
+Such jemanden, der nach einer Sitzung auf und ab geht.
+Achte auf jemanden, der Schmuckpreise prüft.
+Such jemanden, der eine Straßenkarte studiert.
+Achte auf ein Motorrad auf der Straße am Diner.
+Achte auf eine Vermessung des Weinbergs.
+Schau nach oben: Ein Helikopter kreist über den Reben.
+Achte auf jemanden, der an den Zelten jubelt.
+Behalte den Weg vom Tattoostudio zum ShoreFront im Blick.
+Such jemanden, der Spielepreise vergleicht.
+Achte auf jemanden mit einer Punktekarte.
+Schau an den Zapfsäulen nach jemandem, der eine Route plant.
+Achte auf ein Auto, das an den Xero-Säulen vorbeifährt.
+Such jemanden, der am Ufer Tiere beobachtet.
+Achte im Sumpf westlich von Sal's auf ein Sumpfboot.
+Such jemanden mit Karte am Jagdladen.
+Achte auf jemanden, der Antiquitäten fotografiert.
+Folge der Snackpause Richtung Minimarkt.
+Such jemanden, der die Insel vermisst.
+Achte auf einen Helikopter über der Insel.
+Achte auf einen Drink mit Blick aufs Wasser.
+Schau nach Osten: Ein Boot fährt an der Tiki-Bar vorbei.
+Achte auf Dehnübungen im Sand.
+Ist allein unterwegs.
+Eine Wache.
+Rechne mit zwei Wachen.
+Rechne mit drei Wachen.
+Rechne mit vier Wachen.
+{1} kennt diese Route. Warte auf eine Chance zum Weglocken.
+Verdacht {1}%   /   Mehr Abstand
+Wartet   /   {1}s
+Folge ungesehen   /   {1} von 2 Stopps
+Sprich mit {1}
+{1} rücken vor auf {2} {3}
+{1} hat niemanden in der Leitung.
+{1}   /   Leute
+Keine neuen Überfälle von {1}, solange du keinen ihrer Standorte nimmst.
+Die Abmachung endete, als deine Crew ihren Standort nahm.
+Der Posten ist nicht mehr frei.
+Diese Person hat den Posten verlassen.
+Dem Tagesablauf unbemerkt gefolgt.
+Folgt
+Der Weg ist blockiert. Versuch es, wenn es ruhiger ist.
+Kein ruhiger Weg in der Nähe. Versuch es später woanders.
+Das ist nah genug. Zurück.
+In der Luft
+Auf dem Wasser
+Auf der Straße
+Geh zurück, bevor es einen Angriff gibt.
+Auf dem Weg an einen ruhigen Ort
+Prüft den Weg
+Bleibt hier
+Tagesablauf bekannt   /   Warte auf den nächsten Stopp
+Behalte das Ziel im Blick, ohne gesehen zu werden.
+Komm zu Fuß näher.
+Dann lass ich dich mal.
+Deine Leute und ich. Können wir es hier gut sein lassen?
+Persönliche Waffenruhe
+Ist was geplant?
+Wo finde ich {1}?
+Welcher Ort hat niemanden in der Leitung?
+Na gut.
+Dann merk dir mein Gesicht.
+Wird dir das nachtragen
+Ich war nie hier.
+Gut. Pass auf dich auf.
+Ich will keinen Ärger. Ich hab Pause. Ist das okay? Darf ich Pause machen?
+Lass dir Zeit. Ich hab eine Frage.
+Pause ist vorbei.
+Wenn's schnell geht. Und wenn du leise redest und lächelst, als wären wir verwandt.
+Okay. Ich geh. Ich geh langsam, damit du siehst, wie ich's tu.
+Jetzt lach, als hätte ich was Lustiges gesagt.
+Eine Waffenruhe. Ja. Darf ich das erzählen, oder ist es eine von den leisen?
+Ich weiß, wer du bist. Meine Leute wissen, dass ich hier bin. Das ist keine Drohung, es stimmt nur.
+Respekt. Darf ich dich was fragen?
+Deine Leute taugen nicht viel.
+Fragen darfst du. Wenn's meinen Leuten schadet, sag ich nichts. Wenn's einen rettet, vielleicht.
+Das sagst du über jemandes Familie? Das merk ich mir. Ich merk mir alles über sie.
+Ich hab's dir gesagt, damit weniger Blut fließt. Das ist der einzige Grund.
+Dann du und ich. Ich geb meinen Namen dafür. Der ist mehr wert, als du denkst.
+Du kommst direkt auf mich zu. Keiner kommt direkt auf mich zu. Gefällt mir. Was willst du?
+Etwas, das du weißt.
+Ich wollte dich aus der Nähe sehen. Nicht viel.
+Gerade Frage, gerade Antwort. Eine. Ich hab einen Ruf.
+Ha! Sag's lauter, da hinten haben's welche nicht gehört. Wir sehen uns wieder.
+Sag ihnen, das kommt von mir. Nein, lass es. Doch, sag's ihnen.
+Abgemacht. Hand drauf. Fester. Gut.
+Was? Was guckst du? Ist es meine Jacke? Ich zieh sie aus, und dann sehen wir mal.
+Die Jacke ist gut. Darf ich dich was fragen?
+Die Jacke ist mies.
+Die Jacke IST gut. Meine Freundin hat sie ausgesucht. Okay. Frag, bevor ich wieder sauer werde.
+Ich wusste es. Ich WUSSTE, es ist die Jacke. Du stehst auf meiner Liste. Ich hab echt eine Liste.
+Warum hab ich dir das gesagt? Mit dir redet sich's leicht. Das nervt.
+Na schön. Waffenruhe. Aber ein Wort über die Jacke, und sie ist vorbei.
+Seit du über die Straße bist, überleg ich, was du mich fragst. Ich bin runter auf drei Fragen.
+Dann hast du ja eine Antwort parat.
+Rate noch mal.
+Hab ich. Eine kriegst du umsonst, damit du wiederkommst, wenn sie was kostet.
+Dann lag ich falsch. Ich lieg nicht gern falsch. Nächstes Mal lieg ich richtig.
+Die war umsonst. Nächstes Mal bring was mit, das ich nicht weiß.
+Das war übrigens mein erster Tipp. Ich hatte sie parat. Waffenruhe.
+Du. Ich schlaf deinetwegen immer noch nur auf einer Seite. Ich hab mir überlegt, was ich sage, und jetzt ist es weg.
+Dann sag's eben schlecht.
+Es war der Job.
+Ich könnt es beenden.
+Du hast mich danach angesehen. Alle anderen laufen einfach weg. Ich wusste nie, ob das besser war oder schlimmer.
+Tut mir leid, dass es dich traf.
+Es war schlimmer.
+Es war auch mein Job. Ich sollte an einer Tür stehen. Mehr hab ich an dem Tag nicht getan. Ich stand an einer Tür.
+Dann lassen wir's beide gut sein.
+Such dir eine andere Tür.
+Da ist es. Ich hab mich gefragt, ob ich Angst hätte. Ich bin vor allem müde. Du zuerst, oder geh weiter.
+Ich gehe.
+Ein andermal.
+Okay. Das war's dann. Ich hatte eine ganze Rede. Meine Mutter kam auch drin vor.
+Sag ihr, es ist vorbei.
+Na sieh mal einer an. Ich hab gesagt, du läufst vorbei und erschießt keinen, und die haben dagegen gewettet. Danke also. Vierzig Dollar im Plus.
+Was erzählen die Leute so?
+Gib's für was Dummes aus.
+Für dich? Ich sag, was ich gehört hab, und du sagst, du hast es von einem Kellner.
+Nur, wie's dir geht.
+Das fragt keiner. Mir geht's gut. Die Füße tun weh. Geh weiter, du ruinierst meinen Ruf.
+Das war der Kellner, denk dran.
+Guter Kellner.
+Darf ich was sagen, und du drehst dich nicht um? Mein Vermieter hat die Schlösser getauscht. Ich schlaf am Standort. Die Türen prüf ich ja eh, also.
+Dann gehört er dir. Such dir ein Zimmer aus.
+Das Vertrauen wächst
+Klär das in deiner Freizeit.
+Das ohne Fenster. Danke. Das klingt traurig. Ist es nicht, das wär mir das liebste.
+Es gehört dir.
+Mein Neffe will einen Job. Bei uns. Er ist sechzehn und geht wie ich. Ich hab gesagt, ich frag dich. Ich will, dass du Nein sagst.
+Nein. Sag ihm, das kommt von mir.
+Wir könnten ihn brauchen.
+Er wird dich ein Jahr lang hassen. Ich werd dich länger dafür lieben.
+Mit einem Jahr kann ich leben.
+Verstanden. Ich sag ihm, ihr seid voll. Ich hab dich noch nie angelogen, also sag ich's laut.
+Stimmt. Wir sind voll.
+Na gut.
+Also, ich hab gewettet, dass ich elf Eier schaffe. Dann hab ich alles andere auch gewettet. Ich sag's dir vor ihm, er hat eine laute Stimme.
+Wie viele hast du geschafft?
+Das arbeitest du ab.
+Zehn. ZEHN. Das zehnte hat mich erwischt, es hat mich angesehen. Ich schulde ihm zweihundert und seiner Katze eine Entschuldigung.
+Ich hätte auf dich gesetzt.
+Geh und entschuldige dich bei der Katze.
+Ich hab einen geschlagen. Das war vor der Arbeit, also zählt's nicht. Er stand in Moms Einfahrt. Jetzt hat er einen Anwalt. Für eine NASE.
+Wie geht's deiner Mom?
+Das ist deine Sache.
+Sie hat ihm Suppe gekocht. Danach! Steht da mit der Suppe und guckt mich an. Da nehm ich lieber den Anwalt.
+Mach's wie sie. Bring ihm welche.
+Sie hat recht, weißt du.
+Suppe. Für IHN. ...Okay. Aber ich puste sie ihm nicht kalt.
+Das ginge auch zu weit.
+Man hat mir einen anderen Job angeboten. Gleiche Arbeit, andere Seite, bessere Stiefel. Ich dachte, du hörst es lieber, bevor ich ablehne.
+Warum nimmst du ihn nicht?
+Dann geh.
+Die haben gefragt, was ich für sie tun würde. Du hast nie gefragt. Du stellst dich einfach vor mich, wenn's laut wird. Das hab ich gemerkt. Ich merk so was.
+Da bleib ich auch stehen.
+Mach keine Rede draus.
+Nein. Ich hab längst Nein gesagt, ich wollte nur dein Gesicht sehen. Es hat sich bewegt. Ein bisschen, links.
+Alte Verletzung.
+Gut, dass du geblieben bist.
+Darf ich was Komisches fragen? Bevor wir irgendwohin fahren, klingelt mein Handy. Keine Stimme. Dann kommen wir an, und die warten schon.
+Wie lange vorher?
+Du denkst, es ist einer von uns.
+Eine Stunde. Jedes Mal. Ich schreib es jetzt auf. Das weißt nur du, weil ich nicht weiß, wem ich's sonst zeigen würde.
+Schreib weiter. Sag's keinem.
+Gib der Sache einen Tag
+Ich glaub, es ist jemand, der weiß, wann wir essen. Das ist eine kurze Liste, und ich mag alle drauf.
+Wann klingelt das Handy?
+Überlass das mir.
+Ich hab was gemacht. Jedem eine andere Uhrzeit gesagt. Eismann, Wäscherei, der Junge mit dem Essen. Einer lag auf die richtige Art falsch.
+Welche Uhrzeit kam zurück?
+Du hättest mich vorher fragen sollen.
+Dann hättest du auf der Liste gestanden. Hast du auch. Gestern hab ich dich gestrichen. Tut mir leid, ich wollte gründlich sein.
+Gut. Und wer war es?
+Das Essen. Der Junge trägt es aber nur. Jemand fragt ihn, was wir bestellt haben, für wie viele und wann. Er hält es für eine Umfrage.
+Wer fragt ihn?
+Ich kenn die Stimme, die er beschrieben hat. Richtig gut. Gib mir einen Tag, bevor ich's sage. Wenn ich's sage, ist es wahr.
+Einen Tag.
+Es ist mein Bruder. Er schuldet den falschen Leuten was. Ein Büro hat die Schulden gekauft, und die wollen nur wissen, wann wir essen. Er hat geweint. Das hat er vor mir noch nie.
+Was willst du tun?
+Was haben sie ihm gezahlt?
+Ich will, dass du wütend bist, damit ich das andere sein kann. Er ist mein kleiner Bruder. Ich hab ihm Schwimmen beigebracht. Ich würd ihn zu meiner Tante bringen, heute Nacht.
+Bring ihn hin. Heute Nacht. Wir wussten nie was.
+Und das Geld, das er genommen hat?
+Fünfhundert. Er hat nichts ausgegeben. Es steckt in einer Socke. Die lag immer da, wo er sie sehen konnte.
+Bring ihn zu deiner Tante. Behaltet die Socke.
+Er schuldet dir eine Entschuldigung, kein Geld.
+Ich fahr ihn hin. Morgen früh bin ich zurück. Ich bin jeden Morgen zurück, solange du mich willst.
+Fahr vorsichtig.
+Sieh nicht mich an. Sieh die Wand an. Der Boss hat seit dem Frühling nicht geschlafen. Gestern beim Essen kam die Frage: Was bräuchte es, damit es aufhört?
+Damit was aufhört?
+Warum ich?
+Der Boss soll mich selbst fragen.
+Weil nur du keine Verwandten da drin hast. Und weil ich den Boss nach Hause fahre und es leid bin, dass das Radio aus ist.
+Du meinst die Überfälle?
+Alles. Die Ecken, die Beerdigungen. Kommt raus, dass ich das gesagt hab, bin ich die nächste. Lass mich damit zum Boss. Gib der Sache einen Tag.
+Nimm es mit. Ich höre zu.
+Ich hab gefragt. Du hast zwei Fragen zu beantworten. Lässt du unsere Toten in Ruhe? Und kommst du, wenn wir rufen? Ich soll genau das mitbringen, was du sagst.
+Die Toten hab ich nie gestört.
+Kommt drauf an, wer ruft.
+Was hab ich davon?
+Wir lassen deine Orte in Ruhe. Wir alle. Du könntest mal wieder schlafen. Der Boss wollte, dass ich's so sage: mal wieder schlafen.
+Dann zweimal Ja.
+Ich sag's mit deiner Stimme. Ich hab geübt. Morgen oder übermorgen. Such dir jemanden von uns, der rumsteht. Vielleicht mich.
+Ich halte nach dir Ausschau.
+Ha. Das wird dem Boss gefallen. Fast Wort für Wort, was der Boss sagen würde. Such morgen jemanden von uns. Vielleicht mich.
+Es ist ein Ja. Wenn du Ja sagst. {1} plant keine neuen Überfälle auf dich. Nimmst du einen unserer Orte, ist es aus, und keiner fragt je wieder. Das ist alles.
+Dann ist es ein Ja.
+Beendet neue Überfälle auf dich
+Warum sollte ich dir glauben?
+Nein. Ich bin noch nicht fertig mit euch.
+Solltest du nicht. Aber der Boss hat letzte Nacht geschlafen. Ich hab das Schnarchen bis ins Auto gehört. Das spielt keiner.
+Keine Überfälle mehr von ihnen
+Schnarchen reicht mir nicht.
+Auf der Heimfahrt mach ich das Radio an. Ist mir ganz egal, was läuft.
+Dreh es auf.
+Dann lass ich es aus. Weißt du, ich hatte es schon meiner Mutter erzählt. Hätte ich nicht tun sollen.
+Nein. Solltest du nicht.
+Das Handy klingelt eine Stunde vor jedem Überfall. Frag diese Wache in einem Tag noch mal.
+Jemand fragt die Essensbestellungen der Crew ab. Frag diese Wache morgen.
+Der Bruder der Wache hat den Zeitplan verkauft, um Schulden zu tilgen. Er verlässt die Stadt.
+Ihr Boss will den Krieg beenden. Sprich in einem Tag wieder mit dieser Familie.
+Die Familie berät über deine Antwort. Triff morgen jemanden aus der Familie.
+Du hast das Friedensangebot der Familie abgelehnt.
+Wer leitet einen eurer Orte?
+Vertraut dir schon
+Vertrauen pausiert
+Person auf der Karte markiert
+Bericht gespeichert
+Freier Posten gemeldet
+Dazu hab ich nichts Neues. Was noch?
+Das merken sie sich.
+Keine neuen Überfälle   /   Laufende bleiben
+Spur unter Leute gespeichert
+Man sieht sich.
+{1}    /    Höchststand {2}    /    {3} dazu    /    {4} verloren
+Erster Eintrag
+Diese Organisation wird jetzt erfasst
+Neuer Stand
+Standorte beim Laden der Kampagne geprüft
+Unentdeckter Standort
+Neuer Boss
+Neue Standortleitung
+Posten frei
+Letzter Ort verloren
+Comeback
+Erster Stützpunkt
+Dazu
+Dazu  /  Größtes Gebiet
+ Standort jetzt
+ Standorte jetzt
+Zurück zu den Details
+Früher
+Jobangebot - {1} / ${2}
+Jobangebot
+Drogenfahrt
+Bekannte Standorte
+Klare Hinweise
+Zeigt den nächsten Schritt eines Auftrags in der Zielzeile, wenn sie frei ist. Ziele der Story gehen vor.
+Position der Meldungen
+Oben Mitte
+Rückt kurze Meldungen über das Handy und weg von Aktionshinweisen.
+Route bei Annahme
+Setzt das GPS nach Annahme oder Respawn. Vorhandene Wegpunkte gehen vor.
+Jobangebote auf der Karte
+Wähle ein offenes Angebot auf der GTA-Karte und fahr hin, um den Brief zu lesen. Annehmen musst du selbst.
+Kompatibilität
+Prüft VISE, den Speicher der Kampagne, den Controller und die Zahlungen.
+=
+Optionale Hilfen für Leibwachen, Revierkämpfe, Geld und mehr. Alle sind zuerst aus. Wird für diese Kampagne gespeichert.
+Kriegsnebel
+Verdeckt unerforschtes Gelände auf der Perpetuity-Karte. Die Symbole der Gangs werden getrennt eingestellt.
+Alle Gang-Standorte zeigen
+Zeigt jeden aktiven Standort auf der Perpetuity-Karte, auch im Nebel. Besuche und Infos zur Leitung musst du dir trotzdem verdienen.
+Eigene Kopie
+{1} holt nach Gebietsverlusten Verstärkung.
+Verstärkt
+Zusätzliche Wachposten
+=
+=
+=
+. Prüfe Schreibrechte für scripts/.data, freien Speicherplatz und das VISE-Speicherlimit.
+=
+{1} ist unterwegs zu {2}.
+Übernimm zuerst einen Standort, der {1} herstellt.
+Polizeidruck {1}    /    {2} geliefert    /    ${3} verdient
+{1}  /  {2}  /  noch {3}
+{1}    /    ${2} bei {3}
+{1}   /   Eine Ladung fasst bis zu 20 {2}.
+{1} liefern {2}.
+{1} Wählen, um die Ware zu wechseln.
+${1}   /   {2}% Verlust   /   {3}
+{1} bekommt die Hälfte. Nur die Ware ist in Gefahr.
+{1} haben {2} {3}. Räum den Standort und hol es zu Fuß ab.
+{1} / {2}. In Crew > Fahrten binnen 15 Minuten abfangen.
+{1} ging mit deinem letzten Hersteller verloren.
+{1} zu {2}. Halte dort an für ${3}.
+Gras
+Pillen
+Schmuggelware
+Drogenhaus
+Labor
+Meth
+Fracht
+Fischerei
+Bootswerft
+Bootshaus
+Speditionslager
+Zigarren
+Unterschlupf
+Speichern fehlgeschlagen. Nichts geändert.
+Fahrt verloren
+Geliefert
+Bergen
+Liefern
+Abfangen
+Abholen
+Eine Lieferung ist noch unterwegs.
+Heuere unter Crew eine freie Reserve an.
+Fang die Lieferung am markierten Ort ab.
+Halte am markierten Ort, um das Fahrzeug zu beladen.
+Schalte im Spielablauf Standorte, Einnahmen und Drogenfahrten ein.
+Liefersymbol gewählt. Vorhandene Wegpunkte bleiben.
+Die Ladung geht verloren. Zum Bestätigen noch einmal wählen.
+Fahrt abgebrochen.
+Keine Lieferung an einem bekannten Standort.
+Kein Käufer verfügbar.
+Noch keine Ware bereit.
+Schalte im Spielablauf Standorte, Einnahmen und Drogenfahrten ein. Ware, Ladung und Lieferzeiten sind angehalten.
+Angehalten
+Aktuelle Ladungen sind sicher.
+Eine Reserve kann eine zweite Ladung fahren, während du fährst.
+Schalte die Wachen aus und geh zu Fuß hin. Bring die Ladung mit dem Auto zum Käufer.
+Halte mit dem beladenen Fahrzeug beim Käufer. Werde vorher die Polizei los.
+Fahr zum Standort und halte zwei Sekunden ohne Fahndung.
+Standort nicht mehr verfügbar
+Ladung aufgeben
+Fahrt abbrechen
+Diese Ware geht verloren
+Kostenlos
+Nach dem Abholen geht bei Abbruch die Ware verloren.
+Grasplantagen
+Labore und Drogenhäuser
+Fracht, Fischerei und Lager
+Ware
+Käufer
+Keine Quelle
+Die Nachfrage ist hier nach deinem letzten Verkauf gesunken. Nimm einen anderen Käufer oder warte ab.
+Wählen, um den Käufer zu wechseln. Weite Wege in Rivalengebiet zahlen mehr. Polizeidruck erhöht das Risiko für Crew-Ladungen.
+Selbst fahren
+Keine Ware
+Belade am eigenen Standort. Halte beim Käufer ohne Fahndung. Verlierst du das Auto oder gehst zu Boden, ist die Ladung weg.
+Crew schicken
+Kurier unterwegs
+Keine freie Reserve
+Der Kurier kommt von selbst zurück. Nur einer kann unterwegs sein.
+Heuere jemanden an oder entlass zuerst deine Leibwache.
+Keine Lieferung
+Entdecke rivalisierende Hersteller, um ihre nächste Lieferung abfangen zu können.
+Lieferung
+Ware verloren
+Du gingst zu Boden.
+Fahrt abgebrochen
+Die Abholung ist nicht mehr möglich.
+Das Fahrzeug wurde zerstört.
+Abgestellte Ware
+Kehr zu deiner Ware zurück. Park daneben, um das Fahrzeug zu wechseln.
+Halte neben der Ware, um umzuladen.
+Schalte die Wachen aus, bevor du zu Fuß abholst.
+Steig aus, um die Lieferung zu nehmen.
+Halte hier auf dem Fahrersitz.
+Halte zwei Sekunden, um umzuladen.
+Häng die Polizei vor der Übergabe ab.
+Warte, bis der Kampf vorbei ist.
+Der Bestand hat sich geändert. Brich ab und wähl eine neue Ladung.
+Beladen
+Kurier nicht verfügbar.
+Ware verloren. Kurier in Sicherheit.
+=
+=
+=
+=
+Älter   {1}-{2} / {3}
+=
+Archiv der Leute nicht lesbar. Speichern angehalten. Prüfe vise.log.
+Kampagne nicht lesbar. Prüfe deine Perpetuity-Sicherung.
+Archivierte News nicht lesbar. Prüfe deine Perpetuity-Sicherung.
+News der Kampagne nicht lesbar. Prüfe deine Perpetuity-Sicherung.
+Speicher voll.
+Beerdigung / 
+Allein
+1 Wache
+Verknüpfungen der Kampagne nicht lesbar. Prüfe deine Perpetuity-Sicherung.
+Neuere Einträge bleiben
+Ältere Einträge weichen, damit gespeichert werden kann. Siehe Optionen > Kompatibilität.
+Speicherplatz wird knapp
+Ältere Einträge weichen bei Bedarf. Sichere scripts/.data, bevor du Spielstände verknüpfst.
+Ziel weglocken
+Auftrag im Überblick
+Unverwundbare Wachen
+Deine zwei aktiven Leibwachen nehmen keinen neuen Schaden. Gefallene werden nicht wiederbelebt, Wachen an Standorten nicht geschützt.
+Endlos Munition für Wachen
+Aktive Leibwachen haben endlos Munition und laden nie nach. Findige Wachen behalten ihren Vorteil, wenn du das ausschaltest.
+Höchste Präzision
+Setzt beide Leibwachen auf 100 Präzision. Sie brauchen freie Schussbahn und beachten Feuer einstellen.
+Crew gewinnt Revierkämpfe
+Deine Crew gewinnt jeden Angriff und jede Verteidigung, auch außer Sicht. Kosten und echte Verluste zählen. Andere Gangs kämpfen normal.
+Leere Gang-Standorte
+Keine normalen Wachen bei neuen Besuchen. Geh weg und komm zurück. Kämpfe, laufende Ansprüche, Zielpersonen und normale Passanten bleiben.
+Sichere Übernahmen
+Mögliche Übernahmen gelingen, wenn du gehst. Du musst trotzdem die Leitung besiegen oder den freien Posten räumen und Ziele vor Ort erfüllen.
+Doppelte Einnahmen
+Eigene Standorte bringen in künftigen Zyklen das Doppelte. Aufträge und offene Zahlungen ändern sich nicht.
+Kein Crew-Lohn
+Lässt den Lohn in neuen Zyklen weg. Handgeld und schon fällige Beträge gelten weiter.
+Schnelles Vertrauen
+Standortleitungen gewinnen in bezahlten Zyklen viermal so schnell Vertrauen. Boni durch ein Zuhause gelten. Bei fünf ist Schluss.
+Umzug jederzeit
+Kein Warten von 24 Stunden zwischen Umzügen. Standorte im Kampf oder Besitzerwechsel bleiben gesperrt.
+Sandbox zurücksetzen
+Schaltet alle Sandbox-Hilfen dieser Kampagne aus. Geld, Vertrauen, Gebiete und anderer Fortschritt bleiben.
+Zurücksetzen
+Leibwachen
+Gang-Standorte
+Für diese Kampagne gespeichert. Ausschalten kostet keinen Fortschritt.
+Knapp bei Kasse, es gab einen Fluchtversuch. {1} haben nichts bekommen.
+Erpressung gescheitert
+{1} hat {2} getötet. Versuch {3}.
+Späher
+Nächster Gangkrieg   /   {1}
+Leitung in {1}
+kein Standort
+{1} beobachten {2}. Schalte den führenden Späher aus, um den Überfall sechs Stunden zu verzögern.
+{1} hat den Überfall auf {2} bis {3} verzögert.
+Die Abmachung ohne Überfälle endete, als du ihren Standort nahmst.
+Rivalisierende Späher
+Späher gestoppt
+Schalldämpfer kaufen   /   {1}   /   ${2}?
+Folgen
+Warten
+Wartet hier
+Folgt dir
+Warten hält diese Wache hier. Folgen holt sie zu dir zurück.
+Feuer einstellen
+Waffen unten
+Feuer einstellen hindert diese Wache am Schießen. Ausschalten, damit die üblichen Befehle gelten.
+Nur Verteidigung
+Nur auf Angriffe reagieren
+Beachtet Rivalen erst, wenn jemand angreift. Feuer einstellen geht vor.
+Nach Laden dabei
+Zuteilung merken
+Ruft diese Wache beim Laden der Kampagne wieder. Entlassen hebt das auf.
+Beifahrerfenster
+Fenster schließen
+Fenster öffnen
+Autositz nötig
+Nur hier auf dem Sitz
+Nutzt das Fenster neben dieser Wache auf einem passenden Beifahrersitz.
+Zurück in Reserve
+Beendet die Zuteilung. Du kannst die Wache über Mitglieder wieder rufen.
+Beifahrersitz hat sich geändert.
+Auf Lieferung
+Kurier
+Ausschalten
+Einschalten
+Kauft aus den Crew-Rücklagen einen Schalldämpfer für diese Wache und Waffe.
+Entlass eine Wache, bevor du eine andere rufst.
+Nimm bis zu zwei Reserven mit. Ein gemeinsamer Auftrag bringt Vertrauen. Der Tod ist endgültig.
+Gib Befehle oder entlass diese Wache. Ein gemeinsamer Auftrag bringt Vertrauen.
+, Fahrt {1}
+Führungsfahrzeug
+Begleitfahrzeug
+ein unbekannter Standort
+ Wieder an der Spitze: 
+ Neu an der Spitze: 
+ An der Spitze: 
+Mitfahrer im Konvoi
+Mitfahrer auf dem Weg zu
+Getroffen auf dem Weg zu
+Zugeteilt
+Ziel an Bord bei
+Im Flug über
+Unterwegs bei
+Fährt nahe
+Zerstört auf dem Weg zu
+Zerstört nahe
+Du übernahmst das Steuer auf dem Weg zu
+Du übernahmst das Steuer nahe
+Fahrer gesehen nahe
 ]==]

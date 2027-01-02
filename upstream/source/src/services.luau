@@ -75,17 +75,21 @@ end
 -- ped class id, and do not use a failed query as evidence that a post is empty.
 function service.population(rt,call,exists,closest,log)
     local kind,tries,check=nil,0,0
-    local function nearby(k,x,y,z,r)
+    local function nearby(k,x,y,z,r,offset,limit)
         local set=call("ITEMSETS::CREATE_ITEMSET","b->i32",true)
         if not integer(set) then return nil end
-        local ok,list=pcall(function()
+        local ok,list,page,total=pcall(function()
             local size=call("ENTITY::_GET_ENTITIES_NEAR_POINT","v3,f32,i32,i32->i32",x,y,z,r,set,k)
             if not integer(size) then return nil end
             local n=call("ITEMSETS::GET_ITEMSET_SIZE","i32->i32",set)
             if not integer(n) or n>24 then return nil end
             local rows,seen={},{}
-            for i=0,n-1 do
-                local item=call("ITEMSETS::GET_INDEXED_ITEM_IN_ITEMSET","i32,i32->i32",i,set)
+            -- For rotating probes, convert only the requested raw entries. Keep
+            -- gaps in the cursor even when handles are stale or duplicated.
+            local count=if limit then math.min(limit,n) else n
+            for i=0,count-1 do
+                local slot=if limit then (offset+i)%n else i
+                local item=call("ITEMSETS::GET_INDEXED_ITEM_IN_ITEMSET","i32,i32->i32",slot,set)
                 if type(item)~="number" then return nil end
                 local h=call("MISC::_GET_PED_FROM_INDEXED_ITEM","i32->h",item)
                 if h and not seen[h] and exists(h) then
@@ -93,14 +97,19 @@ function service.population(rt,call,exists,closest,log)
                     table.insert(rows,h)
                 end
             end
+            if limit then return rows,if n>0 then (offset+count)%n else 0,n end
             return rows
         end)
         call("ITEMSETS::DESTROY_ITEMSET","i32->",set)
-        if ok then return list end
+        if ok and list then
+            if limit then return list,page,total end
+            return list
+        end
     end
-    local function candidates(x,y,z,r)
+    local function candidates(x,y,z,r,offset,limit)
         if not kind or not rt.ready or r<=0 or r>16 then return nil end
-        return nearby(kind,x,y,z,r)
+        if limit and (not integer(offset) or not integer(limit) or limit<1 or limit>24) then return nil end
+        return nearby(kind,x,y,z,r,offset,limit)
     end
     local function collect(x,y,z,r)
         local rows=candidates(x,y,z,r)
@@ -231,12 +240,13 @@ local function streetRange(w,nearSite)
     local r=if roll<150 then 30+roll%18 elseif roll<400 then 48+roll%24 else 72+roll%29
     return if nearSite then 30+(r-30)*.4 else r
 end
-function service.streetSpots(rt,w,field,nearSite,walkable,clear,outing)
+function service.streetSpots(rt,w,field,nearSite,walkable,clear,outing,block)
+    if block and #block.anchors==0 then return {} end
     local points={}
     for _,p in ipairs(rt.civilianSites or {}) do
         local d=(rt.x-p.x)^2+(rt.y-p.y)^2+(rt.z-p.z)^2
-        if w.t-p.t<=(if field then 90 else 180) and d>=25^2 and d<=(if nearSite then 60 else 105)^2
-            and math.abs(rt.z-p.z)<6 then table.insert(points,p) end
+        if w.t-p.t<=90 and d>=25^2 and d<=(if nearSite then 60 else 105)^2
+            and math.abs(rt.z-p.z)<6 and (not block or block.supports(p)) then table.insert(points,p) end
     end
     if field and #points<2 then return {} end
     local plan=if field then outing(w) else nil
@@ -260,25 +270,113 @@ function service.streetSpots(rt,w,field,nearSite,walkable,clear,outing)
             if diff and diff<delta then best,delta=#spots,diff end
         end
     end
+    local function candidate(x,y,z)
+        local p=walkable(x,y,z,nil,"roam")
+        if not p and block then
+            -- Some streets expose the pedestrian mesh but no safe-coordinate
+            -- result. Only accept a local projection on the same surface.
+            p=walkable(x,y,z,nil,"mesh")
+            if not p or (x-p.x)^2+(y-p.y)^2>3^2 or math.abs(z-p.z)>1.2 then return end
+        end
+        if not p or math.abs(rt.z-p.z)>=3 or (block and not block.supports(p)) then return end
+        local ground=walkable(p.x,p.y,p.z,nil,"huntGround")
+        if ground and math.abs(rt.z-ground.z)<3 and math.abs(ground.z-p.z)<1.2 then add(ground) end
+    end
     for n=1,math.min(14,#points) do
         local p=points[1+(offset+n)%#points]
-        add(walkable(p.x,p.y,p.z))
+        if field then add(walkable(p.x,p.y,p.z))
+        else candidate(p.x,p.y,p.z) end
     end
-    -- A stationary player can have only nearby samples, or none. Try
-    -- loaded routes in the preferred band, then closer ground if necessary.
+    -- Try the closest matching frontage first. No arbitrary terrain fallback
+    -- if a pedestrian route or the local context is missing.
+    if block and (#spots<3 or delta>8) then
+        local bestAnchor,bestError=nil,math.huge
+        for _,a in ipairs(block.anchors) do
+            local error=math.abs(math.sqrt((a.x-rt.x)^2+(a.y-rt.y)^2)-target)
+            if error<bestError then bestAnchor,bestError=a,error end
+        end
+        for n=1,8 do
+            local a=if n<=4 then bestAnchor else block.anchors[1+(n+offset)%#block.anchors]
+            local angle=offset+n*1.570796
+            local r=if n<=4 then 11 else a.r*.74
+            candidate(a.x+math.cos(angle)*r,a.y+math.sin(angle)*r,a.z)
+            if #spots>=4 and delta<=8 then break end
+        end
+    end
     if target and (#spots<3 or delta>8) then
         for n=1,8 do
             local angle=offset+n*.785398
             local r=if n<=5 then target elseif n==6 then 55 elseif n==7 then 43 else 33
             local x,y=rt.x+math.cos(angle)*r,rt.y+math.sin(angle)*r
-            local p=walkable(x,y,rt.z,nil,"roam")
-            if p and math.abs(rt.z-p.z)<3 then x,y=p.x,p.y end
-            local ground=walkable(x,y,rt.z,nil,"huntGround")
-            if ground and math.abs(rt.z-ground.z)<3 then add(ground) end
+            if not block or block.supports({x=x,y=y,z=rt.z}) then candidate(x,y,rt.z) end
             if #spots>=4 and delta<=8 then break end
         end
     end
     if best>1 then spots[1],spots[best]=spots[best],spots[1] end
     return spots,plan
+end
+-- Positions are a read-only sample of this game tick. Use raw calls
+-- outside the update. Never memoize life, damage, ownership or eligibility.
+service.moves={
+    ["ENTITY::SET_ENTITY_COORDS_NO_OFFSET"]=true,["PED::SET_PED_INTO_VEHICLE"]=true,
+    ["TASK::TASK_ENTER_VEHICLE"]=true,["TASK::TASK_LEAVE_ANY_VEHICLE"]=true,
+    ["TASK::TASK_GO_TO_ENTITY"]=true,["TASK::TASK_GO_TO_COORD_ANY_MEANS"]=true,
+    ["PED::REVIVE_INJURED_PED"]=true,["ENTITY::DELETE_ENTITY"]=true,
+    ["ENTITY::SET_ENTITY_AS_NO_LONGER_NEEDED"]=true,["OBJECT::DELETE_OBJECT"]=true
+}
+function service.positions()
+    local xs,ys,zs={},{},{}
+    local active=false
+    local p={}
+    function p.open() active=true end
+    function p.clear()
+        table.clear(xs) table.clear(ys) table.clear(zs)
+        active=false
+    end
+    function p.forget(h)
+        if type(h)=="string" then
+            zs[h]=nil
+        elseif active then
+            -- Buffer-based deletion provides no stable key.
+            table.clear(zs)
+        end
+    end
+    function p.bind(call)
+        return function(h)
+            local z=zs[h]
+            if z~=nil then return xs[h],ys[h],z end
+            local x,y,v=call("ENTITY::GET_ENTITY_COORDS","h,b->v3",h,true)
+            if type(x)~="number" or type(y)~="number" or type(v)~="number"
+                or not (math.abs(x)+math.abs(y)+math.abs(v)<math.huge) then return nil end
+            if active and type(h)=="string" then
+                xs[h],ys[h],zs[h]=x,y,v
+            end
+            return x,y,v
+        end
+    end
+    return p
+end
+-- Only the selected person has a dossier. Classic also shows the last
+-- outcome on each row, but never needs the other recorded poses.
+function service.decoratePeople(v,w,S,C,crew,journal,people,news,figure,classic)
+    for i,p in ipairs(v.people) do
+        local hire=p.owner==crew and S.crew.find(w,p.uid)
+        if i==v.selected and p.role=="Contract target" then p.life=S.hunts.life(p.name) end
+        p.name=S.displayName(hire or p)
+        if i~=v.selected and not classic then continue end
+        p.group=if C.groups[p.owner] then C.groups[p.owner].label else p.owner
+        p.age=if w.t-p.t<60 then "Just now" else math.floor((w.t-p.t)/60).." min ago"
+        local record=journal:detail(p.uid)
+        if i~=v.selected then
+            if record and record.outcome then p.report={outcome=record.outcome} end
+            continue
+        end
+        p.report=figure.details(record,figure.subject(p))
+        if not p.report and people.poses[p.uid] then p.report={pose=people.poses[p.uid]} end
+        p.waiting=people.injury(p.uid)
+        p.sighting=news and news.notes(p.uid)
+        p.where=if C.sites[p.site] then (if S.mapKnown(w,p.site) then C.sites[p.site].label else "Location unknown")
+            elseif p.sighting and p.status=="Seen" then p.sighting.where else "Street"
+    end
 end
 return service

@@ -50,6 +50,13 @@ end
 
 local function team(v,t,w,S,C,rt,journal)
     local pick=t.preview or t
+    if t.cursor==8 or pick.tab==8 then
+        local runs=S.runs.panel(w,pick.runs or {},rt)
+        v.team={tab=8,cursor=t.cursor,runs=runs,at=math.clamp(pick.at or 1,1,#runs.rows),
+            msg=t.msg,good=t.good,rows={},n=#runs.rows}
+        v.nav="Run" v.primary="Select" v.back="Crew"
+        return
+    end
     if t.cursor==7 or pick.tab==7 then
         upgrades(v,t,w,S,C)
         return
@@ -116,7 +123,7 @@ return function(ui,w,S,C,rt,journal,padInput,deps)
         end
         return v
     elseif v.tab==7 then
-        if v.settings and not ui.features then
+        if v.settings and not ui.features and not ui.sandbox then
             v.settings[1]={"Gameplay","Open","Choose which Perpetuity features are active in this campaign."}
         end
         return v
@@ -137,7 +144,10 @@ return function(ui,w,S,C,rt,journal,padInput,deps)
         ui.ops=math.clamp(pos or 1,1,math.max(1,#operations))
         local selected=operations[ui.ops]
         v.sites=C.sites v.known=deps.known v.owners=deps.owners
-        if rt.x and rt.y then v.mapPlayer={x=rt.x,y=rt.y} v.fog=rt.fog end
+        if rt.x and rt.y then
+            v.mapPlayer={x=rt.x,y=rt.y}
+            if w.options.mapFog~=false then v.fog=rt.fog end
+        end
         if not selected or prior and not pos then
             ui.team=nil ui.siteAction=nil ui.timeline=nil ui.routeWarning=nil
             if not ui.tabs then ui.atlas="owners" end
@@ -151,7 +161,7 @@ return function(ui,w,S,C,rt,journal,padInput,deps)
         end
         if selected and ui.siteAction==4 and w.bases[selected].owner=="Vacant" then ui.siteAction=nil end
         if ui.tabs or ui.atlas or not selected then
-            v.atlas=S.city.overview(w,deps.known)
+            v.atlas=if deps.currentAtlas then deps.currentAtlas() else S.city.overview(w,deps.known)
             v.back=if ui.tabs then "Close" elseif ui.atlas=="sites" then "Owners" else "Tabs"
             if not selected then
                 v.foot="No known sites" v.hint="Explore to discover gang sites."
@@ -175,7 +185,7 @@ return function(ui,w,S,C,rt,journal,padInput,deps)
         if cl then
             local site=C.sites[cl.site]
             local left=math.max(0,math.ceil(cfg.exitRange-distance(rt.x,rt.y,rt.z,site)))
-            v.progress=S.progress(cl)
+            v.progress=S.progress(cl,w)
             v.exit=site.label.."   /   "..(if cl.tasks then "Finish site objectives ("..cl.tasks..")" else "Move "..left.." m farther away")
         end
         local rows=if cl then 7 else 8
@@ -208,7 +218,12 @@ return function(ui,w,S,C,rt,journal,padInput,deps)
         if ui.timeline then
             v.back="Sites"
             v.primary="GPS site"
-            v.timeline=S.city.timeline(w,selected)
+            if Extended and Extended.archive then
+                v.timeline,v.totalPosts,ui.past=Extended.archive.site(w,selected,C,S.city.timeline,ui.past)
+                v.firstPost=ui.past
+                ui.older=math.max(0,v.totalPosts-6)
+                if ui.older>0 then v.nav="History" end
+            else v.timeline=S.city.timeline(w,selected) end
             v.lastHit=S.contracts.last(w,selected)
             for _,entry in ipairs(v.timeline) do
                 local hidden=entry.uid~=0 and entry.uid==b.head.uid and not S.located(w,selected)
@@ -243,13 +258,20 @@ return function(ui,w,S,C,rt,journal,padInput,deps)
         local f=w.families[id]
         local land={}
         for _,i in ipairs(S.command(w,id)) do
-            if S.mapKnown(w,i) then table.insert(land,i) end
+            if S.mapVisible(w,i) then table.insert(land,i) end
         end
         if not table.find(land,ui.branch) then ui.branch=land[1] ui.treeFocus=false end
         v.kicker=string.format("FAMILY   %02d / %02d",ui.fam,#S.teams)
         v.title=C.groups[id].label
         local tree={id=id,crew=id==CREW,lieutenants=S.lieutenants(#land),selected=table.find(land,ui.branch or 0),posts={},pinned=rt.pin==ui.branch}
         v.tree=tree
+        tree.canRecord=Extended and Extended.lineage and Extended.lineage.available(w)
+        if tree.canRecord and ui.chronicle then
+            tree.record=Extended.lineage.view(w,S,C,journal,id,ui.chronicle)
+            tree.siteCount=#land
+            v.kicker="FAMILY   /   HISTORY"
+            v.primary="Return"
+        end
         tree.profile=C.groups[id].profile
         tree.focus=ui.treeFocus
         tree.crewNote=if w.hq then "Home   /   "..C.sites[w.hq].label else "No home base selected"
@@ -259,6 +281,7 @@ return function(ui,w,S,C,rt,journal,padInput,deps)
             local r=S.relation(w,id,CREW)
             tree.stance=(if r<=cfg.warLine then "At war" elseif r<=cfg.clashLine then "Hostile" else "Uneasy").." ("..r..")"
         end
+        if tree.record then return v end
         for _,i in ipairs(land) do
             local b=w.bases[i]
             local known=b.head.due or S.located(w,i)

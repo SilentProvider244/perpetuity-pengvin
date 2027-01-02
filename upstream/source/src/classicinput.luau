@@ -2,21 +2,23 @@
 -- focus and navigation are local to this layout.
 local M={}
 function M.open(ui)
-    ui.classic=true ui.open=true ui.canvas=nil ui.explore=nil
+    ui.sandbox=nil ui.classic=true ui.open=true ui.canvas=nil ui.explore=nil
     ui.tab=1 ui.tabs=true ui.ops=1 ui.option=1 ui.person=1 ui.feed=1
     ui.mail=1 ui.choice=0 ui.angle=.38 ui.fam=nil
+    ui.chronicle=nil ui.memoryAt=nil ui.motorLog=nil
     ui.slide=1 ui.filterSlide=1 ui.wallTime=ui.wallTime or 0 ui.changed=true
 end
 
 local function focusTab(ui,id,w,S,C,journal)
     personnel.wallOptions.cancel(ui)
-    ui.restartError=nil ui.features=nil
+    ui.restartError=nil ui.features=nil ui.sandbox=nil
     ui.raidOrder=nil ui.team=nil ui.naming=nil ui.atlas=nil ui.legend=nil ui.siteAction=nil
     ui.inspect=nil ui.selectHit=nil ui.peekAt=nil ui.angle=.38
     ui.findCol=nil ui.pick=nil ui.filterCursor=nil ui.filterFrom=nil ui.filterSlide=1
     if journal then journal.search=nil end
     ui.ops=1 ui.timeline=nil ui.returnStory=nil ui.sorted=nil ui.routeWarning=nil ui.pane=nil ui.scroll=nil
     ui.newsLink=nil ui.newsAction=nil ui.newsScroll=nil
+    ui.chronicle=nil ui.memoryAt=nil ui.motorLog=nil
     ui.tab=id ui.cancel=nil ui.branch=nil ui.fam=nil ui.owner=C.player ui.treeFocus=nil ui.familySite=nil
     ui.secondary=false ui.tabs=true ui.choice=0 ui.mail=1 ui.changed=true
     if id==3 then ui.team=Team.open(w,S,C,journal) end
@@ -72,7 +74,7 @@ end
 local function markMember(t)
     if t.cursor or t.posting or (t.tab~=1 and t.tab~=2) then return end
     local r=t.rows[t.at]
-    if not r or r.localStaff or r.id==t.active then return end
+    if not r or r.localStaff or r.status or r.id==t.active or r.id==t.second then return end
     t.confirm=nil t.msg=nil
     t.pick=t.pick or {}
     local k=table.find(t.pick,r.id)
@@ -82,7 +84,7 @@ end
 local function nextMarked(t)
     while t.pick and t.pick[1] do
         for i,r in ipairs(t.rows) do
-            if r.id==t.pick[1] and not r.localStaff and r.id~=t.active then
+            if r.id==t.pick[1] and not r.localStaff and not r.status and r.id~=t.active and r.id~=t.second then
                 t.at=i t.confirm=nil
                 return
             end
@@ -96,24 +98,38 @@ local function crewInput(ui,w,S,C,journal,rt,dx,dy,enter,padInput,save,crewLabel
     ui.routeWarning=nil
     local opening=t.cursor and (enter or (dy>0 and dx==0))
     if opening then padInput.gate() end
-    if t.tab==5 and not t.cursor and (dx==0 or t.funds) then
+    if t.tab==5 and not t.cursor and (dx==0 or t.funds or t.statement) then
         t.wallTime=ui.wallTime
-        components.funds.input(t,w,S,C,rt,dy,enter,save)
+        components.funds.input(t,w,S,C,rt,dy,enter or (t.statement and dx~=0),save)
     elseif dx~=0 and not t.posting and not t.manage and (t.cursor or t.tab~=6) then
         t.upgradeConfirm=nil t.confirm=nil t.msg=nil t.payoutReview=nil t.pick=nil
-        t.cursor=((t.cursor or t.tab)-1+dx)%7+1
+        t.cursor=((t.cursor or t.tab)-1+dx)%8+1
+        if t.runs then t.runs.dump=nil end
         t.preview=nil
         if t.cursor~=t.tab then
-            t.preview=if t.cursor==7 then {tab=7} else Team.open(w,S,C,journal,t.cursor)
+            t.preview=if t.cursor>=7 then {tab=t.cursor} else Team.open(w,S,C,journal,t.cursor)
         end
     elseif opening and t.cursor==Team.naming then
         ui.naming=personnel.crewName.open(C.groups[C.player].label)
     elseif opening and t.cursor==7 then
         ui.team={tab=7,upgradeAt=t.upgradeAt or 1}
+    elseif opening and t.cursor==8 then
+        ui.team={tab=8,runs=t.runs or {},at=1}
+    elseif t.tab==8 then
+        if opening then ui.team=t.preview
+        elseif not t.cursor and dy~=0 then
+            t.msg=nil t.runs.dump=nil
+            if t.at==1 and dy<0 then t.cursor=8
+            else t.at=math.clamp(t.at+dy,1,#S.runs.panel(w,t.runs,rt).rows) end
+        elseif not t.cursor and enter then
+            local a=w.runs and w.runs.active
+            t.good,t.msg=S.runs.choose(w,t.runs,rt,t.at,save)
+            if t.good and a~=w.runs.active then t.at=1 end
+        end
     elseif t.tab==7 then
         if opening then ui.team=t.preview
         elseif not t.cursor then upgradeInput(t,w,S,C,rt,dy,enter,save) end
-    elseif t.cursor~=7 then
+    elseif t.cursor~=7 and t.cursor~=8 then
         local tab=t.tab
         if enter and t.posting then
             local row=t.rows[t.at]
@@ -123,7 +139,10 @@ local function crewInput(ui,w,S,C,journal,rt,dx,dy,enter,padInput,save,crewLabel
                 return
             end
         end
-        local marked=enter and t.pick and t.pick[1] and not t.cursor
+        -- A queued site assignment must not intercept a guard's orders,
+        -- especially when the selected hire needs first aid.
+        local selected=t.rows and t.rows[t.at]
+        local marked=enter and t.pick and t.pick[1] and not t.cursor and not t.orders and not (selected and selected.status)
         if marked and not t.posting then
             local row=t.rows[t.at]
             if not row or not table.find(t.pick,row.id) then nextMarked(t) return end
@@ -147,7 +166,10 @@ end
 local function crewBack(ui)
     local t=ui.team
     ui.routeWarning=nil
-    if t.upgradeConfirm then t.upgradeConfirm=nil t.msg=nil
+    if t.runs and t.runs.dump then t.runs.dump=nil t.msg=nil
+    elseif t.tab==8 and not t.cursor then t.cursor=8 t.msg=nil
+    elseif t.tab==8 and t.cursor==8 then t.cursor=nil ui.tabs=true
+    elseif t.upgradeConfirm then t.upgradeConfirm=nil t.msg=nil
     elseif t.pick and not (t.posting or t.cursor or t.confirm) then t.pick=nil
     elseif t.tab==7 and not t.cursor then t.cursor=7 t.msg=nil
     elseif t.tab==7 and t.cursor==7 then t.cursor=nil ui.tabs=true
@@ -166,7 +188,7 @@ end
 local function visibleSites(w,S,id)
     local land={}
     for _,i in ipairs(S.command(w,id)) do
-        if S.mapKnown(w,i) then table.insert(land,i) end
+        if S.mapVisible(w,i) then table.insert(land,i) end
     end
     return land
 end
@@ -183,7 +205,7 @@ local function mapInput(ui,w,S,C,journal,rt,dx,dy,enter,padInput,deps)
     end
     local function track(site,id)
         local b=site and w.bases[site]
-        if not b or b.owner~=id or not S.mapKnown(w,site) then return end
+        if not b or b.owner~=id or not S.mapVisible(w,site) then return end
         if id~="Vacant" and not b.head.due and not S.located(w,site) then
             local old=w.seek
             w.seek=if old==b.head.uid then nil else b.head.uid
@@ -197,6 +219,13 @@ local function mapInput(ui,w,S,C,journal,rt,dx,dy,enter,padInput,deps)
         ui.branch=nil ui.fam=nil ui.treeFocus=nil ui.atlas="owners" ui.familySite=nil ui.routeWarning=nil
     end
     if ui.fam then
+        if ui.chronicle then
+            local d=rt.view and rt.view.tree and rt.view.tree.record
+            if enter then ui.chronicle=nil padInput.gate()
+            elseif d then Extended.lineage.move(ui.chronicle,d,dy,dx~=0) end
+            ui.changed=true
+            return
+        end
         local id=S.teams[ui.fam]
         local land=visibleSites(w,S,id)
         if dx<0 and not ui.treeFocus and id~=CREW and table.find(land,ui.familySite) then
@@ -208,7 +237,7 @@ local function mapInput(ui,w,S,C,journal,rt,dx,dy,enter,padInput,deps)
         return
     end
     if ui.atlas then
-        local a=S.city.overview(w,deps.known)
+        local a=if deps.currentAtlas then deps.currentAtlas() else S.city.overview(w,deps.known)
         if ui.atlas=="sites" then
             if #operations==0 then ui.atlas="owners" return end
             if enter then ui.atlas=nil
@@ -257,7 +286,7 @@ local function mapInput(ui,w,S,C,journal,rt,dx,dy,enter,padInput,deps)
         if enter then
             ui.routeWarning=nil
             if ui.siteAction==1 then rt.gpsSite=operations[ui.ops]
-            elseif ui.siteAction==2 then ui.timeline=true
+            elseif ui.siteAction==2 then ui.timeline=true ui.past=0
             elseif ui.siteAction==3 then track(site,w.bases[site].owner)
             elseif ui.siteAction==4 then
                 if owned then ui.team=Team.forSite(w,S,C,journal,site)
@@ -267,6 +296,7 @@ local function mapInput(ui,w,S,C,journal,rt,dx,dy,enter,padInput,deps)
         elseif dx<0 then ui.siteAction=nil
         elseif dy~=0 then ui.siteAction=math.clamp(ui.siteAction+dy,1,if w.bases[site].owner=="Vacant" then 3 else 4) end
     elseif dy<0 and ui.ops==1 and not ui.timeline then ui.atlas="sites" ui.owner=w.bases[site].owner ui.routeWarning=nil
+    elseif ui.timeline and dy~=0 and (ui.older or 0)>0 then ui.past=math.clamp((ui.past or 0)+dy,0,ui.older)
     elseif dy~=0 then ui.ops=math.clamp(ui.ops+dy,1,#operations) ui.routeWarning=nil
     elseif ui.timeline then
         if enter then rt.gpsSite=operations[ui.ops] end
@@ -317,14 +347,22 @@ local function contracts(ui,w,S,padInput,dx,dy,enter,action,search)
 end
 
 local function peopleInput(ui,S,C,journal,rt,padInput,filters,dx,dy,enter)
-    if ui.inspect then
+    if ui.memoryAt then
+        if enter then ui.memoryAt=nil
+        elseif dx~=0 and rt.view and rt.view.hasCars and rt.view.hasNotes then
+            ui.motorLog=not rt.view.motorLog ui.memoryAt=0 ui.changed=true
+        else ui.memoryAt=math.clamp(ui.memoryAt+dy+4*dx,0,math.max(0,(rt.view and rt.view.contactCount or 0)-4)) end
+    elseif ui.inspect then
         local frames=ui.inspect.report and ui.inspect.report.frames
         if enter then
             if frames and #frames>1 then ui.selectHit=not ui.selectHit ui.zoom=1
             else ui.inspect=nil end
         elseif ui.selectHit then
             if dy~=0 then
-                ui.frame=(ui.frame-1+dy)%#frames+1
+                if ui.inspect.report.hitCount and ui.inspect.report.hitCount>#frames then
+                    Extended.records.hit(ui,journal,dy,Figure,components.injuries)
+                    frames=ui.inspect.report.frames
+                else ui.frame=(ui.frame-1+dy)%#frames+1 end
                 ui.angle=Figure.openAngle(frames[ui.frame],Figure.subject(ui.inspect))
             end
         else
@@ -435,6 +473,9 @@ end
 
 local function back(ui,w,rt,operations)
     if ui.tabs then ui.open=false
+    elseif ui.chronicle then ui.chronicle=nil
+    elseif ui.memoryAt then ui.memoryAt=nil
+    elseif ui.sandbox then ui.sandbox=nil ui.optionError=nil
     elseif ui.features then ui.features=nil ui.featureError=nil
     elseif ui.setting or ui.restartConfirm then personnel.wallOptions.cancel(ui)
     elseif ui.inspect then
@@ -533,7 +574,15 @@ function M.controls(ui,w,S,C,rt,journal,padInput,dt,pressed,deps)
         return
     end
     if dx==0 and dy==0 and not enter then
-        if ui.tab==3 and not ui.tabs and pressed("SPACE","X") then
+        if ui.tab==4 and ui.fam and not ui.tabs and Extended and Extended.lineage and Extended.lineage.available(w) and pressed("SPACE","X") then
+            ui.chronicle=if ui.chronicle then nil else {at=0}
+            ui.changed=true padInput.gate()
+        elseif ui.tab==5 and not ui.tabs and not ui.inspect and not ui.findCol and not ui.filterCursor and
+            rt.view and (rt.view.contactCount or 0)>0 and pressed("SPACE","X") then
+            ui.motorLog=nil
+            ui.memoryAt=if ui.memoryAt then nil else 0
+            ui.changed=true padInput.gate()
+        elseif ui.tab==3 and not ui.tabs and pressed("SPACE","X") then
             local t=ui.team
             if t.tab==3 and not t.cursor and not t.manage then
                 ui.routeWarning=nil
@@ -550,6 +599,11 @@ function M.controls(ui,w,S,C,rt,journal,padInput,dt,pressed,deps)
     if ui.tabs then
         if dx~=0 then cycleTab(ui,dx,w,S,C,journal)
         elseif dy>0 or enter then enterTab(ui,w,dy>0) padInput.gate() end
+    elseif ui.sandbox then
+        if dy~=0 then
+            ui.sandbox=math.clamp(ui.sandbox+dy,1,components.options.sandboxCount)
+            ui.optionError=nil
+        elseif enter then deps.action(true) end
     elseif ui.features then gameplay(ui,w,S,C,rt,dy,enter,deps)
     elseif ui.legend then
         if enter then ui.legend=nil end
@@ -567,6 +621,7 @@ function M.controls(ui,w,S,C,rt,journal,padInput,dt,pressed,deps)
                 ui.option=order[math.clamp(table.find(order,ui.option)+dy,1,#order)]
             end
         elseif enter and ui.option==1 then ui.features=1
+        elseif enter and ui.option==29 then ui.sandbox=1
         else components.options.input(ui,dy,dx,enter,padInput,C,deps.action) end
     end
 end

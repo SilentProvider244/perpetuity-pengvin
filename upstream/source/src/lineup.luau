@@ -1,5 +1,5 @@
 -- Contacts and their history share the same selection, including when filtering.
-return function(v,image,dot,line,label,face,width,control,colors,acid,white,muted,rect,paragraph,angle,portrait,questioning)
+return function(v,image,dot,line,label,face,width,control,colors,acid,white,muted,rect,paragraph,angle,portrait,questioning,stroke,ox,oy,k)
     local p=v.people[v.selected]
     local q=v.find
     local col=q and q.col
@@ -88,7 +88,7 @@ return function(v,image,dot,line,label,face,width,control,colors,acid,white,mute
         head(p.name,478,32,536,family(p.owner),43)
         local role=p.role and p.role~="" and p.role~=p.group
         label(if role then p.group.."   /   "..p.role else p.group,1025,50,392,family(p.owner),face(26,2),1)
-        local _,bearing,located,estimated,segment=Figure.draw(line,dot,rect,467,143,427,586,r,Figure.subject(p),state=="Dead",angle or .38,1)
+        local _,bearing,located,estimated,segment=Figure.draw(line,dot,rect,467,143,427,586,r,Figure.subject(p),state=="Dead",angle or .38,1,stroke,ox,oy,k)
         local caption=if bearing then (if estimated then "Estimated point and direction" elseif segment and not r.path then "Simulated path" else "Estimated direction")
             elseif r.region then (if located then "Direction unavailable" else "Region only   /   No exact impact point") else nil
         label(state,487,if caption then 732 else 749,387,if state=="Dead" then {1,.35,.27} elseif state=="Wounded" then {1,.84,.28} else acid,face(27,3),.5)
@@ -97,6 +97,17 @@ return function(v,image,dot,line,label,face,width,control,colors,acid,white,mute
         if caption then label(caption,488,800,385,if bearing then {1,.83,.44} else muted,face(19),.5) end
         local y=145
         local shown=portrait(p)
+        if (v.contactCount or 0)>0 and not col and not v.linkedHeadline then
+            local both=v.hasCars and v.hasNotes
+            local function history(key,title,x,active)
+                local size=if both then 225 else 460
+                local on=tap(key,x,87,size,43)
+                label(if v.memoryAt and active then "Back to details" else title,x,92,size,
+                    if on or v.memoryAt and active then white else acid,face(24,3),1)
+            end
+            if v.hasNotes then history("memories","History",940,not v.motorLog) end
+            if v.hasCars then history("vehicles","Vehicles",if both then 1175 else 940,v.motorLog) end
+        end
         local seen={}
         local key,body=face(21,2),face(19)
         local function note(title,s,headline)
@@ -113,7 +124,25 @@ return function(v,image,dot,line,label,face,width,control,colors,acid,white,mute
             label(title,938,y,if stacked then span else gutter-9,acid,if headline then face(21,3) else key)
             y=paragraph(s,938+gutter,first,span-gutter,white,body,23,rows)+9
         end
+        if v.memoryAt then
+            local start=if shown then 409 else 155
+            for i,item in ipairs(v.memories) do
+                local top=start+(i-1)*84
+                label(v.eventAges[i],938,top,460,acid,key)
+                paragraph(item.text,938,top+27,460,white,body,23,2)
+            end
+            local function jump(id,text,x)
+                local on=tap(id,x,757,123,53)
+                label(text,x,765,123,if on then white else acid,face(23,3),.5)
+            end
+            if v.memoryAt>0 then jump("newer","Newer",925) end
+            if v.memoryAt+#v.memories<v.contactCount then jump("older","Older",1274) end
+            label((v.memoryAt+1).."–"..(v.memoryAt+#v.memories).." of "..v.contactCount,1054,768,207,white,key,.5)
+        else
         note("Last seen",p.where.."   /   "..p.age)
+        note("Lead",m.lead,true)
+        note("Finances",v.circumstances)
+        if v.vehicle then note("Vehicle",v.vehicle.kind.." · "..v.vehicle.label) end
         local bond=m.detail or m.bond
         local cue=state~="Dead" and m.read
         if cue and bond and bond:sub(1,#cue.tag+7)==cue.tag.."   /   " then
@@ -164,18 +193,23 @@ return function(v,image,dot,line,label,face,width,control,colors,acid,white,mute
                 if part==last then n+=1 parts[#parts]=part.." x"..n
                 else last,n=part,1 table.insert(parts,part) end
             end
-            note("Hit history",#r.frames.."   "..table.concat(parts," / "))
+            note("Hit history",(r.hitCount or #r.frames).."   "..table.concat(parts," / "))
         end
         note("Turning point",m.change or m.turn)
+        for k,e in ipairs(v.memories or {}) do
+            note(if k==1 then (v.contactCount.." events") else "Earlier",e.text)
+        end
         note("Former gang",v.formerGang)
         note("First meeting",m.first)
         note("Nickname",m.earned)
         note("John Dog's file",p.life)
+        end
     end
     control(34,844,398,if v.buttons then v.buttons.back else "Backspace",if col then "Done" elseif v.linkedHeadline then "News" else "Wall",acid)
     if not v.linkedHeadline then
-        control(495,844,394,"Up / Down",if col then "Move" else "Person",acid,.5)
+        control(495,844,394,"Up / Down",if col then "Move" elseif v.memoryAt then "History" else "Person",acid,.5)
         if col then control(955,844,418,"Left / Right","Change",acid,1)
-        elseif v.onFilter then control(955,844,418,if v.buttons then v.buttons.accept else "Enter","Filters",acid,1) end
+        elseif v.onFilter then control(955,844,418,if v.buttons then v.buttons.accept else "Enter","Filters",acid,1)
+        elseif (v.contactCount or 0)>0 then control(955,844,418,if v.buttons then v.buttons.accept else "Enter",if v.memoryAt then "Details" else "History",acid,1) end
     end
 end

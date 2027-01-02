@@ -242,21 +242,26 @@ local function unit(a)
 end
 local function mid(a,b) return shift(a,diff(b,a),.5) end
 local function number(x) return type(x)=="number" and math.abs(x)<50000 end
+-- Pairwise duplicate checks run 171 times on a full human pose.
+-- Work on the measured components directly, with no temporary vector.
+local function d2(a,b)
+    return (a[1]-b[1])^2+(a[2]-b[2])^2+(a[3]-b[3])^2
+end
 local function valid(p,animal)
     if not(p[1] and p[5]) then return false end
-    local span=len(diff(p[1],p[5]))
-    if span<.04 or span>(animal and 6 or 1.55) then return false end
+    local span=d2(p[1],p[5])
+    if span<.04^2 or span>(animal and 6^2 or 1.55^2) then return false end
     -- Even a two-joint animal rig has a real length and body axis.
     if animal then return true end
     local n=0
     for i in pairs(p) do if i<=21 then n+=1 end end
-    if n<15 or span<.18 then return false end
+    if n<15 or span<.18^2 then return false end
     for _,i in ipairs({1,3,5,6,7,8,9,10,11,12,13,14,16,17,18}) do
         if not p[i] then return false end
     end
     for _,i in ipairs({6,7,9,10,12,13,16,17}) do
-        local d=len(diff(p[i],p[i+1]))
-        if d<.065 or d>.87 then return false end
+        local d=d2(p[i],p[i+1])
+        if d<.065^2 or d>.87^2 then return false end
     end
     return true
 end
@@ -270,24 +275,40 @@ local function resolve(call,h,i,id)
     end
     if number(index) and index>=0 and index<4096 then return tag,index end
 end
+local function bindingFor(h,a)
+    local b=a and a.poseBinding
+    if not b then return end
+    if b.h==h and b.model==a.model and a.identity and b.uid==a.identity.uid then return b end
+    a.poseBinding=nil
+end
 -- A live posture check, never the pose saved at the time of injury.
-function F.lying(call,h,x,y,z,talk)
+function F.lying(call,h,x,y,z,talk,actor)
+    local binding=bindingFor(h,actor)
     local function joint(i)
-        local tag=resolve(call,h,i)
+        local tag=if binding then binding[i] else resolve(call,h,i)
         if not tag then return end
         local a,b,c=call("PED::GET_PED_BONE_COORDS","h,i32,v3->v3",h,tag,0,0,0)
         if number(a) and number(b) and number(c) and (a-x)^2+(b-y)^2+(c-z)^2<9 then return v(a,b,c) end
     end
     local hips,head=joint(1),joint(5)
-    if not hips or not head then return end
-    local span=len(diff(head,hips))
-    if span<.3 or span>1.3 then return end
+    local span=hips and head and math.sqrt(d2(head,hips))
+    if not span or span<.3 or span>1.3 then
+        if binding then
+            actor.poseBinding=nil
+            return F.lying(call,h,x,y,z,talk)
+        end
+        return
+    end
     if math.abs(head[3]-hips[3])>.6*span then return false end
     local function flat(foot)
-        if not foot or len(diff(foot,hips))<.15 then return end
+        if not foot or d2(foot,hips)<.15^2 then return end
         return math.abs(hips[3]-foot[3])<.45 and math.abs(head[3]-foot[3])<.65
     end
     local left=joint(14)
+    if binding and (not left or d2(left,hips)<.15^2) then
+        actor.poseBinding=nil
+        return F.lying(call,h,x,y,z,talk)
+    end
     if talk then return flat(left) or flat(joint(18)) end
     return flat(left or joint(18))
 end
@@ -302,15 +323,25 @@ local function between(p,id)
     if key=="Upper spine" and p[3] then return mid(p[3],p[4] or p[5]) end
     if key=="Neck" and p[4] then return mid(p[4],p[5]) end
 end
-function F.capture(call,h,animal,source,x,y,z,impact)
+function F.capture(call,h,animal,source,x,y,z,impact,actor)
     if not (number(x) and number(y) and number(z)) then return end
     impact=impact or (source and source[4])
     local known=source and number(source[1]) and number(source[2]) and number(source[3])
         and (joint(impact) or extra[impact])
+    -- Cache only a complete human rig on its live actor. Coordinates,
+    -- the reported hit and the shooter are always sampled on this frame.
+    local uid=not animal and actor and actor.model and actor.identity and actor.identity.uid
+    local binding=uid and bindingFor(h,actor)
+    local map=binding or (uid and {h=h,model=actor.model,uid=uid})
     local points,samples={},{}
     local ox,oy,oz
     for i=1,if animal then #tags else 19 do
-        local tag,index=resolve(call,h,i)
+        local tag,index
+        if binding then tag,index=binding[i],binding[i+19]
+        else
+            tag,index=resolve(call,h,i)
+            if map then map[i],map[i+19]=tag,index end
+        end
         if index and not samples[index] then
             local a,b,c=call("PED::GET_PED_BONE_COORDS","h,i32,v3->v3",h,tag,0,0,0)
             if number(a) and number(b) and number(c) and (a~=0 or b~=0 or c~=0)
@@ -320,7 +351,7 @@ function F.capture(call,h,animal,source,x,y,z,impact)
                 if ox then
                     local p=v(a-ox,c-oz,oy-b)
                     local unique=true
-                    for _,q in pairs(points) do if len(diff(p,q))<.004 then unique=false break end end
+                    for _,q in pairs(points) do if d2(p,q)<.004^2 then unique=false break end end
                     if unique then points[i]=p end
                 end
             end
@@ -328,6 +359,12 @@ function F.capture(call,h,animal,source,x,y,z,impact)
         if i==1 and not ox then break end
     end
     if not valid(points,animal) then
+        -- A streamed rig can change. Recover now, once, without carrying
+        -- over either joint locations or an invalid binding.
+        if binding then
+            actor.poseBinding=nil
+            return F.capture(call,h,animal,source,x,y,z,impact,actor)
+        end
         -- Without a working skeleton the model faces its local +X axis. Save
         -- only the relative source bearing, never synthetic bone positions.
         if not animal or not known then return end
@@ -340,6 +377,10 @@ function F.capture(call,h,animal,source,x,y,z,impact)
         if len(d)>.3 then return packed(27,unit(d)) end
         return
     end
+    if map then
+        for i=1,19 do if not points[i] then map=nil break end end
+        actor.poseBinding=map
+    end
     local function measure(id)
         local tag,index=resolve(call,h,1,id)
         if not index or samples[index] then return end
@@ -349,7 +390,7 @@ function F.capture(call,h,animal,source,x,y,z,impact)
             local point=v(a-ox,c-oz,oy-b)
             for j,q in pairs(points) do
                 -- Some rigs map unrecognized tags to the pelvis instead of -1.
-                if j<=21 and len(diff(point,q))<.002 then return end
+                if j<=21 and d2(point,q)<.002^2 then return end
             end
             return point
         end
@@ -2110,7 +2151,7 @@ function F.openAngle(record,animal)
     end
     return best
 end
-local function project(model,cx,cy,w,h,yaw,zoom)
+local function project(model,cx,cy,w,h,yaw,zoom,ox,oy,k)
     local c,s=math.cos(yaw),math.sin(yaw)
     local tilt=elevation(model.kind)
     local rise=math.sqrt(1-tilt*tilt)
@@ -2144,6 +2185,7 @@ local function project(model,cx,cy,w,h,yaw,zoom)
     end
     for _,a in ipairs(model.nodes) do
         a.u=cx+(a.u-mx)*scale a.v=cy+(a.v-my)*scale
+        if k then a.px=ox+a.u*k a.py=oy+a.v*k end
     end
     local span=math.max(.001,near-far)
     local bands=model.bands
@@ -2154,18 +2196,28 @@ local function project(model,cx,cy,w,h,yaw,zoom)
     end
     for _,b in ipairs(bands) do table.clear(b) end
     local x,y=cx-w*.5,cy-h*.5
+    -- The fitted projection at normal zoom already leaves a 16px
+    -- margin around every node. Only magnified views need clipping.
+    local fitted=zoom==1 and w>=32 and h>=32
     for _,e in ipairs(model.edges) do
         local a,b=model.nodes[e[1]],model.nodes[e[2]]
         local depth=((a.d+b.d)*.5-far)/span
         local i=math.clamp(math.floor(depth*6)+e[4],1,7)+(if e[3] then 7 else 0)
-        e[5],e[6],e[7],e[8]=clip(a.u,a.v,b.u,b.v,x+6,y+6,x+w-6,y+h-6)
-        if e[5] then table.insert(bands[i],e) end
+        -- With screen coordinates on the vertices no edge copy is needed.
+        if not k and fitted then
+            e[5],e[6],e[7],e[8]=a.u,a.v,b.u,b.v
+        elseif not k then
+            e[5],e[6],e[7],e[8]=clip(a.u,a.v,b.u,b.v,x+6,y+6,x+w-6,y+h-6)
+            if not e[5] then continue end
+        end
+        table.insert(bands[i],e)
     end
     model.du,model.dv,model.projection=du,dv,projection
     model.scale=scale
     model.cx,model.cy,model.w,model.h,model.yaw,model.zoom=cx,cy,w,h,yaw,zoom
+    model.ox,model.oy,model.k=ox,oy,k
 end
-function F.draw(line,dot,rect,x,y,w,h,record,animal,dead,yaw,zoom)
+function F.draw(line,dot,rect,x,y,w,h,record,animal,dead,yaw,zoom,stroke,ox,oy,k)
     local pose,region,tag=record.pose,record.region,record.bone
     if not cache or pose~=cache.pose or region~=cache.region or tag~=cache.tag or animal~=cache.animal or record.projectile~=cache.projectile then
         cache={pose=pose,region=region,tag=tag,animal=animal,projectile=record.projectile,
@@ -2176,15 +2228,29 @@ function F.draw(line,dot,rect,x,y,w,h,record,animal,dead,yaw,zoom)
     local large=w>400
     local cx,cy=x+w*.5,y+h*.5
     -- F3 redraws every frame. Only reproject, sort and clip if the view changed.
-    if model.cx~=cx or model.cy~=cy or model.w~=w or model.h~=h or model.yaw~=yaw or model.zoom~=zoom then
-        project(model,cx,cy,w,h,yaw,zoom)
+    if not stroke or zoom~=1 or w<32 or h<32 then stroke,ox,oy,k=nil,nil,nil,nil end
+    if model.cx~=cx or model.cy~=cy or model.w~=w or model.h~=h or model.yaw~=yaw or model.zoom~=zoom
+        or model.ox~=ox or model.oy~=oy or model.k~=k then
+        project(model,cx,cy,w,h,yaw,zoom,ox,oy,k)
     end
     local src,bands=model.source,model.bands
     local focus=if model.hit then model.nodes[model.hit] else nil
     local du,dv,projection=model.du,model.dv,model.projection
     local color=if dead then hot else warm
+    local nodes=model.nodes
+    local thickness=(k or 1)*(if large then 1.25 else 1)
+    local light,accent,strong=math.max(1,.92*thickness),math.max(1,1.45*thickness),math.max(1,1.85*thickness)
     for i,band in ipairs(bands) do
         local tint=if i>7 then color[i-7] else cool[i]
+        if stroke then
+            local r,g,b=tint[1],tint[2],tint[3]
+            local px=if i>7 then accent else light
+            for _,e in ipairs(band) do
+                local a,c=nodes[e[1]],nodes[e[2]]
+                stroke(a.px,a.py,c.px,c.py,r,g,b,1,if e[4]==2 then strong else px)
+            end
+            continue
+        end
         for _,e in ipairs(band) do
             local weight=(if e[4]==2 then 1.85 elseif e[3] then 1.45 else .92)*(if large then 1.25 else 1)
             line(e[5],e[6],e[7],e[8],tint,weight)

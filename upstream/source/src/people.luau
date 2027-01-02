@@ -3,7 +3,8 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
     local P={poses={}}
     journal.rivalIds={}
     local memory=Connections(C,S,w,journal.rivalIds)
-    local harden,targetTier=Rivals(call,exists,NPC,rt)
+    local chat=Extended.life.talk(C,S,w,rt,call,exists,dead,pos,norm,memory)
+    local harden,targetTier=Rivals(call,exists,NPC,rt,function() return S.enabled(w,"tough") end)
     S.targetTier=targetTier
     P.memory=memory
     -- Uninjured encounters never evict a saved injury report.
@@ -19,7 +20,8 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
             if sitePoseAt==w.t then a.waitPose=uid return end
             sitePoseAt=w.t
         end
-        local pose=Figure.capture(call,h,a.owner=="Animal",nil,pos(h))
+        local x,y,z=pos(h)
+        local pose=Figure.capture(call,h,a.owner=="Animal",nil,x,y,z,nil,a)
         if not pose then return end
         P.poses[uid]=pose
         table.insert(recent,uid)
@@ -133,12 +135,39 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
     P.talking=reactions.talking
     local function react(h,a)
         if a.owner==C.player or not w.families[a.owner] then return end
+        local r=a.reaction
+        if r and r.h==h and r.uid==a.identity.uid and r.next and w.t<r.next then return end
         local x,y,z=pos(h)
         if z and (x-rt.x)^2+(y-rt.y)^2+(z-rt.z)^2<=18^2 then reactions.sample(h,a,a.model,x,y,z) end
     end
     P.downed=reports.downed
-    S.stillHere=function(id)
-        if S.guard and S.guard.active()==id then return true end
+    local function escort(h)
+        return Extended.duty.byHandle(rt,h)
+    end
+    -- Keep a hired reserve pinned while the same ped is streamed. A cold
+    -- cache, a failed native read or distance alone must never create a twin.
+    local function reserveHandle(h,a)
+        local live=call("ENTITY::DOES_ENTITY_EXIST","h->b",h)
+        if live~=true then return live end
+        local model=norm(call("ENTITY::GET_ENTITY_MODEL","h->u64",h))
+        return (if model~="" then model==a.model else nil),true
+    end
+    -- This reference only blocks a duplicate. Taking control still requires
+    -- a fresh, positive identity and safety check in recallReserve.
+    local function keepReserve(h,a)
+        if not h or not a or a.crewSite~=0 or a.owner~=C.player or h~=a.h
+            or not a.model or a.model=="" or a.lastState=="Dead" or not a.identity then return false end
+        local p,i=S.crew.find(w,a.identity.uid)
+        if i~=0 or p~=a.identity or p.fallen then return false end
+        local same,existsNow=reserveHandle(h,a)
+        return same~=false and (not existsNow or dead(h)~=true)
+    end
+    local function present(h,a)
+        if a.crewSite==0 then return reserveHandle(h,a)~=false end
+        return exists(h) and norm(call("ENTITY::GET_ENTITY_MODEL","h->u64",h))==a.model
+    end
+    S.stillHere=function(id,ignore)
+        if S.guard and S.guard.active(id)==id then return true end
         local a=w.war
         if a and a.bossUid==id and S.away and S.away(w,a.origin) then return true end
         if pending[id] then return true end
@@ -150,8 +179,8 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
             for _,a in ipairs(rt.visit.actors) do if a.identity and a.identity.uid==id then return true end end
         end
         for h,a in pairs(transient) do
-            if a.identity.uid~=id then continue end
-            if exists(h) and norm(call("ENTITY::GET_ENTITY_MODEL","h->u64",h))==a.model then return true end
+            if a==ignore or a.identity.uid~=id then continue end
+            if present(h,a) then return true end
             transient[h]=nil
         end
         for _,a in ipairs(rt.actors or {}) do if a.identity and a.identity.uid==id then return true end end
@@ -176,10 +205,9 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
     local function record(person,owner,role,site,status,handle)
         if status=="Dead" then
             if owner==C.player then S.crew.dead(w,person.uid) end
-            local source=handle and call("PED::GET_PED_SOURCE_OF_DEATH","h->h",handle)
-            local mine=source~=nil and source~=0 and (source==rt.me or source==rt.car)
+            local mine,killer=Extended.bonds.source(w,rt,transient,handle,person.uid,call,exists,norm)
             if mine and C.groups[owner] and owner~=C.player and owner~="Vacant" and S.loss then S.loss(w,person,owner,site) end
-            memory.death(person,mine,site)
+            memory.death(person,mine,site,killer,w.families[owner]~=nil)
         end
         if not journal:record({uid=person.uid,name=person.name,owner=owner,role=role,rig=person.rig,
                 site=site,status=status,t=math.floor(w.t)}) then return end
@@ -389,13 +417,13 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
     end
     -- Damage flags can stay true long after contact. Require a fresh edge
     -- or new damage from this player before counting another injury.
-    local function resentment(a,i,hurt)
+    local function resentment(a,i,hurt,health,source)
         if not hurt then a.hitActive=nil return end
-        local hp=call("ENTITY::GET_ENTITY_HEALTH","h->i32",a.h)
+        local hp=health or call("ENTITY::GET_ENTITY_HEALTH","h->i32",a.h)
         local count=a.observation and a.observation.count
         local more=(hp and a.hitHP and hp<a.hitHP) or (count and a.hitCount and count>a.hitCount)
         if not a.hitActive or more then
-            local by=call("ENTITY::GET_LAST_ENTITY_TO_DAMAGE_ENTITY","h->h",a.h)
+            local by=source or call("ENTITY::GET_LAST_ENTITY_TO_DAMAGE_ENTITY","h->h",a.h)
             local personal=by==rt.me or (rt.car and by==rt.car)
             local unknown=not by or by==0 or by==string.rep("\0",16)
             if (personal or (unknown and not a.hitActive)) and (not a.hitAt or w.t-a.hitAt>=.15) then
@@ -420,7 +448,12 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
         if killed==false and a.owner~=C.player then
             local j=w.job
             local target=j and j.active and j.site==i and j.owner==a.owner and j.uid==a.identity.uid
-            if target or a.identity.tier then harden(a,hurt,target and j) end
+            if a.checked~=a.identity.uid then
+                local escort=j and j.active and a.escort==j.uid and j.site==i and j.owner==a.owner
+                local b=w.bases[i]
+                local boss=role=="Boss" and b and b.owner==a.owner and b.head.uid==a.identity.uid
+                if target or escort or boss then harden(a,hurt,target and j,if boss then "Boss" elseif escort then "Bodyguard" else nil) end
+            end
         end
         if killed then pending[a.identity.uid]=nil end
         if not a.lastState and not hurt and not killed then
@@ -429,10 +462,10 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
                 journal:detail(a.identity.uid,true).outcome="Returned"
             end
         end
-        reports.observe(a.h,a,killed,hurt)
+        local health,source=reports.observe(a.h,a,killed,hurt)
         if not killed then
             if a.h==tracked or a.lastInsult then verbal(a,if a.street then 0 else i,negative(a.h)) end
-            resentment(a,if a.street then 0 else i,hurt)
+            resentment(a,if a.street then 0 else i,hurt,health,source)
             react(a.h,a)
         end
         local state=if killed then "Dead" elseif hurt then "Wounded" else "Seen"
@@ -450,7 +483,9 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
     function P.search(a,killed,damaged,j)
         transient[a.h]=nil
         local hurt=not killed and (damaged or call("PED::IS_PED_INCAPACITATED","h->b",a.h)==true)
-        if a.huntLead and not killed then harden(a,hurt,j) end
+        if killed==false and j==w.job and j.active then
+            harden(a,hurt,j,if a.huntLead==false then "Bodyguard" else nil)
+        end
         if killed or hurt then
             local state=if killed then "Dead" else "Wounded"
             if state~=a.lastState then
@@ -538,6 +573,7 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
         -- Visiting attackers go back to their own family after the fight.
         if mine and killed==false then watch(p,if role=="Raider" then nil else i) end
         if role=="Member" and not killed and p.lastState and not p.known and not (p.staff and p.owner==C.player) then
+            Extended.bonds.post(C,S,w,s,p,memory,pos,dead)
             S.contact(w,i,p.identity)
             p.known=true
         end
@@ -547,7 +583,15 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
     -- belongs to ambient population. The transient cache already expires
     -- departed actors and validates models before subsequent interactions.
     function P.detach(a)
-        if not a or not a.identity or a.lastState=="Dead" or not exists(a.h) or dead(a.h)~=false then return end
+        if not a or not a.identity or a.lastState=="Dead" then return end
+        if a.crewSite==0 then
+            if keepReserve(a.h,a) then
+                a.t=w.t a.awaiting=nil
+                transient[a.h]=a
+            end
+            return
+        end
+        if not exists(a.h) or dead(a.h)~=false then return end
         local model=norm(call("ENTITY::GET_ENTITY_MODEL","h->u64",a.h))
         if model=="" or (a.model and norm(a.model)~=model) then return end
         if a.lastState or identified[a.h]==a.identity.uid then
@@ -614,12 +658,43 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
     end
     local function managed(h)
         if passenger(h) or boarding(h) then return true end
-        if rt.guard and rt.guard.h==h then return true end
+        if escort(h) then return true end
         if rt.scene and (rt.scene.roster[h] or (rt.scene.hold and rt.scene.hold[h])
             or (rt.scene.dogs and rt.scene.dogs[h] and rt.scene.dogs[h].purchased)) then return true end
         if rt.enc and (rt.enc.h==h or rt.enc.peer==h) then return true end
         if rt.visit then for _,a in ipairs(rt.visit.actors) do if a.h==h then return true end end end
         return false
+    end
+    local function reserveCandidate(uid)
+        local p,i=S.crew.find(w,uid)
+        if not p or i~=0 or p.fallen or pending[uid] or S.hostile(uid) then return end
+        for h,a in pairs(transient) do
+            if a.identity~=p or a.crewSite~=0 or a.owner~=C.player or a.h~=h then continue end
+            if a.nativeName or a.down or a.prone or a.injured or a.lastState=="Dead"
+                or a.needsAid or a.aidCheck or a.killed or not a.model or a.model=="" then return end
+            return a
+        end
+    end
+    -- Preserve the existing return preference on a blocked call. This never
+    -- adopts a ped or authorizes another attempt during this session.
+    function P.deferGuard(uid)
+        if not uid or (S.guard and S.guard.active(uid)==uid) then return false end
+        local a=reserveCandidate(uid)
+        return a~=nil and keepReserve(a.h,a)
+    end
+    -- Only an exact, safe, live hire may be borrowed in place. A refused
+    -- adoption stays in stillHere, blocking any equivalent fresh spawn.
+    function P.recallReserve(uid)
+        local a=reserveCandidate(uid)
+        if not a then return end
+        local h=a.h
+        if managed(h) or (rt.outside and rt.outside[h]) or not P.subject(h) or dead(h)~=false
+            or norm(call("ENTITY::GET_ENTITY_MODEL","h->u64",h))~=a.model
+            or call("ENTITY::IS_ENTITY_A_MISSION_ENTITY","h->b",h)~=false
+            or call("PED::_IS_PED_A_COP","h->b",h)~=false
+            or call("PED::IS_PED_INCAPACITATED","h->b",h)~=false then return end
+        local name,key=nativeName(h,a.model)
+        if not name and not key then return a end
     end
     local function affiliation(h,id)
         local a=rt.outside and rt.outside[h]
@@ -651,8 +726,25 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
     -- Keep this independent of the journal, interaction lock and discoveries.
     local protectAt,turn,offset=0,0,0
     local zero=string.rep("\0",16)
-    local playerWatch={}
+    local playerWatch,carWatch={},{}
+    -- A cop flag can flicker during a dismount. For these exact handles
+    -- and models, a missing flag can only prevent orders, never grant them.
+    local law,slots,lawAt={},{},0
+    local function seenOfficer(h,id,cop)
+        local row=law[h]
+        if not cop then return row and row.id==id and w.t<row.untilAt end
+        if not row then
+            lawAt=lawAt%16+1
+            if slots[lawAt] then law[slots[lawAt]]=nil end
+            slots[lawAt],row=h,{}
+            law[h]=row
+        end
+        row.id,row.untilAt=id,w.t+3.5
+    end
     local suspect,shot,shotUntil
+    local function willing(r)
+        return not r.playerHarm and not (r.identity and S.hostile and S.hostile(r.identity.uid))
+    end
     local function liveCrew(r)
         local h=r.h
         return not r.down and not r.killed and r.owner==C.player and exists(h) and dead(h)==false
@@ -665,10 +757,13 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
     local function damage(r,h)
         local by=call("ENTITY::GET_LAST_ENTITY_TO_DAMAGE_ENTITY","h->h",h)
         local hp=call("ENTITY::GET_ENTITY_HEALTH","h->i32",h)
-        local new=r.watchPed==h and (by~=r.watchBy
-            or (type(hp)=="number" and type(r.watchHP)=="number" and hp<r.watchHP))
+        local changed=by~=r.watchBy
+        local loss=type(hp)=="number" and type(r.watchHP)=="number" and hp<r.watchHP
+        -- The vehicle can lose health to a curb long after the last shot.
+        -- Don't let either incidental contact or an old shooter trigger fire.
+        local new=r.watchPed==h and (if h==rt.car then loss and changed else loss or changed)
         r.watchPed,r.watchBy,r.watchHP=h,by,hp
-        if new and by and by~=zero and by~=rt.me and by~=h and hit(h,by) then return by end
+        if new and by and by~=zero and by~=rt.me and by~=h and hit(h,by) then return by,loss and changed end
     end
     local function attacking(h,v)
         return v and (call("PED::IS_PED_IN_COMBAT","h,h->b",h,v)==true
@@ -677,11 +772,11 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
     -- The player's existing party keeps its formation. Suspend only our
     -- companion's buddy behaviour while a specific combat order is live.
     local function follow(r)
-        call("PED::_SET_ENABLE_BUDDY_MODE","h,b->",r.h,true)
-        r.guardFight=nil r.against=nil r.nextTask=nil r.protecting=nil
+        if not r.waiting then call("PED::_SET_ENABLE_BUDDY_MODE","h,b->",r.h,true) end
+        r.guardFight=nil r.against=nil r.nextTask=nil r.protecting=nil r.strictFight=nil r.fightModel=nil
     end
     local function stopFlight(r)
-        if w.t<(r.flightAt or 0) or r.needsAid or r.prone or r.ride or r.aidCheck
+        if w.t<(r.flightAt or 0) or r.needsAid or r.prone or r.ride or r.aidCheck or r.waiting
             or call("PED::IS_PED_FLEEING","h->b",r.h)~=true
             or call("PED::IS_PED_INCAPACITATED","h->b",r.h)~=false
             or call("PED::IS_PED_RAGDOLL","h->b",r.h)==true or call("TASK::IS_PED_IN_WRITHE","h->b",r.h)==true
@@ -691,16 +786,55 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
         r.against=nil r.nextTask=nil r.supportAt=nil
         return true
     end
-    local function guardOrder(r,h,engage)
+    local function guardOrder(r,h,engage,strict,id)
+        if r.waiting or r.holdFire or r.ride then return end
         if not r.guardFight then call("PED::_SET_ENABLE_BUDDY_MODE","h,b->",r.h,false) end
         stopFlight(r)
         engage(r,h)
-        if r.against==h then r.guardFight=h else follow(r) end
+        if r.against==h then
+            r.guardFight=h
+            r.fightModel=id
+            r.strictFight=if strict then h else nil
+        else follow(r) end
+    end
+    local function standDown(r)
+        if r.passengerTarget then
+            -- Cancel only this passenger's secondary task. Never touch the
+            -- driver's tasks, steering, vehicle engine or ammunition.
+            call("TASK::CLEAR_PED_SECONDARY_TASK","h->",r.h)
+            r.passengerTarget,r.volleyAt=nil,nil
+        end
+        if r.strictFight then
+            if r.guardFight==r.strictFight and not r.ride and not r.prone and not r.needsAid and not r.aidCheck
+                and call("PED::IS_PED_IN_ANY_VEHICLE","h,b,b,b->b",r.h,true,false,false)==false then
+                call("TASK::CLEAR_PED_TASKS","h,b->",r.h,false)
+                follow(r)
+            end
+            r.strictFight=nil
+        end
+    end
+    local function cover(r,h,id,v,cop)
+        local ride=r.ride
+        if not ride or not ride.aboard or not rt.car or ride.car~=rt.car or not ride.seat or ride.seat<0
+            or call("VEHICLE::GET_PED_IN_VEHICLE_SEAT","h,i32->h",rt.car,ride.seat)~=r.h
+            or call("PED::IS_PED_SITTING_IN_VEHICLE","h,h->b",h,rt.car)~=false then return end
+        if v and not cop then
+            -- A few seconds to finish getting out and reacquire the same
+            -- attacker on foot. Never extend the timer from memory alone.
+            local m=r.intercept or {}
+            m.h,m.model,m.untilAt,m.checked=h,id,w.t+3.5,turn
+            r.intercept=m
+        else r.intercept=nil end
+        if r.passengerTarget~=h or w.t>=(r.volleyAt or 0) then
+            r.passengerTarget,r.volleyAt=h,w.t+1
+            call("TASK::TASK_VEHICLE_SHOOT_AT_PED","h,h,f32->",r.h,h,1.0)
+        end
+        return true
     end
     function P.protect(s,engage,visitor)
         if w.t<protectAt or (not rt.guard and (not s or s.owner~=C.player)) then return end
         protectAt=w.t+.25
-        if s then s.watchVisitor=nil end
+        if s then s.watchVisitor=nil s.coverScan=protectAt end
         local members,team={},{}
         local function add(r)
             if r and r.owner==C.player and not r.down and r.h~=rt.me and not team[r.h] then
@@ -714,21 +848,55 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
             for _,r in pairs(s.dogs or {}) do add(r) end
         end
         local n=#members
-        add(rt.guard)
+        local guards=rt.guards or {rt.guard}
+        local body,peer,awake
+        for _,r in ipairs(guards) do
+            add(r)
+            if not liveCrew(r) or not willing(r) then
+                r.intercept,r.watchPed=nil,nil
+                continue
+            end
+            if not body then body=r.h else peer=r.h end
+            if r.waiting or r.holdFire or r.prone or r.needsAid or r.aidCheck then
+                standDown(r)
+                r.intercept,r.watchPed=nil,nil
+            else awake=true end
+        end
         local battle=s and s.owner==C.player and s.battle
         local previous=battle and s.intruders
         if battle then s.intruders={} end
-        if #members==0 then return end
+        if n==0 and not awake then
+            -- No dispatchable defenders. Don't run the crowd search or
+            -- replay stale hits when the player releases Hold Fire.
+            playerWatch.watchPed,carWatch.watchPed,suspect,shot=nil,nil,nil,nil
+            return
+        end
         turn+=1
-        local body=rt.guard and liveCrew(rt.guard) and rt.guard.h
-        local queue,seen,fresh={},{},{}
+        local queue,seen,fresh,injury={},{},{},{}
         local function offer(h,victim)
-            if not h or h==zero or h==rt.me or h==rt.car or team[h] or (s and s.hold and s.hold[h]) then return end
+            if not h or h==zero or h==rt.me or h==rt.car or team[h] or escort(h)
+                or (s and s.hold and s.hold[h]) then return end
             if victim then fresh[h]=victim end
             if not seen[h] then seen[h]=true table.insert(queue,h) end
         end
+        local function watchDamage(r,h)
+            local by,confirmed=damage(r,h)
+            if not by then return end
+            if confirmed then injury[by]=h end
+            offer(by,h)
+        end
+        -- Native victim and attacker must agree. Getting too close, braking,
+        -- being in a police car or trying to enter a free seat proves nothing.
+        local function checkJack(v)
+            if not awake or call("PED::IS_PED_BEING_JACKED","h->b",v)~=true then return end
+            local h=call("PED::GET_PEDS_JACKER","h->h",v)
+            if h and h~=zero and exists(h) and call("ENTITY::IS_ENTITY_A_PED","h->b",h)==true
+                and call("PED::IS_PED_JACKING","h->b",h)==true
+                and call("PED::GET_JACK_TARGET","h->h",h)==v
+                and call("PED::_IS_PED_A_COP","h->b",h)==false then offer(h,v) end
+        end
         local function watch(r,h)
-            offer(damage(r,h),h)
+            watchDamage(r,h)
             if r.station then return end
             -- A registered opponent gives us a lead beyond proximity
             -- range. Confirm their own hostile intent before responding.
@@ -736,20 +904,31 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
             offer(call("PED::GET_MELEE_TARGET_FOR_PED","h->h",h))
             if r.against and w.t<(r.defenseUntil or 0) then offer(r.against) end
         end
-        offer(damage(playerWatch,rt.me),rt.me)
+        watchDamage(playerWatch,rt.me)
+        if awake and rt.car then watchDamage(carWatch,rt.car) else carWatch.watchPed=nil end
+        checkJack(rt.me)
         -- Check opponents even in a crowd before the player draws or
         -- takes damage. A candidate still has to show hostile intent.
         offer(call("PED::GET_MELEE_TARGET_FOR_PED","h->h",rt.me))
         offer(call("PED::GET_CURRENT_TARGET_FOR_PED","h->h",rt.me))
-        if body then
-            watch(rt.guard,body)
-            local former=rt.guard.guardFight
-            if former and not rt.guard.ride and exists(former) and dead(former)==false then
-                if stopFlight(rt.guard) then guardOrder(rt.guard,former,engage) end
+        for _,r in ipairs(guards) do
+            if r.h~=body and r.h~=peer then continue end
+            checkJack(r.h)
+            watch(r,r.h)
+            if r.intercept then
+                if w.t>r.intercept.untilAt or not exists(r.intercept.h) or dead(r.intercept.h)~=false then r.intercept=nil
+                else offer(r.intercept.h) end
+            end
+            if r.passengerTarget then offer(r.passengerTarget) end
+            local former=r.guardFight
+            if former and not r.ride and exists(former) and dead(former)==false then
+                -- Reacquire through the same current identity, hostility and
+                -- visibility checks as a new order, even after a panic task.
+                if not r.strictFight and not r.waiting and not r.holdFire and stopFlight(r) then follow(r) end
                 offer(former)
-            elseif not former and not rt.car and stopFlight(rt.guard) then
+            elseif not former and not rt.car and stopFlight(r) then
                 -- A panic task can displace buddy mode before a foe is known.
-                follow(rt.guard)
+                follow(r)
             end
         end
         if shot and w.t<=shotUntil then offer(shot) else shot=nil end
@@ -791,14 +970,34 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
         end
         -- Move a single small search between the player and a rotating
         -- crew post. One ally standing closer must not mask an assailant.
+        local function location(r)
+            if r.coverAt~=turn then
+                r.coverX,r.coverY,r.coverZ=pos(r.h)
+                r.coverAt=turn
+            end
+            return r.coverX,r.coverY,r.coverZ
+        end
         local x,y,z=rt.x,rt.y,rt.z
-        if turn%2==0 and (witness or body) then x,y,z=pos(witness or body) end
+        local center=playerWatch
+        if turn%2==0 and (witness or body) then
+            local member=team[witness or (turn%4==0 and peer) or body]
+            x,y,z=location(member)
+            -- Close escorts share the player's sweep. A distant post must
+            -- finish its own pages even if every other search is elsewhere.
+            if z and (x-rt.x)^2+(y-rt.y)^2+(z-rt.z)^2>4^2 then center=member end
+        end
         if z then
-            local list=rt.candidates and rt.candidates(x,y,z,16)
+            local list,page
+            if rt.candidates then list,page=rt.candidates(x,y,z,16,center.watchOffset or offset,6) end
+            if page then center.watchOffset,offset=page,page end
             if list and #list>0 then
-                local count=math.min(6,#list)
-                for k=1,count do offer(list[(offset+k-1)%#list+1]) end
-                offset=(offset+count)%#list
+                if page then
+                    for _,h in ipairs(list) do offer(h) end
+                else
+                    local count=math.min(6,#list)
+                    for k=1,count do offer(list[(offset+k-1)%#list+1]) end
+                    offset=(offset+count)%#list
+                end
             else offer(closest(x,y,z,24)) end
             -- The population index stops at 16 m. Rotate a perimeter
             -- probe through the rest of the visible engagement range.
@@ -808,44 +1007,104 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
         local function friend(v)
             return v and (v==rt.me or v==rt.car or (team[v] and liveCrew(team[v])) or worker(v))
         end
-        local function victim(h)
-            if fresh[h] then return fresh[h] end
+        local function victim(h,cop)
+            -- A known bystander target beats a historical damage flag or a
+            -- remembered opponent from the passenger seat.
             local melee=call("PED::GET_MELEE_TARGET_FOR_PED","h->h",h)
-            if melee and melee~=zero then return if friend(melee) then melee else nil end
+            if melee and melee~=zero then
+                if friend(melee) and (not cop or call("PED::IS_PED_IN_MELEE_COMBAT","h->b",h)==true) then return melee end
+                return nil,true
+            end
             local aim=call("PED::GET_CURRENT_TARGET_FOR_PED","h->h",h)
             if aim and aim~=zero then
-                if friend(aim) and (attacking(h,aim) or call("PED::IS_PED_SHOOTING","h->b",h)==true
-                    or call("PED::IS_PED_IN_MELEE_COMBAT","h->b",h)==true) then return aim end
-                return
+                if not friend(aim) then return nil,true end
+                if (not cop and (attacking(h,aim) or call("PED::IS_PED_IN_MELEE_COMBAT","h->b",h)==true))
+                    or call("PED::IS_PED_SHOOTING","h->b",h)==true then return aim end
+                return if cop then injury[h] else fresh[h]
             end
+            if cop then return injury[h] end
+            if fresh[h] then return fresh[h] end
             if attacking(h,rt.me) then return rt.me end
             if attacking(h,body) then return body end
+            if attacking(h,peer) then return peer end
             if attacking(h,witness) then return witness end
             if attacking(h,post) then return post end
         end
-        local function respond(h,v,u,b,q,guardOnly)
-            for _,r in ipairs(members) do
-                if guardOnly and r~=rt.guard then continue end
+        -- The raid director already owns the roster's fights. Only escorts
+        -- can respond to a second target when no unassigned post is present.
+        local coordinated=battle
+        if coordinated then
+            for i=1,n do
+                local r=members[i]
+                if s.roster[r.h]~=r then coordinated=false break end
+            end
+        end
+        -- Before reading a victim, true means any potential attack. Once
+        -- identified, a new threat to the guard can override a live task.
+        local function engaged(r,h,v)
+            if w.t<(r.supportAt or 0) then return true end
+            if w.t>=(r.nextTask or 0) then return false end
+            if r.against==h or not v then return true end
+            if v==true or not r.protecting or r.h==v then return false end
+            -- A positive read only keeps the current task. Never cache a
+            -- failed read, which could authorize a new order on stale data.
+            if r.busyTurn==turn and r.busyFoe==r.against then return true end
+            if exists(r.against) and dead(r.against)==false then
+                r.busyTurn,r.busyFoe=turn,r.against
+                return true
+            end
+        end
+        local function ready(r,h,v)
+            return (r.h==body or r.h==peer) and not r.holdFire and not r.waiting and r.coverTurn~=turn
+                and (v or not (r.defensive or (r.ride and h~=shot)))
+        end
+        local function needed(h,v)
+            for _,r in ipairs(guards) do
+                if r.intercept and r.intercept.h==h then return true end
+                if ready(r,h,v) and not (r.prone or r.needsAid or r.aidCheck)
+                    and (r.ride or r.strictFight==h or not engaged(r,h,v)) then return true end
+            end
+        end
+        local function respond(h,v,u,b,q,guardOnly,id,cop,carry)
+            for i,r in ipairs(members) do
+                local hired=i>n
+                if (guardOnly and not hired) or (carry and r~=carry) then continue end
+                if hired and not ready(r,h,v or carry) then continue end
                 if r.station and not v and h~=shot then continue end
                 -- The assault coordinator assigns these fighters, including
                 -- late arrivals. Don't also give them a conflicting order.
                 if battle and s.roster[r.h]==r and (s.roster[h] or s.intruders[h]) then continue end
-                if r.prone or r.needsAid or r.aidCheck or r.intruder or r.ride
-                    or (w.t<(r.nextTask or 0) and (r.against==h or not v or (r.protecting and r.h~=v
-                        and exists(r.against) and dead(r.against)==false)))
-                    or w.t<(r.supportAt or 0) or not liveCrew(r) then continue end
-                local ax,ay,az=pos(r.h)
-                local limit=if r==rt.guard and h==shot then 55 elseif v then 38 else 24
+                if r.prone or r.needsAid or r.aidCheck or r.intruder or (r.ride and not hired) then continue end
+                local busy=engaged(r,h,v)
+                -- Validate allies before their first position read. Recheck
+                -- them before issuing an order when a sight line opens up.
+                if (busy and not r.ride and r.strictFight~=h)
+                    or (not hired and r.coverAt~=turn and not liveCrew(r)) then continue end
+                local ax,ay,az=location(r)
+                local limit=if hired and (h==shot or r.ride) then 55 elseif v or carry then 38 else 24
                 if not az or (u-ax)^2+(b-ay)^2+(q-az)^2>limit^2
-                    or call("PED::IS_PED_INCAPACITATED","h->b",r.h)~=false
-                    or call("ENTITY::HAS_ENTITY_CLEAR_LOS_TO_ENTITY","h,h,b,b->b",r.h,h,true,false)~=true then continue end
+                    or call("ENTITY::HAS_ENTITY_CLEAR_LOS_TO_ENTITY","h,h,b,b->b",r.h,h,true,false)~=true
+                    or not liveCrew(r)
+                    or call("PED::IS_PED_INCAPACITATED","h->b",r.h)~=false then continue end
+                if r.ride then
+                    if not carry and cover(r,h,id,v,cop) then r.coverTurn=turn end
+                    continue
+                end
+                if hired then
+                    if call("PED::IS_PED_IN_ANY_VEHICLE","h,b,b,b->b",r.h,true,false,false)==true then continue end
+                    if r.passengerTarget then standDown(r) end
+                    r.coverTurn=turn
+                    if busy then continue end
+                end
                 r.supportAt=w.t+1
                 -- Let the dog react naturally to a visible attacker or rival.
                 -- It must not receive human combat or bodyguard orders.
                 if r.dog then r.defenseUntil=w.t+3 continue end
-                r.protecting=v~=nil
+                r.protecting=v~=nil or carry~=nil
                 if s and s.roster[r.h]==r then r.intruder=h
-                elseif r==rt.guard and engage then guardOrder(r,h,engage)
+                elseif hired and engage then
+                    guardOrder(r,h,engage,cop or r.defensive or carry,id)
+                    if not carry then r.intercept=nil end
                 elseif engage then engage(r,h) end
             end
         end
@@ -855,7 +1114,12 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
         local count=0
         for _,h in ipairs(queue) do
             if not exists(h) or call("ENTITY::IS_ENTITY_A_PED","h->b",h)~=true
-                or call("PED::IS_PED_HUMAN","h->b",h)~=true or dead(h)~=false then continue end
+                or call("PED::IS_PED_HUMAN","h->b",h)~=true then continue end
+            local killed=dead(h)
+            if killed~=false then
+                if killed and law[h] then law[h].untilAt=0 end
+                continue
+            end
             local id=norm(call("ENTITY::GET_ENTITY_MODEL","h->u64",h))
             local a=s and s.roster[h]
             local ownActor=a and not a.resident and not a.down and (not a.model or norm(a.model)==id)
@@ -872,18 +1136,44 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
             a=a or affiliation(h,id)
             if id=="" or (a and (a.owner==C.player or a.nativeName
                 or (a.identity and S.peaceful and S.peaceful(a.identity.uid)))) then continue end
-            local u,b,q=pos(h)
-            if not q or (s and s.bind and s.bind(h,id,u,b,q)) then continue end
+            local u,b,q
+            if s and s.bind and not s.roster[h] then
+                u,b,q=pos(h)
+                if not q or s.bind(h,id,u,b,q) then continue end
+            end
+            local cop=call("PED::_IS_PED_A_COP","h->b",h)
+            if seenOfficer(h,id,cop==true) or (not cop and a and a.post=="Police officer") then continue end
+            -- Keep officer memory and compound registration even on cooldown.
+            -- Direct hits, seat intercepts and strict disengagement stay live.
+            local escortsOnly=(n==0 and not battle) or (coordinated and s.roster[h])
+            if escortsOnly and not needed(h,true) then continue end
             if (s and s.roster[h] and s.roster[h].owner==C.player)
                 or (not ownActor and call("ENTITY::IS_ENTITY_A_MISSION_ENTITY","h->b",h)~=false)
-                or call("PED::IS_PED_A_PLAYER","h->b",h)~=false or call("PED::_IS_PED_A_COP","h->b",h)~=false
+                or call("PED::IS_PED_A_PLAYER","h->b",h)~=false or (cop~=false and (cop~=true or not awake))
                 or call("PED::IS_PED_INCAPACITATED","h->b",h)~=false
-                or call("PED::GET_PED_RELATIONSHIP_GROUP_HASH","h->u32",h)==0x4FC29B0A then continue end
+                or (not cop and call("PED::GET_PED_RELATIONSHIP_GROUP_HASH","h->u32",h)==0x4FC29B0A) then continue end
+            local v,other=victim(h,cop)
+            if escortsOnly and not needed(h,v) then continue end
+            if not q then u,b,q=pos(h) if not q then continue end end
             local name,persistent,_,label=nativeName(h,id)
             if name or persistent then continue end
+            if cop then
+                -- A pursuit, an aimed weapon or a dismount is not a shot.
+                -- Only escorts may intervene, and only while under attack.
+                if v and (v==rt.me or v==rt.car or v==body or v==peer) then respond(h,v,u,b,q,true,id,true) end
+                continue
+            end
             local owner=if a and w.families[a.owner] then a.owner else label
             local rival=owner and owner~=C.player and w.families[owner] and S.relation(w,C.player,owner)<0
-            local v=victim(h)
+            if not peaceful and not other then
+                for _,r in ipairs(guards) do
+                    local m=r.intercept
+                    if m and m.h==h and m.model==id and call("PED::_IS_PED_INTIMIDATED","h->b",h)~=true then
+                        m.checked=turn
+                        if not v and not r.ride then respond(h,nil,u,b,q,true,id,false,r) end
+                    end
+                end
+            end
             if battle and not s.roster[h] then
                 -- A streamed guard may still have the old uniform. Only
                 -- explicit aggression can implicate an unassigned entrant.
@@ -899,18 +1189,23 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
                     if h==shot and rival and not peaceful and body then
                         -- Preserve the companion's response to the player's
                         -- shot without pulling the whole post into that fight.
-                        respond(h,nil,u,b,q,true)
+                        respond(h,nil,u,b,q,true,id)
                     end
                     continue
                 end
             end
-            if v then respond(h,v,u,b,q) continue end
+            if v then respond(h,v,u,b,q,false,id) continue end
             if peaceful then continue end
             if rival then
-                if h==shot then respond(h,nil,u,b,q) else table.insert(rivals,{h,u,b,q}) end
+                if h==shot then respond(h,nil,u,b,q,false,id) else table.insert(rivals,{h,u,b,q}) end
             end
         end
         for _,o in ipairs(rivals) do respond(o[1],nil,o[2],o[3],o[4]) end
+        for _,r in ipairs(guards) do
+            if r.h~=body and r.h~=peer then continue end
+            if r.intercept and r.intercept.checked~=turn then r.intercept=nil end
+            if r.coverTurn~=turn and (r.passengerTarget or r.strictFight) and liveCrew(r) then standDown(r) end
+        end
     end
     -- Use the same affiliation as the overhead label, including Independent.
     -- Resolve posts first. A shared GTA security group is never a rival by
@@ -946,21 +1241,25 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
             end
         end
     end
-    local function check(h,held)
+    local function check(h,held,direct)
         if w.features and not S.enabled(w,"ambient") then return end
-        if not h or h==rt.me or managed(h) or not exists(h) then return end
+        -- sampleTarget has just checked existence, ownership and player damage.
+        if not direct and (not h or h==rt.me or managed(h) or not exists(h)) then return end
         if not call("ENTITY::IS_ENTITY_A_PED","h->b",h) or call("PED::IS_PED_A_PLAYER","h->b",h) then return end
         local human=call("PED::IS_PED_HUMAN","h->b",h)
         if type(human)~="boolean" then return end
-        local hurt=hit(h,rt.me) or hit(h,rt.car)
-        local hello=human and (call("PED::_GET_IS_PED_SAYING_HELLO_TO_PED","h,h->b",h,rt.me)
+        local hurt=direct or hit(h,rt.me) or hit(h,rt.car)
+        local a=transient[h]
+        -- A damage flag can stay true for minutes. Check every new hit at
+        -- render rate, but poll social signals once per world step.
+        local social=human and (not direct or not a or a.aimAt~=w.t)
+        local hello=not hurt and human and (call("PED::_GET_IS_PED_SAYING_HELLO_TO_PED","h,h->b",h,rt.me)
             or call("PED::_GET_IS_PED_SAYING_HELLO_TO_PED","h,h->b",rt.me,h))
-        local fought=human and (hit(rt.me,h) or call("PED::IS_PED_IN_COMBAT","h,h->b",h,rt.me)==true)
+        local fought=social and (hit(rt.me,h) or call("PED::IS_PED_IN_COMBAT","h,h->b",h,rt.me)==true)
         if fought then suspect=h end
-        local insult=human and negative(h)
+        local insult=social and negative(h)
         local hostile=fought or insult
         local met=hello or hostile
-        local a=transient[h]
         if not a then
             for _,v in pairs(pending) do if v.h==h then return end end
         end
@@ -1000,10 +1299,11 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
         end
         if s and (not s.battle or s.owner==C.player) and w.families[a.owner] and a.owner~=s.owner then s.visitor=h end
         a.t=w.t
-        reports.observe(h,a,killed,hurt)
+        if direct then a.aimAt=w.t end
+        local health,source=reports.observe(h,a,killed,hurt)
         if human and killed==false then
-            verbal(a,0,insult)
-            resentment(a,0,hurt)
+            if social then verbal(a,0,insult) end
+            resentment(a,0,hurt,health,source)
         end
         if human and not killed and (hurt or held or a.observation) then react(h,a) end
         if human and hurt and killed==false and not a.injured then
@@ -1054,7 +1354,7 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
         end
         local job=if a and not scene then w.event else nil
         if boarding(h) then return end
-        a=a or passenger(h) or transient[h]
+        a=a or escort(h) or passenger(h) or transient[h]
         if not a then
             local spec=rt.outside and rt.outside[h]
             if not spec or spec.model~=model then spec=modelRole[model] end
@@ -1084,24 +1384,37 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
         if call("PLAYER::GET_ENTITY_PLAYER_IS_FREE_AIMING_AT","i32,buf->b",0,target) then
             aimed=buffer.readstring(target,0,16) untilTime=w.t+.25
         elseif aimed and w.t>untilTime then aimed=nil end
+        local h=aimed or locked or rt.focus
+        local valid=h and h~=rt.me and exists(h)
+        local mine=valid and hit(h,rt.me)
         if rt.guard or (rt.scene and rt.scene.owner==C.player) then
             local firing=call("PED::IS_PED_SHOOTING","h->b",rt.me)==true
             local chosen=if firing then call("PED::GET_CURRENT_TARGET_FOR_PED","h->h",rt.me) else nil
             if not chosen or chosen==zero then chosen=aimed end
-            if chosen and chosen~=rt.me and exists(chosen) and (firing or hit(chosen,rt.me)) then
+            if (chosen==h and valid and (firing or mine)) or
+                (firing and chosen and chosen~=h and chosen~=rt.me and exists(chosen)) then
                 shot=chosen shotUntil=w.t+1.5
             end
         end
-        local h=aimed or locked or rt.focus
-        if not h or h==rt.me or not exists(h) or not hit(h,rt.me) then return end
-        if not managed(h) then check(h,false) return end
+        if not mine then return end
+        if not managed(h) then
+            local a=transient[h]
+            -- Recheck identity and death. Wildlife may still need a late hit.
+            if a and not rt.scene and a.lastState=="Dead" and not a.nameAt
+                and a.observation and a.observation.final and dead(h)==true
+                and norm(call("ENTITY::GET_ENTITY_MODEL","h->u64",h))==a.model then a.t=w.t return end
+            check(h,false,true)
+            return
+        end
         local function observeTarget(a)
             if not a or not a.identity or a.down then return end
             if a.model and norm(call("ENTITY::GET_ENTITY_MODEL","h->u64",h))~=norm(a.model) then return end
-            reports.observe(h,a,dead(h),true)
-            react(h,a)
+            local killed=dead(h)
+            reports.observe(h,a,killed,true)
+            if killed==false then react(h,a) end
         end
-        if rt.guard and rt.guard.h==h then observeTarget(rt.guard) return end
+        local body=escort(h)
+        if body then observeTarget(body) return end
         if rt.scene and rt.scene.hold and rt.scene.hold[h] then observeTarget(rt.scene.hold[h]) return end
         for _,a in ipairs(rt.actors) do if a.h==h then observeTarget(a) return end end
         if rt.visit then for _,a in ipairs(rt.visit.actors) do if a.h==h then observeTarget(a) return end end end
@@ -1136,13 +1449,13 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
         if w.t<nextTime then return end
         nextTime=w.t+.25
         sampleWarning(locked)
-        local guard=rt.guard
-        if guard and exists(guard.h) and dead(guard.h)==false and guard.identity and
-            norm(call("ENTITY::GET_ENTITY_MODEL","h->u64",guard.h))==norm(guard.model) then
+        for _,guard in ipairs(rt.guards or {rt.guard}) do
+            if not guard.identity or not liveCrew(guard) then continue end
             local foe=guard.guardFight
-            if foe then
+            if foe and willing(guard) then
                 local x,y,z=pos(guard.h)
                 if not exists(foe) or dead(foe)~=false or guard.needsAid
+                    or (guard.fightModel and norm(call("ENTITY::GET_ENTITY_MODEL","h->u64",foe))~=guard.fightModel)
                     or (z and (rt.x-x)^2+(rt.y-y)^2+(rt.z-z)^2>55^2)
                     or (w.t>=(guard.nextTask or 0) and not attacking(guard.h,foe)) then follow(guard) end
             end
@@ -1163,11 +1476,13 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
             for h in pairs(identified) do if not exists(h) then identified[h]=nil end end
             local n=0
             for key,a in pairs(transient) do
+                if a.crewSite==0 and present(key,a) then continue end
                 if (w.t-a.t>90 and not identified[key]) or n>=64 or not exists(key) then transient[key]=nil identified[key]=nil else n+=1 end
             end
         end
     end
     function P.validTalk(t)
+        if t.chat then return chat.valid(t) end
         local h=t.h
         if transient[h]==t.actor then t.actor.t=w.t end
         if not exists(h) or dead(h)~=false or t.actor.down or not t.actor.identity or t.actor.identity.uid~=t.uid
@@ -1229,9 +1544,9 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
             if not item.topic then continue end
             local row=t.chances[i] or {}
             t.chances[i]=row
-            local odds,why,value=S.questionChance(w,p,t.owner,t.role,item.topic,t.resolve,history)
+            local odds,why,value=S.questionChance(w,p,t.owner,t.role,item.topic,t.resolve,history,t.loss)
             if item.topic=="locate" then
-                local i=S.findLead(w,t.owner,p.uid)
+                local i=S.findLead(w,t.owner,p.uid,t.loss)
                 t.lookup=if why=="told" then "Officer location" elseif i then "Where is "..w.bases[i].head.name.."?" else "Locate an officer"
             end
             row.odds,row.reason=odds,why
@@ -1241,6 +1556,7 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
         t.press=t.actor.pressed==true
     end
     function P.refresh(t)
+        if t.chat then return end
         reactions.poll()
         local rows=if eligible(t) then mercy else questions
         if rows~=t.items then
@@ -1285,15 +1601,15 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
         local found,best,reason,priority=nil,math.huge,nil,math.huge
         local checked,waiting={}
         local function consider(h,a)
-            if not h or h==rt.me or checked[h] or (retry and retry.h~=h) then return end
+            if not h or h==rt.me or checked[h] or (retry and retry.h~=h) or (best<0 and h~=chosen) then return end
             checked[h]=true
             if a and (not a.identity or a.owner==C.player or not w.families[a.owner]) then return end
-            if not exists(h) or call("ENTITY::IS_ENTITY_A_PED","h->b",h)~=true then return end
+            if not exists(h) then return end
             local x,y,z=pos(h)
             if not z then return end
             local d=(x-u)^2+(y-v)^2+(z-q)^2
             local score=if h==chosen then -2 elseif h==aim then -1 else d
-            if score>=best or (d>7^2 and score>=0) then return end
+            if score>=best or (d>7^2 and score>=0) or call("ENTITY::IS_ENTITY_A_PED","h->b",h)~=true then return end
             local model=norm(call("ENTITY::GET_ENTITY_MODEL","h->u64",h))
             if model=="" or (a and a.model and norm(a.model)~=model) then return end
             if retry and (model~=retry.model or (retry.uid and (not a or a.identity.uid~=retry.uid))
@@ -1356,9 +1672,9 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
     local hintAt,hint=0,false
     function P.hint()
         if w.t>=hintAt then
-            local found=candidate()
+            local found,_,pending=candidate()
             if found then reactions.sample(found.h,found.actor,found.model) end
-            hint=found~=nil
+            hint=if found then "Question" elseif not pending then chat.near() else nil
             hintAt=w.t+.2
         end
         return hint
@@ -1378,6 +1694,13 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
     end
     function P.question(retry)
         local found,reason,waiting=candidate(retry)
+        if not found and not retry and not waiting then
+            local t=chat.begin()
+            if t then
+                if not journal.index[t.uid] then record(t.actor.identity,t.owner,t.rank,t.site,"Met") end
+                return t
+            end
+        end
         if not found then return nil,reason or "No downed rival nearby.",waiting end
         local h,model,source=found.h,found.model,found.actor
         if not source then
@@ -1405,6 +1728,7 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
             rank=if role=="Officer" then S.rank(w,i) else role}
         reports.observe(h,source,false,hit(h,rt.me),found.down)
         if not journal.index[t.uid] then record(person,owner,t.rank,i,"Wounded") end
+        t.loss=Extended.bonds.recall(w,t.uid)
         P.refresh(t)
         nextTopic(t)
         t.prompt=reactions.line(if t.fear>=55 then "greeting" else "guarded",owner)
@@ -1428,9 +1752,11 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
                 elseif read.tag=="Spared" then "You could've collected on me. I remember."
                 else t.prompt
         end
+        t.prompt=Extended.bonds.greeting(t.loss,S.peaceful(t.uid)) or t.prompt
         return t
     end
     function P.reply(t,gamepad)
+        if t.chat then return chat.reply(t) end
         local a=t.actor
         local item=t.items[t.row]
         if item.press then
@@ -1472,7 +1798,8 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
                 t.asked=true
                 memory.question(a.identity,t.site)
             end
-            local site,body,key=S.question(w,a.identity,a.owner,t.role,item.topic,t.resolve,r)
+            local site,body,key=S.question(w,a.identity,a.owner,t.role,item.topic,t.resolve,r,t.loss)
+            Extended.life.intel(w,a.identity,site,body,key)
             t.prompt=if site or key=="memorial" then body elseif key and key~="noVacancy" and key~="noLead" then reactions.line(key,a.owner) else body
             if key=="memorial" then t.revealed="Funeral marked on map"
             elseif site then
@@ -1532,7 +1859,7 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
         local a,site=nil,0
         local boss=passenger(h)
         if boss then a=boss site=boss.branch end
-        if rt.guard and rt.guard.h==h then a=rt.guard end
+        a=escort(h) or a
         if not a and rt.scene then
             local s=rt.scene
             a=s.roster[h] or (s.hold and s.hold[h]) or (s.bind and s.bind(h,model,x,y,z))
@@ -1564,7 +1891,7 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
         if identified[h]==key and w.t<(a.nextSight or 0) then return end
         local prior=journal:lookup(key)
         if prior and prior.status=="Dead" then return end
-        local role=a.post or (if a==rt.guard then "Bodyguard" elseif a.owner=="Civilian" then "Local" else "Member")
+        local role=a.post or (if a==escort(h) then "Bodyguard" elseif a.owner=="Civilian" then "Local" else "Member")
         if rt.officer and rt.officer.h==h and rt.officer.i>0 then site=rt.officer.i role=S.rank(w,site) end
         if site==0 and a.crewSite then site=a.crewSite end
         if prior then
@@ -1579,7 +1906,7 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
         identified[h]=key
         a.nextSight=w.t+60
         if rt.localNews then
-            local place=if site>0 and C.sites[site] then C.sites[site].label else nil
+            local place=if site>0 and C.sites[site] and S.mapKnown and S.mapKnown(w,site) then C.sites[site].label else nil
             rt.localNews.spotted(h,key,x,y,z,place)
         end
         rt.dirtyAt=math.min(rt.dirtyAt,w.t+1)
@@ -1607,7 +1934,7 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
         local a=if not w.features or S.enabled(w,"ambient") then transient[h] else nil
         a=passenger(h) or a
         if rt.scene and rt.scene.hold then a=rt.scene.hold[h] or a end
-        if rt.guard and rt.guard.h==h then a=rt.guard end
+        a=escort(h) or a
         for _,p in ipairs(rt.actors) do if p.h==h then a=p break end end
         if rt.visit then for _,p in ipairs(rt.visit.actors) do if p.h==h then a=p break end end end
         if rt.enc then
@@ -1620,9 +1947,17 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
         return {h=h,uid=a.identity.uid,name=name,owner=a.owner,disposition=P.disposition(h,a.identity.uid,a.identity.tier)}
     end
     -- The slow scan resolves identity and sight lines. Only reproject its small visible set per tick.
-    function P.project(game,t,fresh)
+    -- The generic projection helper allocates two buffers per nameplate
+    -- per frame. Keep one pair per People instance for this synchronous call.
+    local sx,sy=buffer.create(8),buffer.create(8)
+    function P.project(_,t,fresh)
         local h=t.h
-        if not fresh and not exists(h) then t.x=nil return end
+        if not fresh then
+            if not exists(h) then t.x=nil return end
+            -- A hidden label still checks for re-entry on every frame.
+            -- Never gate a target's identification on visibility hints.
+            if t.offscreen and not t.job and call("ENTITY::IS_ENTITY_ON_SCREEN","h->b",h)==false then return end
+        end
         local x,y,z=t.wx,t.wy,t.wz
         local animal=t.owner=="Animal" or t.dog
         if not fresh then x,y,z=pos(h) end
@@ -1634,7 +1969,11 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
                 x,y,z=a,b,c+.23
             else z+=1.12 end
         end
-        t.x,t.y=game.world_to_screen(x,y,z)
+        buffer.fill(sx,0,0) buffer.fill(sy,0,0)
+        local on=call("GRAPHICS::GET_SCREEN_COORD_FROM_WORLD_COORD","v3,buf,buf->b",x,y,z,sx,sy)
+        t.offscreen=on==false
+        if on~=true then t.x,t.y=nil,nil return end
+        t.x,t.y=buffer.readf32(sx,0),buffer.readf32(sy,0)
         if observing and t.x and t.y and ((t.x-.5)/.36)^2+((t.y-.5)/.395)^2>1 then t.x=nil end
     end
     function P.focusContact()
@@ -1656,7 +1995,8 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
             end
             if (retained or observing) and (not a.identity or identified[h]~=a.identity.uid) then return end
             if (observing or retained) and not P.subject(h) then
-                transient[h]=nil identified[h]=nil
+                if not keepReserve(h,transient[h]) then transient[h]=nil end
+                identified[h]=nil
                 return
             end
             local dog=rt.scene and rt.scene.dogs and rt.scene.dogs[h]
@@ -1665,7 +2005,10 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
             if not a.identity or a.down or a.lastState=="Dead" or not h or h==rt.me or seen[h]
                 or seen[a.identity.uid] or (not observing and w.t<(a.tagAfter or 0)) then return end
             seen[h]=true
-            if not exists(h) then transient[h]=nil return end
+            if not (observing or retained) and not exists(h) then
+                if not keepReserve(h,transient[h]) then transient[h]=nil end
+                return
+            end
             local x,y,z=pos(h)
             if not P.closeEnough(x,y,z,h) then
                 if not z or (x-rt.x)^2+(y-rt.y)^2+(z-rt.z)^2>130^2 then a.tagAfter=w.t+.5 end
@@ -1684,7 +2027,7 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
             end
             local note=journal:detail(uid)
             local state=P.injury(uid)
-            if a==rt.guard and a.needsAid then info..=if a.usedAid then " / Down" else " / Needs aid"
+            if a.needsAid and a==escort(h) then info..=if a.usedAid then " / Down" else " / Needs aid"
             elseif state then info..=" / "..state
             elseif note and note.outcome=="Incapacitated" then info..=" / Incapacitated"
             elseif note and note.personal then info..=" / Remembers you"
@@ -1693,7 +2036,7 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
             table.insert(tags,{h=h,uid=uid,wx=x,wy=y,wz=z,name=S.displayName(a.identity),owner=if dog then dog.owner else a.owner,dog=dog~=nil,
                 info=info,disposition=if a.owner~="Animal" then P.disposition(h,uid,a.identity.tier) else nil})
         end
-        if rt.guard then add(rt.guard.h,rt.guard) end
+        for _,guard in ipairs(rt.guards or {rt.guard}) do add(guard.h,guard) end
         local pet=rt.scene and rt.scene.kennel and rt.scene.kennel.pet
         if pet then add(pet.h,pet) end
         local boss=passenger()
@@ -1720,8 +2063,15 @@ local function people(C,S,w,journal,rt,call,exists,dead,pos,hit,closest,modelRol
         reactions.clear()
         table.clear(identified) observing=false P.opticalTarget=nil
         unseen={}
-        table.clear(transient) table.clear(pending)
-        protectAt=0 suspect=nil shot=nil table.clear(playerWatch)
+        -- Same-campaign stops return borrowed guards just before clear().
+        -- Retain only exact, still-rostered reserves. A campaign switch
+        -- constructs a new People instance with its own empty cache.
+        for h,a in pairs(transient) do
+            if not keepReserve(h,a) then transient[h]=nil end
+        end
+        table.clear(pending)
+        protectAt=0 suspect=nil shot=nil table.clear(playerWatch) table.clear(carWatch)
+        table.clear(law) table.clear(slots) lawAt=0
         tracked=nil locked=nil aimed=nil hintAt=0 hint=false exchange=nil
     end
     return P

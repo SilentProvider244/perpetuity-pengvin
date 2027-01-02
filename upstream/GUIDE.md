@@ -1,8 +1,19 @@
-# Perpetuity 0.6.1 Experimental
+# Perpetuity 0.7.5 Experimental
 
-GTA VI Story Mode · Windows x64 · VISE 1.2.2
+GTA VI Story Mode · Windows x64 · VISE 1.2.6
 
-See INSTALL.txt for setup. This experimental version may have undiscovered bugs. Back up your Story Mode saves and the runner’s `scripts/.data` folder together. For testing, use a separate Story slot with **Per save** selected. The game keeps running with the menu open.
+See INSTALL.txt for setup. This experimental version may have undiscovered bugs. Back up your Story Mode saves, the runner’s `scripts/.data` folder and `%LOCALAPPDATA%\Perpetuity\Runners` together. For testing, use a separate Story slot with **Per save** selected. The game keeps running with the menu open.
+
+## From Perpetuity Extended
+
+These features adapt [Bessv2’s Perpetuity Extended RC20](https://github.com/Bessv2/Perpetuity-Extended/tree/cd339d0ddef7a50bc3b6c13bec44193d0103b5db). They work in both F3 layouts.
+
+- **Crew → Runs.** Choose a product and buyer, then drive or dispatch a reserve. Stop at pickup and delivery for two seconds in the driver’s seat with no wanted level. Another buyer can pay more while demand recovers. Interception tips use discovered rival operations. Clear their defenders and approach on foot. Runs require Operations and Operation income.
+- **Watch a target.** Follow an identified outdoor target through two stops unseen. Look for a chance to draw them away. Check People for leads. Calm leaders and trusted bodyguards have conversations that can continue on later days. Use your Question control near them.
+- **Look for scouts.** When warned, stop the named scout to delay that specific raid by six in-game hours. Rivals can add up to three guards against ordered crew attacks after losses. Their preparations wear off. Gameplay has separate switches for Drug runs, Target routines and Tougher targets.
+- **Map and instructions.** Set a route to a waiting job on GTA’s map and move six metres to read the offer when safe. You still decide whether to accept. Route on acceptance respects an existing route. Clear guidance starts off. Enable it for brief next steps, or move messages to the top center. In Experimental these settings are under **Alerts & jobs**.
+- **Options → Compatibility** checks Story identity, storage, controller support and BuckMe. New installs use VISE directly. An existing Perpetuity companion can still supply older slot IDs, raw pointer events and update checks. Without it, use Setup for updates. For mouse movement with VISE’s named virtual controller, enable F2 Mouse Look. Keyboard and physical controller controls remain available.
+- **CNF v2 (experimental)** gets VISE keyboard and mouse support automatically with a full install. Existing control setups stay in place. With the plugin running, disconnect physical controllers, focus the game and press **F2** for mouse look. Check [INSTALL.txt](INSTALL.txt) for compatibility limits.
 
 ## Find your way around
 
@@ -26,21 +37,60 @@ In **Options → System → Menu hotkey**, select the binding and press your pre
 
 If VISE stops a menu draw, Perpetuity switches to a standby renderer. If the entire overlay stops, the menu gives controls back within about two seconds while the script is running. Press your menu key to reopen once the overlay is available. Your campaign stays in place.
 
+On first use, a campaign without a saved language follows VISE when it is set to English, French or Spanish. Other languages default to English. Existing choices take priority.
+
 In **Options → System → Language**, press Enter, choose **English**, **Français** or **Español** with Left and Right, then press Enter to apply. Menus, conversations, alerts, news and John Dog’s letters follow the campaign language. Names, older records and text without a translation may still appear in English.
 
 In **Options → System → Check for updates**, press Enter or the controller confirm button to compare your version with the latest public Windows release and preview its notes. You can keep playing while it checks GitHub. If an update is available, close GTA and your runner. In Setup 0.5.14 or later, choose **Check for updates**, approve the Setup update and restart if prompted, then choose the mod update. Setup downloads the files for you.
+
+## Report a crash or freeze
+
+1. Open Setup soon after the problem, ideally before restarting the game. Select the runner you were playing on.
+2. Click **Generate Support Report → Choose location…** and save a new ZIP outside the runner and campaign folders. You can do this offline.
+3. Read the three text files before you share them. If you choose to send the ZIP with a bug report, include the approximate time and time zone, what you were doing just before it happened and whether you can reproduce it.
+
+The storage plugin keeps up to three sessions per runner, each with up to 64 records. These cover events such as opening a menu, starting a raid, saving and script errors. A missing shutdown marker can also mean you closed the runner by force. It doesn't identify the cause.
+
+- **summary.txt** lists available versions, file checks, selected VISE limits and frame generation settings, Windows and hardware details, plus up to three matching Windows errors or hangs from the last seven days.
+- **sessions.txt** shows recorded events in order with UTC times and, when available, the Perpetuity script and line where an error occurred.
+- **activity.txt** summarizes recognized events from the end of the VISE log. It can show which overlay VISE selected, the last recorded startup stages and samples of slow frames. First-chance exceptions may be handled normally. Their presence alone cannot tell you what caused a crash.
+
+Setup leaves out saves, usernames, file paths, raw logs, configuration files and memory dumps. Nothing uploads automatically. Keeping saves during uninstall keeps the local diagnostics too. Full uninstall clears them for that runner. Delete exported ZIPs yourself when you’re done.
 
 ## Campaign saving
 
 Open **Options → System → Campaign saving** and select a choice. Check the campaign ID and completed jobs, confirm the switch, then load a Story save. Until you reload, the current campaign stays active.
 
-- **Per save** is the default. Each Story slot keeps a separate campaign.
+- **Per save** is the default. Each distinct Story ID has its own campaign. VISE stores the ID the next time you save GTA. An older, untagged save without the previous slot reader gets a new ID. If you expected your existing progress, use **Link** and check the source ID and job count.
+- **Separate copy** appears for VISE-tagged saves. Autosaves and Save As copies can inherit a tag. Leave All saves first. Load the copy, confirm Separate copy, save GTA into that copy, and reload it to begin a fresh campaign. Keep the original Story slot intact. The current session remains on the old campaign until reload. With the existing physical slot reader, separate slots already have their own IDs.
 - **Link** lets this slot continue another campaign on the same runner. For example, open your manual save first and note the campaign ID. Load your autosave and link it to that ID. Repeat for each additional slot you want to use.
 - **All saves** uses one campaign for every Story slot on this runner, including unrelated playthroughs. This can carry spoilers into a new game. It does not synchronize with another runner, computer or Rockstar account.
 
-Sharing includes territory, jobs, crew reserves, records and campaign options. Each Story slot keeps its own BuckMe balance, pending payments and receipts within that campaign. The first link needs space for a backup of the source campaign. A link leaves the other campaign in place. Returning to **Per save** restores separate progress on this slot. Existing links on other slots can resume when you leave **All saves**. Back up the runner's entire `scripts/.data` folder before switching versions.
+Sharing includes territory, jobs, crew reserves, records and campaign options. Each Story slot keeps its own BuckMe balance, pending payments and receipts within that campaign. The first link needs space for a backup of the source campaign. A link leaves the other campaign in place. Returning to **Per save** restores separate progress on this slot. Existing links on other slots can resume when you leave **All saves**.
 
-If saving fails, Perpetuity pauses payments and retries before switching campaigns. Check the runner’s `vise.log` for the affected slot and last successful write. Check free disk space, write access to `scripts/.data` and the storage setting in INSTALL.txt.
+### Campaign storage in 0.7.0
+
+On first launch, let Perpetuity finish copying and verifying your VISE data. Check your territory, jobs, crew and funds. The original `scripts/.data` stays in place. Downgrading will only see your earlier progress. Once imported, your campaigns use SQLite. VISE still runs the mod and provides Story IDs on supported installs.
+
+**Options → Compatibility** identifies the storage system. Setup shows the correct folder under `%LOCALAPPDATA%\Perpetuity\Runners`. Each runner path has a different folder. Close the game and runner and copy the entire folder before moving your runner or restoring data. Keep your Story saves and original `scripts/.data` too. See INSTALL.txt for how to recover from one of the three rotating backups. Restoring one rolls back every campaign on that runner.
+
+New People records can pass the old 10,000 limit. Inspect People for contact and injury history, open a site for its leadership changes, check Crew for balance changes, or scroll back through earlier news. Cash history records the change between successful saves. Earlier events already discarded by older versions cannot be reconstructed.
+
+If saving fails, check `vise.log`, disk space, folder access and whether PerpetuityStorage.asi loaded. Keep the original files. A legacy import may still need the VISE storage setting in INSTALL.txt. Avoid switching campaigns until saving recovers.
+
+### Who remembers what
+
+The following records use the local 0.7.0 campaign database. On an existing campaign, family history starts with the territory each family actually holds when tracking begins. Shorter histories from earlier versions remain available where they were saved.
+
+- **Friends and grudges.** Returning guards can become friends while working the same post. When one dies, the survivor can remember who did it. Check their People history or talk to them. An officer lead from a successful interview can point to the killer if that exact person still holds a hostile post. A cause of death the mod couldn't verify stays unknown.
+- **Getting by.** A civilian low on cash may run from a collector. A person you helped while they were struggling can be more interested in a steady job. Paid crew wages can help them get back on their feet. People shows a short financial description. These are simulated personal savings, separate from your Story bank balance.
+- **Returning a favor.** After two in-game days, someone you helped may identify an officer at a familiar site, warn you of an actual raid or buy supplies for your crew. They need an opportunity to help. Only one favor can come back per game day. Repeated treatment won't stack rewards, and hurting someone yourself can cost you their help.
+- **Recognizable rides.** Look for a vehicle number and trip count when a convoy car returns. Wrecking it or taking the wheel can put a different car on the next run. Assigned contract vehicles also get a number. Ordinary traffic records what someone was seen driving. Seeing the same model twice doesn't establish that it's the same car.
+- **A family's rise and fall.** Check peak territory, gains, losses and changes of command. A gang can lose its last operation and later make a comeback. Undiscovered locations stay unnamed. A site waiting for your crew to move in counts when they actually take over.
+
+**Experimental** — Open Crew and select **History** above the roster for your own crew, or select a rival family first. Switch to **Vehicles** when there are trips on record. Use the wheel or right stick over the list, or select **Older** and **Newer**. In People, select a name and choose **History** or **Vehicles**.
+
+**Classic** — Choose a family on the Map and press **Space** or Xbox **X** for its history. The same shortcut opens the selected person's history in People. Use up and down to scroll, left and right to switch to vehicle records when available, and Back to return.
 
 BuckMe deposits settle automatically. A full account or a refused deposit leaves the unpaid amount for the next payday. If a transfer is interrupted after submission, Perpetuity counts it as sent once. Later earnings remain eligible for deposit. The last-credit receipt shows only confirmed deposits.
 
@@ -98,9 +148,26 @@ For a custom setup, leave Contracts only off and choose individual features.
 
 Turning off a parent setting keeps the choices beneath it. Switching off wars, disabling operations or enabling Contracts only cancels scheduled attacks. Switching off raids on your crew cancels only scheduled attacks against you. Finish an active battle or resolve a takeover claim before pausing operations or enabling Contracts only.
 
+## Play in Sandbox
+
+Open **F3 → Options → Sandbox**. In Classic, choose Sandbox below Menu layout. In Experimental, choose the Sandbox tab. Every switch starts off. Each campaign remembers its own settings, so Story saves linked to the same campaign share them.
+
+- **Bodyguards** — Make both active hires invincible, give them unlimited ammunition without reloads, or set accuracy to 100. Each switch works independently. Invincibility prevents new damage and leaves existing injuries alone. Hold fire still works.
+- **Crew wins turf wars** — Your crew wins when a raid resolves, on attack or defense, including off-screen battles. Raid costs and casualties still count.
+- **Empty gang sites** — Leave the area and return to skip regular staff and guard dogs. Your roster and home furniture stay intact. Battles, active claims, outstanding objectives, contract characters and bystanders can still appear. Turn this off and revisit to meet a leader for a takeover.
+- **Guaranteed takeovers** — Eligible claims get a 100% roll. Defeat the leader or clear a genuinely vacant post, complete any site objectives and leave the area. The usual handoff still applies.
+- **Crew and income** — Double future gross site income, waive future wages, earn manager Trust four times as fast or move home without waiting 24 hours. Existing debts, signing fees, pending payments and contract rewards stay unchanged.
+
+**Reset sandbox** turns off all ten assists. Money earned, territory gained, casualties and other campaign changes remain. Use a separate campaign if you want to keep a regular playthrough untouched.
+
 ## Read the map
 
-Move over the map to zoom in around the cursor. Your position and known operations share a north-up view. The terrain follows GTA’s fog of war where available. Otherwise, only ground explored during this session is painted. Hover over a family above the key to see its holdings. Point at a site and move to the nearby actions for GPS or site history. Browsing leaves your route alone.
+Move over the map to zoom in around the cursor. Your position and known operations share a north-up view. Hover over a family above the key to see its holdings. Point at a site and move to the nearby actions for GPS or site history. Browsing leaves your route alone.
+
+In **Options**, look under **Display** on the wall or **Gameplay and display** in Classic. Each campaign remembers two independent settings for the Perpetuity map.
+
+- **Fog of war** starts on. Terrain follows GTA’s exploration where available, or your travels this session. Turn it off to see the full terrain.
+- **Show all gang sites** starts off. Turn it on to see and route to every active site, even in fog. Viewing a location leaves visit records and leader intel unchanged. GTA’s own map keeps its usual discovery rules.
 
 **Options → System → Map Key** explains the symbols. Crossed flags mean a turf war. A clock in a gang’s color means its crew is moving in. A yellow question mark inside a search circle belongs to a contract. A white question mark signals a street encounter. Hold **D-pad Down** for nearby sites within one mile. Your route, active objectives and raids remain visible. A new campaign can start with no known sites. Visit an operation in free roam or follow a tip to reveal it. Owned and previously held sites, pending claims and handoffs can also appear. If a familiar map looks empty, check your Story slot and campaign ID before changing any save settings.
 
@@ -153,6 +220,8 @@ Check a family’s balance and most recent transaction after a deployment. Inter
 
 ## Approach a white question mark
 
+Ordinary groups look for a business or recent pedestrian activity nearby. They need a safe place to stand and a connected path, so quiet stretches of road can stay quiet. Drive-bys still need room to drive. Memorials and raid convoys have their own destinations.
+
 Ordinary street encounters now use four times the previous interval between opportunities. Actual timing depends on your route and nearby activity. Look farther down the street as well as close by. When only one eligible gang is present nearby, ordinary encounters favor that gang. A boss can travel in a convoy leaving their site. After fast travel or stepping out of a vehicle, you get at least **30 seconds** before a new random street group can appear. Traveling and fighting at a site leave tension intact.
 
 Travel away from busy sites and contract parties. Slow below about 18 mph and get a clear view within **24 m** to reveal the scene. You can pull over and come back if you pass it at speed. For a **Help** action, get out of your vehicle, close the menu, keep a clear view and tap **H** or **D-pad Left**.
@@ -188,6 +257,10 @@ Routine member and raider deaths stay in **People**. Higher ranks and your assig
 
 ## Work a contract
 
+With **Options → Gameplay → Target routines** on, new targets can be halfway through an errand when you arrive. At the diner, watch for a rider with a passenger. At Swampy Sal’s, check the water for an airboat. Two locations have helicopter flights. Existing offers keep their original behavior.
+
+If traffic, terrain or the runner prevents a departure, the same target can continue on foot. Check the letter again for the updated clue. Once you identify someone on foot, follow them unseen through two stops to look for a chance to draw them away.
+
 Read John Dog’s letter on the wall. Use Up and Down to shuffle between jobs. The bold text below his signature gives mission details. Choose **Accept** or **Decline** to mark the line with a red X. John stamps **Complete** the first time you see the finished job. Search the lot and nearby paths first.
 
 All 50 contracts can use indoor locations once you’re inside. The game must confirm a loaded room and a walkable surface on your floor. The guards must arrive in the same room and on the same level as the target. At **Status Auto Imports**, check the showroom if you can walk inside. If the building is inaccessible, check the frontage by the EV chargers and reread the letter. The search circle stays the same size. At **Gino’s Ice Cream**, the party avoids a section of the parking garage where the floor was unusable.
@@ -200,11 +273,20 @@ Contract fees scale with story progress. The quoted fee stays fixed once John se
 
 ## Bring a bodyguard
 
-Open **Crew → Reserve**, choose **Manage** beside a hire, then select **Bring as bodyguard**. A mint shield marks your companion. A gold shield with a cross means they are down. Stand within 3.5 m on foot, select their name in **Reserve** and choose **First aid**. You get one attempt per call.
+Open **F3 → Crew → Roster** in Classic or **F3 → Crew → Reserve** in Experimental. Choose an off-duty hire, then **Manage → Bring as bodyguard**. Repeat for a second hire. Each has their own call, shield, Trust and first-aid attempt. A mint shield marks a companion. If the shield turns gold with a cross, stand within 3.5 m on foot, select that hire again and choose **First aid**. You can still call the second guard while the first needs help.
 
-If the game takes a moment to register a recruit, the call waits for that person. A friendly recruit can still follow you when there’s no party slot.
+Select the active hire for their orders in either F3 layout.
 
-If your bodyguard falls behind on foot, they’ll jog to catch up as soon as they’re free to move. The long-distance teleport still works if you get separated.
+- **Wait** keeps that person in place. **Follow** brings them back. A following guard can match your crouch and sneak on foot when free to move.
+- **Defensive only** makes a guard ignore passing rivals until there’s an attack. Regular duty keeps the usual rival response. **Hold fire** takes priority over both.
+- **Rejoin after load** remembers the hire and their firing orders in this campaign. It waits for safe free roam on foot. A waiting position, car and seat are temporary. **Dismiss bodyguard** clears the assignment.
+- **Lower window** and **Raise window** control the window next to that passenger in a supported seat. The two guards reserve different seats. A two-seat bike only has room for one passenger.
+
+Guards can respond to attacks from vehicles and attempts to pull you out of a car. A police pursuit alone won’t order them to fire. Guards can defend against an officer who actually attacks. The game still controls pathfinding and some reactions.
+
+For a suppressor, choose an off-duty reserve and equip an AZ1200, VF5 or Duke 556. **Buy suppressor** costs $250 from crew reserves for that hire and weapon. Once bought, removing and refitting it is free. It goes on their issued gun when deployed. If you recall someone already out in the world, they keep their current equipment. If the game refuses a component, the purchase stays in their kit.
+
+If the game takes a moment to register a recruit, the call waits for that person. A friendly recruit can still follow you when there’s no party slot. A guard who falls behind on foot can jog to catch up once free to move.
 
 Your crew can respond to a nearby attacker while your weapon is holstered. Your active bodyguard is excluded from hostage selection where the game supports it. If a robbery still makes them surrender, they can recover on foot when able to move. When a contract or reunion ends, fallen people can stay for up to 90 seconds after cleanup before the game takes over. Leaving the area or reaching the 16-body limit can return them to the game sooner.
 
@@ -212,7 +294,7 @@ Your crew can respond to a nearby attacker while your weapon is holstered. Your 
 
 If a family keeps a site after losing its leader, it takes **48 to 72 in-game hours** to appoint a replacement. A truly vacant post allows a lower-chance takeover once you clear the defenders. A leader who hasn’t loaded still holds the job. Each distinct unnamed defender you kill at the site adds three percentage points to **Takeover**. Clearing every defender at a vacant post still leaves a chance of failure. Check the displayed odds, then leave the area to resolve the claim. A successful roll with GTA objectives outstanding stays pending until the game reports completion.
 
-With **Brief alerts** on, the site display shows your role and the fighters actually standing on each side. A blocked approach means deployment is retrying. The minimap marks opposing defenders at a rival site or attackers at yours. Real crew members protect the site when attacked.
+With **Brief alerts** on, the site display shows your role and the fighters actually standing on each side. A blocked approach means deployment is retrying. The minimap marks opposing defenders at a rival site or attackers at yours. Real crew members protect the site when attacked. When the fight is down to one or two defenders, look for a compass direction, distance and, when available, a floor or interior hint. **Last seen** marks the last confirmed location until contact returns.
 
 A former ally who takes charge of a rival site used your friendship to rise through the ranks. Their promotion ends the alliance. Check People and News for the story.
 

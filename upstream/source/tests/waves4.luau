@@ -44,6 +44,7 @@ local function expected(i)
     return 6,3
 end
 
+local probes,arrivals,peak=0,0,0
 local function visit(i,residents,crew,saved,now,attacker,posts,independent)
     local w=S.new(164)
     w.t=now or 0
@@ -94,7 +95,7 @@ local function visit(i,residents,crew,saved,now,attacker,posts,independent)
                 for _,q in ipairs(positions) do
                     assert((q.x-p.x)^2+(q.y-p.y)^2>p.search_radius^2,"overlapping arrival points")
                 end
-                issued+=1
+                issued+=1 arrivals+=1
                 p.t=w.t positions[issued]=p
                 pending=arrive
             end,
@@ -107,6 +108,7 @@ local function visit(i,residents,crew,saved,now,attacker,posts,independent)
         }
     end
     local function ground(x,y,z)
+        probes+=1
         if posts then
             -- The real walkable() rejects occupied points, including a
             -- flank chosen earlier by somebody facing a different post.
@@ -145,11 +147,16 @@ local function visit(i,residents,crew,saved,now,attacker,posts,independent)
     local function advance(ticks)
         for _=1,ticks do
             w.t+=.125
+            local before=probes
             raid(w,scene,war,.125,#rt.actors-scene.raiders-war.lost)
+            peak=math.max(peak,probes-before)
         end
         for _,p in ipairs(rt.actors) do
             if p.resident then assert(not equipped[p.h] and not ready[p.h],"modified a real resident")
-            else assert(equipped[p.h]==true and ready[p.h],"new fighter missing equipment or prepared twice") end
+            else
+                assert(equipped[p.h]==true,"new fighter missing equipment or prepared twice")
+                assert((ready[p.h]==true)==(p.owner==C.player),"Only player crew receive training on wave arrival")
+            end
             if p.role=="raider" and p.owner==C.player then
                 assert(positions[p.h].protected and not p.station and not p.homePost)
             end
@@ -218,6 +225,7 @@ do
     assert(s.raiders==6 and w.war.ends==180 and not w.war.extended)
 end
 
+probes,arrivals,peak=0,0,0
 local tested=0
 local first={[3]=2,[4]=2,[5]=3,[6]=3,[7]=4,[8]=4,[10]=4,[12]=4}
 for i,site in ipairs(C.sites) do
@@ -233,6 +241,20 @@ for i,site in ipairs(C.sites) do
     tested+=1
 end
 assert(tested==C.siteCount)
+assert(peak<=4 and probes<2*arrivals,"unbounded wave arrival search")
+print("PASS 38 raids / accepted, ground probes, peak in one tick",arrivals,probes,peak)
+-- Three losses add three ordinary guards to the player's ordered raid.
+-- Stream out after one confirmed loss. The return restores only survivors.
+do
+    local war={site=18,uid=S.new(164).bases[18].head.uid,attacker=C.player,lost=0,defeated=0,ends=360,extra=3}
+    local w,s,rt,advance=visit(18,0,false,war)
+    advance(480)
+    assert(w.war.posts==9 and s.raiders==12 and #rt.actors==21 and S.valid(w))
+    war.lost=1
+    local _,again,live,resume=visit(18,0,false,table.clone(war),w.t)
+    resume(480)
+    assert(again.raiders==12 and #live.actors==20)
+end
 -- Vary the actual faction models and the defending side.
 local teams=table.clone(C.rivals)
 table.insert(teams,C.player)

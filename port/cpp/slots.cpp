@@ -291,7 +291,7 @@ extern "C" vise_status_t VISE_CALL perpetuity_vise_init(const vise_host_api_v1* 
         return rc;
     if (!api.has_events())
         return VISE_ERR_NOT_SUPPORTED;
-    if (const auto rc = vise::fill_info(info, "Perpetuity", "0.6.1-3", "wShimp"); rc != VISE_OK)
+    if (const auto rc = vise::fill_info(info, "Perpetuity", "0.7.5-1", "wShimp"); rc != VISE_OK)
         return rc;
     g_vise = api;
     auto rc = api.subscribe_event(query_event, on_query, nullptr, &g_query);

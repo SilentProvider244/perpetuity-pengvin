@@ -9,11 +9,26 @@ function P.register(v)
     table.clear(p.hits)
     if v.canvas then
         local c=v.canvas
-        if c.active then table.clear(c.states[c.focus].pointer.hits) end
+        if not c.active then v.hit=nil return end
+        local q=c.states[c.focus].pointer
+        local hits=q.hits
+        table.clear(hits)
+        -- Only hits populated this pass are clickable. Keep a bounded pool
+        -- of numeric rectangles for a busy map instead of allocating every
+        -- tile, site action and roster rectangle again on every HUD call.
+        local pool=q.hitPool or {}
+        q.hitPool=pool
         v.hit=function(id,x,y,w,h,region)
-            if not region or w<=0 or h<=0 then return end
+            if region~=c.focus or w<=0 or h<=0 then return end
             local a,b=P.localPoint(c,region,x+w*.5,y+h*.5)
-            table.insert(c.states[region].pointer.hits,{id=id,x=a,y=b,w=w/(2*c.z),h=h/(2*c.z)})
+            local n=#hits+1
+            local hit=pool[n]
+            if not hit then
+                hit={id=id,x=0,y=0,w=0,h=0}
+                if n<=160 then pool[n]=hit end
+            end
+            hit.id,hit.x,hit.y,hit.w,hit.h=id,a,b,w/(2*c.z),h/(2*c.z)
+            hits[n]=hit
         end
         return
     end
@@ -165,7 +180,7 @@ function P.navigate(c,dt,dx,dy,move)
     else c.mapStep=nil end
     local t=id==3 and c.states[3].crewWall
     local inside=false
-    if t and t.rosterVisible and not c.out then
+    if t and (t.rosterVisible or t.chronicle) and not c.out then
         local x,y=P.localPoint(c,3,p.x,p.y)
         inside=x>=316 and x<=1120 and y>=114 and y<=552
     end
@@ -197,7 +212,7 @@ function P.navigate(c,dt,dx,dy,move)
         end
     end
     local inner=c.dragOwner==3 or c.dragOwner==4 or c.dragOwner==5 or c.slider~=nil
-    if inside and p.zoom~=0 and ((p.zoom<0 and (t.rosterZoom or 1)>1) or
+    if inside and p.zoom~=0 and (t.chronicle or (p.zoom<0 and (t.rosterZoom or 1)>1) or
         (p.zoom>0 and (t.rosterZoom or 1)<(t.rosterMax or 1))) then
         if (c.crewStep or 0)*p.zoom<0 then c.crewStep=nil end
         c.crewStep=(c.crewStep or 0)+p.zoom
@@ -221,7 +236,7 @@ function P.navigate(c,dt,dx,dy,move)
     q.dragX=if inner then (p.dragX or 0)/c.z else 0
     q.dragY=if inner then (p.dragY or 0)/c.z else 0
     q.peopleFirst=if c.dragOwner==5 then P.scrollPeople(list,q.y,c.peopleGrab) else nil
-    if id==5 and not tap and dy~=0 and list and list.range and not c.states[id].findCol then
+    if id==5 and not tap and dy~=0 and list and list.range and not c.states[id].findCol and not c.states[id].memoryAt then
         q.peopleFirst=math.clamp((c.states[id].first or 1)+dy,1,1+list.range)
         dy=0
     end
@@ -229,7 +244,9 @@ function P.navigate(c,dt,dx,dy,move)
     local hot=if not p.drag and p.y<900 then hit(q) else nil
     -- When controls change below a snapped cursor, don't silently arm the
     -- new action. A deliberate direction or free movement can pick it up.
+    local previous=q.hover
     q.hover=if p.free or tap or hot==q.hover then hot else nil
+    if q.hover~=previous then changed=true end
     p.hover=q.hover
     c.back=p.x<=75 and math.abs(p.y-451)<=49
     return id,changed,dx,dy
@@ -268,6 +285,7 @@ function P.open(vise)
     end
     function t.sample(ui,pad,dt,pressed)
         local p=ui.pointer
+        local wasFree,wasPad=p.free,ui.gamepad
         if vise.perf and vise.perf.now_ms then
             local now=vise.perf.now_ms()
             if dt<=0 and clock then
@@ -318,6 +336,11 @@ function P.open(vise)
                 end
             end
             previous=mouse latest=nil
+        elseif not previous and pad.virtualCursor then
+            -- Prefer raw motion for the entire session once the optional
+            -- bridge reports. VISE can echo it one tick later on RX/RY.
+            local vx,vy=pad.virtualCursor()
+            dx,dy=vx*speed,vy*speed
         end
         mx,my=0,0
         p.click=click
@@ -351,8 +374,11 @@ function P.open(vise)
         if p.click or p.wheelMoved then ui.gamepad=false
         elseif p.stickZoom then ui.gamepad=true end
         p.moved=moved
-        if p.free then p.hover=hit(p) end
-        if moved or p.click or p.zoom~=0 then ui.changed=true end
+        if p.free and not canvas then p.hover=hit(p) end
+        -- Wall draws consume live pointer coordinates directly. Rebuild the
+        -- model for a new target, input device, map pan, drag or action.
+        -- Travelling over blank brick should never trigger a journal query.
+        if p.click or p.zoom~=0 or moved and (not canvas or not wasFree or wasPad~=ui.gamepad or ui.explore) then ui.changed=true end
         return x,y,pressed("ENTER","A") or p.click,pressed("BACKSPACE","B") or pressed("RMB")
     end
     return t
@@ -378,14 +404,7 @@ function P.interview(bridge,t,ui,pad,dt,pressed)
     elseif p.click or (enter and p.free and t.gamepad) then enter=false end
     return dy,enter,back
 end
-function P.draw(ui,v)
-    local p=v.pointer
-    if not p or (not v.open and not (v.talk and p.free)) or v.live and v.live.show then return end
-    if not v.canvas and not p.free and not v.explore and (#p.hits==0 or (v.tabs and not v.aimed)) then return end
-    local sw,sh=ui.viewport_size()
-    local k=math.min(sw/1600,sh/900)
-    local x=sw/2+(p.x-(if v.canvas or v.tabs then 800 else 720))*k
-    local y=sh/2+(p.y-450)*k
+local function strokes(ui,p,sw,sh,x,y,k)
     if p.drag then
         -- Curled fingertips, thumb across the palm, and a cuff at the wrist.
         local shape={-8,9,-12,3,-12,-5,-9,-7,-6,-6,-5,-10,-2,-11,1,-9,4,-10,7,-8,8,-6,11,-5,12,-2,11,4,8,9,8,12,-7,12,-8,9}
@@ -419,5 +438,87 @@ function P.draw(ui,v)
         end
         ui.draw_rect(math.clamp(x-weight/2,0,sw-weight),math.clamp(y-weight/2,0,sh-weight),weight,weight,c[1],c[2],c[3],1,weight/2)
     end
+end
+
+-- Render the same strokes once at twice the design resolution. Reuse one
+-- small GPU canvas for both shapes, tinting on hover without a new upload.
+local sprite,current,images=nil,nil,{}
+function P.release(ui)
+    if sprite then pcall(ui.canvas_destroy,sprite) end
+    sprite,current=nil,nil
+end
+local function raster(drag)
+    local pixels=buffer.create(64*64*4)
+    local function segment(x,y,u,v,r,g,b,_,weight)
+        local radius=weight*.5
+        local dx,dy=u-x,v-y
+        local len=dx*dx+dy*dy
+        local dark=r<.5
+        local color=math.round(r*255)+256*math.round(g*255)+65536*math.round(b*255)
+        local top=math.max(0,math.floor(math.min(y,v)-radius))
+        local bottom=math.min(63,math.ceil(math.max(y,v)+radius))
+        local left=math.max(0,math.floor(math.min(x,u)-radius))
+        local right=math.min(63,math.ceil(math.max(x,u)+radius))
+        for j=top,bottom do
+            local py=j+.5-y
+            for i=left,right do
+                local px=i+.5-x
+                local t=if len==0 then 0 else math.clamp((px*dx+py*dy)/len,0,1)
+                local d=radius+.5-math.sqrt((px-t*dx)^2+(py-t*dy)^2)
+                if d>0 then
+                    local offset=4*(j*64+i)
+                    local a=math.min(255,math.round(d*255))
+                    if dark then
+                        if a>buffer.readu8(pixels,offset+3) then buffer.writeu32(pixels,offset,color+16777216*a) end
+                    elseif a>buffer.readu8(pixels,offset) then
+                        -- Light strokes and the centre dot sit entirely on the opaque outline.
+                        buffer.writeu32(pixels,offset,4278190080+a*65793)
+                    end
+                end
+            end
+        end
+    end
+    strokes({draw_line=segment,draw_rect=function(x,y,w,h,r,g,b)
+        segment(x+w/2,y+h/2,x+w/2,y+h/2,r,g,b,1,w)
+    end},{drag=drag},64,64,32,32,2)
+    return pixels
+end
+local function drawSprite(ui,p,x,y,k)
+    if not sprite then
+        local handle=ui.canvas_create(64,64)
+        if type(handle)~="number" or handle<=0 then return false end
+        sprite=handle
+    end
+    local drag=not not p.drag
+    if current~=drag then
+        if not images[drag] then images[drag]=raster(drag) end
+        if not ui.canvas_update(sprite,images[drag]) then return false end
+        current=drag
+    end
+    local g=if drag then .93 elseif p.hover then .85 else .97
+    local b=if drag then .76 elseif p.hover then .34 else .91
+    return ui.canvas_draw(sprite,x-16*k,y-16*k,32*k,32*k,1,g,b,1)
+end
+function P.draw(ui,v)
+    local p=v.pointer
+    if not p or (not v.open and not (v.talk and p.free)) or v.live and v.live.show then return end
+    if not v.canvas and not p.free and not v.explore and (#p.hits==0 or (v.tabs and not v.aimed)) then return end
+    local sw,sh=ui.viewport_size()
+    local k=math.min(sw/1600,sh/900)
+    local x=sw/2+(p.x-(if v.canvas or v.tabs then 800 else 720))*k
+    local y=sh/2+(p.y-450)*k
+    -- Leave every available handle for the two four-part contract sheets.
+    if v.inbox or (v.canvas and v.canvas.active and v.canvas.focus==1) then
+        if sprite then P.release(ui) end
+        return strokes(ui,p,sw,sh,x,y,k)
+    end
+    if sprite~=false and ui.canvas_create and ui.canvas_update and ui.canvas_draw and ui.canvas_destroy
+        and x>=16*k and y>=16*k and x<=sw-16*k and y<=sh-16*k then
+        local ok,shown=pcall(drawSprite,ui,p,x,y,k)
+        if ok and shown then return end
+        P.release(ui)
+        sprite=false
+    end
+    strokes(ui,p,sw,sh,x,y,k)
 end
 return P

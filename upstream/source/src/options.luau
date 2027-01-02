@@ -1,4 +1,6 @@
-local M={}
+local sandbox=if Extended then Extended.sandbox else require("./sandbox")
+local M={sandboxCount=sandbox.count}
+local function inSandbox(ui) return ui.sandbox or (not ui.classic and ui.category==5) end
 local installed="__PERPETUITY_VERSION__"
 local checkRow=17
 local languageRow=checkRow+1
@@ -89,7 +91,16 @@ function M.updates(vise)
     end
     return u
 end
-function M.load(w,padInput,C)
+-- Ask once when a new campaign has no saved preference. Older hosts lack language().
+local function initialLanguage(host)
+    if host and type(host.language)=="function" then
+        local ok,tag=pcall(host.language)
+        local code=if ok and type(tag)=="string" then tag:match("^([A-Za-z]+)") else nil
+        if code and titles[code:lower()] then return code:lower() end
+    end
+    return "en"
+end
+function M.load(w,padInput,C,host)
     local o=if type(w.options)=="table" then w.options else {}
     -- Upgrade the old label experiment once. Preserve an explicit Off and all later preferences.
     local prev=tonumber(o.names) or 2
@@ -101,14 +112,22 @@ function M.load(w,padInput,C)
     w.options.nameSize=C.nameSizes[table.find(C.nameSizes,o.nameSize) or 3]
     w.options.nameHeight=C.nameHeights[table.find(C.nameHeights,o.nameHeight) or 3]
     w.options.discovered=o.discovered==true
+    w.options.mapFog=o.mapFog~=false
+    w.options.showAllSites=o.showAllSites==true
     w.options.searchTips=o.searchTips~=false
+    w.options.guidance=o.guidance==true
+    w.options.topMessages=o.topMessages==true
+    w.options.autoRoute=o.autoRoute~=false
+    w.options.offerPins=o.offerPins~=false
     w.options.easy=o.easy==true
     w.options.diagnostics=o.diagnostics==true
     w.options.sounds=o.sounds~=false
-    w.options.language=if titles[o.language] then o.language else "en"
+    w.options.language=if titles[o.language] then o.language else initialLanguage(host)
     w.options.menuKey=padInput.bind(o.menuKey)
+    sandbox.load(w.options,o)
 end
 function M.view(v,w,S,cfg,ui,slot,operations,padInput,C)
+    if inSandbox(ui) then sandbox.view(v,w,ui) return end
     if ui.features then Features.view(v,ui,w) return end
     local o=ui.setting or w.options
     v.editing=ui.setting~=nil
@@ -125,7 +144,7 @@ function M.view(v,w,S,cfg,ui,slot,operations,padInput,C)
     for _,i in ipairs(operations) do if S.discovered(w,i) then seen+=1 end end
     v.settings={
         {}, -- Gameplay is the first inline category.
-        {"Operation icons",if o.sites then "All locations" else "Tracked only","Tracked sites and disputes always stay on the game map."},
+        {"Operation icons",if o.sites then "Known sites" else "Tracked only","Controls site icons on GTA's map and radar. Tracked sites and known disputes stay visible."},
         {"Floating names",choices[3][o.names],"Center one person in binoculars, a DSLR or a rifle scope for a moment to add them to People. Off hides labels and stops new sightings."},
         {"Show names for",choices[4][o.who],"Choose whose names you see. Gang members includes your crew. Everyone nearby also includes civilians and animals you interact with."},
         {"Label opacity",o.opacity.."%","Adjust names, roles and disposition together. Lower values make the text more transparent."},
@@ -152,6 +171,15 @@ function M.view(v,w,S,cfg,ui,slot,operations,padInput,C)
     v.settings[22]=restart
     v.settings[23]={"Menu layout",if ui.classic then "Classic" else "Experimental",
         "Switch between Classic tabs and the Experimental graffiti wall. Gameplay and progress stay the same."}
+    v.settings[24]={"Clear guidance",if o.guidance then "On" else "Off","Show the next contract step on the objective line when available. Story objectives take priority."}
+    v.settings[25]={"Message position",if o.topMessages then "Top center" else "Right","Move brief alerts above the phone and away from interaction prompts."}
+    v.settings[26]={"Route on acceptance",if o.autoRoute~=false then "On" else "Off","Request GPS after accepting or respawning. Existing waypoints take priority."}
+    v.settings[27]={"Job offers on map",if o.offerPins~=false then "On" else "Off","Select a waiting offer on GTA's map and move toward it to read the letter. Acceptance stays manual."}
+    v.settings[28]={"Compatibility",ui.compatStatus or "Check","Select to check the VISE runtime, campaign storage, controller and payment support."}
+    if ui.classic then v.settings[29]={"Sandbox","Open","Optional assists for bodyguards, turf wars, cash and more. Each one starts off. Saved for this campaign."} end
+    v.settings[30]={"Fog of war",if o.mapFog~=false then "On" else "Off","Hide unexplored terrain on the Perpetuity map. Gang site markers are controlled separately."}
+    v.settings[31]={"Show all gang sites",if o.showAllSites then "On" else "Off","Show every active site on the Perpetuity map, even in fog. Visits and leader intel still need to be earned."}
+    if ui.option==28 and ui.compatReport then v.settings[28][3]=ui.compatReport end
     if not Features.on(w,"sites") then
         v.settings[2][3]="Operations are paused. Your choice takes effect when you turn them back on in Gameplay."
         v.settings[13][3]=v.settings[2][3]
@@ -161,7 +189,7 @@ function M.view(v,w,S,cfg,ui,slot,operations,padInput,C)
     end
     v.selected=ui.option
     v.nav="Setting"
-    v.primary=if ui.option==22 then (if ui.restartConfirm then "Confirm" else "Restart") elseif ui.option==1 or ui.option==15 then "Open" elseif ui.option>=3 and ui.option<=8 or ui.option==16 then "Choose" else "Toggle"
+    v.primary=if ui.option==22 then (if ui.restartConfirm then "Confirm" else "Restart") elseif ui.option==1 or ui.option==15 or ui.option==29 then "Open" elseif ui.option>=3 and ui.option<=8 or ui.option==16 then "Choose" else "Toggle"
     if ui.option==checkRow then
         v.update=u
         v.primary=if u.waiting then nil elseif u.state=="Not checked" then "Check" else "Check again"
@@ -175,7 +203,7 @@ function M.view(v,w,S,cfg,ui,slot,operations,padInput,C)
     elseif k==19 and ui.setting then
         v.index=o.cursor v.choices={}
         for i,m in ipairs(o.choices) do
-            v.choices[i]=if m.all then "All saves / "..m.to elseif m.to then "Link / "..m.to else "Per save"
+            v.choices[i]=if m.split then "Separate copy" elseif m.all then "All saves / "..m.to elseif m.to then "Link / "..m.to else "Per save"
         end
         v.confirm=o.confirm v.problem=o.problem
     end
@@ -190,7 +218,14 @@ function M.apply(ui,w,S,cfg,map,save,padInput,rt)
     local k=ui.option
     local old,offer=w.options,w.offerAt
     ui.optionError=nil
-    if k==23 then
+    if inSandbox(ui) then
+        if sandbox.apply(ui,w,save) and S.guard and S.guard.assists then S.guard.assists() end
+        return
+    end
+    if k==28 then
+        if rt.compatibility then ui.compatStatus,ui.compatReport=rt.compatibility() end
+        return
+    elseif k==23 then
         ui.switchLayout=true
         return
     elseif k==20 or k==21 then
@@ -225,6 +260,12 @@ function M.apply(ui,w,S,cfg,map,save,padInput,rt)
         elseif k==12 then o.easy=not o.easy
         elseif k==13 then o.diagnostics=not o.diagnostics
         elseif k==14 then o.sounds=not o.sounds
+        elseif k==24 then o.guidance=not o.guidance
+        elseif k==25 then o.topMessages=not o.topMessages
+        elseif k==26 then o.autoRoute=o.autoRoute==false
+        elseif k==27 then o.offerPins=o.offerPins==false
+        elseif k==30 then o.mapFog=o.mapFog==false
+        elseif k==31 then o.showAllSites=not o.showAllSites
         else w.options=old return end
     end
     if not save() then
@@ -240,6 +281,10 @@ end
 function M.input(ui,dy,dx,enter,padInput,C,action)
     if dy~=0 or dx~=0 then ui.restartConfirm=nil ui.restartError=nil end
     local k=ui.option
+    if inSandbox(ui) then
+        if enter then action(true) end
+        return
+    end
     local direct=ui.direct
     ui.direct=nil
     if direct and not ui.setting then action(true) end

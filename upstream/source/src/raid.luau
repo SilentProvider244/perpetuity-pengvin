@@ -1,3 +1,4 @@
+local duty=(Extended and Extended.duty) or require("./duty")
 -- A local raid has its own cast. Residents always defend the site. Keep
 -- quotas, losses and reinforcement timing in the campaign, never handles.
 -- Minimum attackers by site. tests/waves4.luau recomputes every tier from
@@ -54,6 +55,7 @@ local function new(C,NPC,rt,walkable,register,exists,dead,log,call,factory)
             if a.onDefeat==loss then return end
             remaining-=1
             a.onDefeat=loss
+            if not staffing then a.escort=j.uid end
             if a.killed then loss() end
         end
         local function posts(x,y,z)
@@ -157,8 +159,9 @@ local function new(C,NPC,rt,walkable,register,exists,dead,log,call,factory)
                 model=models[if slot==2 then 3 else 2]
                 if call("STREAMING::HAS_MODEL_LOADED","u64->b",model)~=true then nextTry=w.t+.25 return end
             end
+            local p,searching=deployment.pick(s,true,"escort",{x=x,y=y,z=z,interior=interior,relax=not staffing and tries>=3},w.t)
+            if searching then return end
             tries+=1
-            local p=deployment.pick(s,true,"escort",{x=x,y=y,z=z,interior=interior,relax=not staffing and tries>3})
             if not p then nextTry=w.t+math.min(1,.25*tries) return end
             request=p
             existing=table.clone(s.roster)
@@ -301,7 +304,7 @@ local function new(C,NPC,rt,walkable,register,exists,dead,log,call,factory)
         if w.t<(s.nextArrival or 0) then return end
         s.priorLosses=s.priorLosses or war.defeated
         local sent=s.raiders+s.priorLosses
-        if war.wave and sent>=war.wave then return end
+        if war.wave and sent>=war.wave and not war.extra then return end
         -- Old saves without released already committed the full attacking force.
         -- Rebuild only surviving members of committed groups before advancing.
         local waiting=war.released and sent>=war.released
@@ -333,6 +336,9 @@ local function new(C,NPC,rt,walkable,register,exists,dead,log,call,factory)
             and not war.leaderDown and not s.sentLeader and not rt.failed
             and not w.bases[s.i].head.due and (s.owner==C.player or not s.original or s.stock)
         if not war.wave then
+            -- Freeze the reinforcement quota on the first visit. A crowded
+            -- site can already exceed its minimum before the first wave.
+            if war.extra then quota=math.min(6,math.max(quota,posts))+war.extra end
             if posts<quota and elapsed<2.5 then return end
             war.posts=quota
             war.wave=math.clamp(posts+(if lead then 1 else 0),minimum,12)
@@ -343,11 +349,13 @@ local function new(C,NPC,rt,walkable,register,exists,dead,log,call,factory)
             waiting=sent>=war.released
             if waiting then war.nextPush=w.t+pushGap(war) end
         end
-        if sent>=war.wave then return end
+        if sent>=war.wave and not war.extra then return end
         local defending=(posts<quota or lead) and (s.guardFailures or 0)<3
         -- A missing perimeter post must never starve a committed assault.
         -- Once a defender is present, alternate with the player's arrivals.
-        if (s.sendNext and (not waiting or w.t>=war.nextPush)) or (not waiting and war.attacker==C.player and defenders>0 and not lead and s.raiders==0) then
+        if sent>=war.wave then
+            if not defending then return end
+        elseif (s.sendNext and (not waiting or w.t>=war.nextPush)) or (not waiting and war.attacker==C.player and defenders>0 and not lead and s.raiders==0) then
             defending=false
         end
         -- On re-entry the defending survivors still need their posts even
@@ -359,9 +367,11 @@ local function new(C,NPC,rt,walkable,register,exists,dead,log,call,factory)
             release(w,s,war,posts)
         end
         lead=lead and defending
-        local p=deployment.pick(s,defending)
+        local p,searching=deployment.pick(s,defending,nil,nil,w.t)
+        if searching then return end
         if not p then
             if defending then s.sendNext=true else s.entryBlocked=true end
+            if defending and war.extra and sent>=war.wave then s.guardFailures=(s.guardFailures or 0)+1 end
             s.nextArrival=w.t+.5
             if w.t>=(s.raidWarning or 0) then
                 log("Turf war / "..s.center.label.." / looking for a clear arrival point")
@@ -410,7 +420,7 @@ local function new(C,NPC,rt,walkable,register,exists,dead,log,call,factory)
             if h and (existing[h] or s.roster[h]) then wave:untrack(h) return end
             if rt.scene~=s or w.war~=war or s.wave~=wave then
                 -- Only discard an actor still owned by this canceled director.
-                if h and h~=rt.me and not (rt.guard and rt.guard.h==h)
+                if h and h~=rt.me and not duty.byHandle(rt,h)
                     and not (rt.scene and rt.scene.roster and rt.scene.roster[h])
                     and wave.peds and table.find(wave:peds(),h) and exists(h) and dead(h)==false
                     and call("ENTITY::IS_ENTITY_A_MISSION_ENTITY","h->b",h)==false
@@ -441,7 +451,7 @@ local function new(C,NPC,rt,walkable,register,exists,dead,log,call,factory)
             if (not row.station or not defending) and preset and NPC.give_loadout then
                 row.equipped=pcall(NPC.give_loadout,h,preset)
             end
-            call("PED::SET_PED_COMBAT_ABILITY","h,i32->",h,2)
+            if localCrew then call("PED::SET_PED_COMBAT_ABILITY","h,i32->",h,2) end
             for _,k in ipairs({7,8,65}) do call("PED::SET_PED_COMBAT_ATTRIBUTES","h,i32,b->",h,k,k==7) end
             call("PED::SET_PED_FLEE_ATTRIBUTES","h,i32,b->",h,0,false)
             s.retries=nil
