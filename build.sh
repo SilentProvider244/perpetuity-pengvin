@@ -287,24 +287,31 @@ replace runtime.luau '        if slot then return true end
             if to==slot then
                 rt.follow=nil
                 pcall(events.emit,"inperpetuity.slots.followed",{generation=loadNumber,load=told.load,slot=to})
-            elseif to and w and journal and not journal.loading and not rt.blocked and not rt.awaiting then
+            elseif to and w and journal and not journal.loading and not rt.blocked and not rt.awaiting and w.t>=(told.after or 0) then
                 rt.follow=nil
                 -- Shared or linked campaigns already belong to several saves: they stay where the player put them.
-                local from,old,books=slot,storage,w.slotLedgers
+                local from,old,ledgers=slot,storage,w.slotLedgers
                 local new=if old.alone() then Progress.open(vise,to,cfg.saveKey,log,validateSource) else nil
                 if not new or not new.alone() then return true end
                 slot,detected,storage=to,to,new
                 w.slotLedgers=nil
-                journal.storage=new ui.progress=new ui.setting=nil
+                new.budget.ready=old.budget.ready
+                local function books(s)
+                    journal.storage,ui.progress=s,s
+                    for _,page in pairs(ui.canvas and ui.canvas.states or {}) do page.progress=s end
+                end
+                books(new) ui.setting=nil
                 journal.dirty=true journal.reportsDirty=true rt.newsWritten=false
                 if save() then
                     pcall(events.emit,"inperpetuity.slots.followed",{generation=loadNumber,load=told.load,slot=to})
                     log("Campaign follows the save / "..from.." -> "..to)
                 else
                     slot,detected,storage=from,from,old
-                    w.slotLedgers=books
-                    journal.storage=old ui.progress=old
-                    log("Campaign could not follow the save to "..to)
+                    w.slotLedgers=ledgers
+                    books(old)
+                    if not told.after then log("Campaign could not follow the save to "..to..". Trying again.") end
+                    told.after=w.t+10
+                    rt.follow=told
                 end
             end
             return true
@@ -432,6 +439,7 @@ edit('runtime',
             C.tongue=n
             pcall(vise.events.emit,"inperpetuity.language",{pick=n})
         end
+        defaults.tell=ui.tell -- both layouts open on a fresh copy of these
         ui.localize(w.options.language)
 '''),
 ('        if w and not rt.blocked and rt.ready then radio.sync(rt) end\n','''        if w and not rt.blocked and rt.ready then radio.sync(rt) end
